@@ -1095,12 +1095,15 @@
     cleanupRunningTasks();
     destroyYtPlayer();
     const m = window.MEDIA_LAB.find((x) => x.id === mediaId);
-    const hasOriginalVideo = Boolean(m && (m.youtubeId || m.youtubePlaylist || (m.parts && m.parts.length)));
+    const hasAudio = Boolean(m && m.type === "music" && m.audioUrl);
+    const hasOriginalVideo = Boolean(m && m.type !== "music" && (m.youtubeId || m.youtubePlaylist || (m.parts && m.parts.length)));
     cinema = {
       mediaId,
-      mode: hasOriginalVideo ? "youtube" : "theater",
+      mode: hasAudio ? "audio" : hasOriginalVideo ? "youtube" : "theater",
       partIdx: 0,
       customYtId: "",
+      localAudioUrl: "",
+      localAudioName: "",
       localVideoUrl: "",
       localVideoName: "",
       localSrtCues: [],
@@ -1139,6 +1142,26 @@
   function updateCinemaDOM(m) {
     const ln = m.lines[cinema.activeIdx] || m.lines[0];
     if (!ln) return;
+
+    // Update Spotify-style Audio Player live lyric pill if active
+    const mOrig = document.getElementById("musicLiveOrig");
+    const mPron = document.getElementById("musicLivePron");
+    const mFa = document.getElementById("musicLiveFa");
+    if (mOrig) {
+      mOrig.textContent = ln.text;
+      mOrig.style.display = cinema.showOrig ? "block" : "none";
+      mOrig.classList.toggle("blind-blur", cinema.blindMode);
+    }
+    if (mPron) {
+      mPron.textContent = ln.pron ? `${ln.tr}  •  ${ln.pron}` : ln.tr;
+      mPron.style.display = cinema.showPron ? "block" : "none";
+      mPron.classList.toggle("blind-blur", cinema.blindMode);
+    }
+    if (mFa) {
+      mFa.textContent = ln.fa;
+      mFa.style.display = cinema.showFa ? "block" : "none";
+      mFa.classList.toggle("blind-blur", cinema.blindMode);
+    }
 
     // Update floating on-video Persian subtitle overlay (YouTube & Local modes)
     const vOverlay = document.getElementById("videoSubOverlay");
@@ -2124,10 +2147,15 @@
             <div style="font-size:0.82rem; color:var(--text-muted);">${esc(m.durationLabel || m.vibe)} • ${esc(m.artist)}</div>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-sm ${cinema.mode === "youtube" ? "btn-primary" : "btn-secondary"}" id="modeYoutubeBtn">🎵▶️ ${m.type === "music" ? "آهنگ اصلی (خواننده اصلی)" : "تماشای فیلم/سریال کامل"}</button>
-            <button class="btn btn-sm ${cinema.mode === "theater" ? "btn-primary" : "btn-secondary"}" id="modeTheaterBtn">🗣️ تمرین تلفظ دیالوگ‌ها</button>
-            <button class="btn btn-sm ${cinema.mode === "local" ? "btn-success" : "btn-secondary"}" id="modeLocalBtn">📁 فایل از سیستم (بی‌تبلیغ)</button>
-            <a class="btn btn-secondary btn-sm" href="${esc(m.youtubeSearch)}" target="_blank" rel="noopener">📺 یوتیوب ↗</a>
+            ${m.type === "music" ? `
+              <button class="btn btn-sm ${cinema.mode === "audio" ? "btn-primary" : "btn-secondary"}" id="modeAudioBtn">🎵 پخش آهنگ اصلی (فقط صدا)</button>
+              <button class="btn btn-sm ${cinema.mode === "theater" ? "btn-primary" : "btn-secondary"}" id="modeTheaterBtn">🗣️ تمرین تلفظ آهسته</button>
+            ` : `
+              <button class="btn btn-sm ${cinema.mode === "youtube" ? "btn-primary" : "btn-secondary"}" id="modeYoutubeBtn">🎬▶️ تماشای فیلم/سریال کامل</button>
+              <button class="btn btn-sm ${cinema.mode === "theater" ? "btn-primary" : "btn-secondary"}" id="modeTheaterBtn">🗣️ تمرین تلفظ دیالوگ‌ها</button>
+              <button class="btn btn-sm ${cinema.mode === "local" ? "btn-success" : "btn-secondary"}" id="modeLocalBtn">📁 فایل از سیستم (بی‌تبلیغ)</button>
+              <a class="btn btn-secondary btn-sm" href="${esc(m.youtubeSearch)}" target="_blank" rel="noopener">📺 یوتیوب ↗</a>
+            `}
           </div>
         </div>
 
@@ -2140,8 +2168,36 @@
           </div>
         ` : ""}
 
-        <div class="cinema-screen ${isZh ? "zh-bg" : ""}">
-          ${cinema.mode === "youtube" ? (
+        ${cinema.mode === "audio" ? `
+          <div class="music-audio-stage ${isZh ? "zh-bg" : ""}">
+            <div class="music-hero-row">
+              ${m.coverArt
+                ? `<img class="music-album-art" src="${esc(m.coverArt)}" alt="${esc(m.title)}" />`
+                : `<div class="music-album-art">${m.posterEmoji || "🎵"}</div>`}
+              <div style="flex:1; min-width:220px;">
+                <span class="badge badge-done" style="margin-bottom:8px;">🎧 پخش صوتی مستقیم • صدای خودِ خواننده (بدون موزیک‌ویدیو و بدون تبلیغ!)</span>
+                <h2 style="font-size:1.45rem; font-weight:900; color:#fff;">${esc(m.title)}</h2>
+                <p style="color:var(--accent); font-weight:700; margin:2px 0 8px;">🎤 ${esc(m.artist)}</p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                    📁 ${cinema.localAudioName ? "فایل MP3: " + esc(cinema.localAudioName.slice(0, 20)) : "پخش فایل MP3 کامل از سیستم خودت"}
+                    <input type="file" id="songLocalMp3Input" accept="audio/*" style="display:none;" />
+                  </label>
+                  ${cinema.localAudioUrl ? `<button class="btn btn-secondary btn-sm" id="songResetAudioBtn">↩️ برگشت به صدای آنلاین</button>` : ""}
+                </div>
+              </div>
+            </div>
+
+            <audio id="songAudioEl" class="music-audio-el" src="${esc(cinema.localAudioUrl || m.audioUrl)}" controls preload="metadata" ${cinema.loopLine ? "loop" : ""}></audio>
+
+            <div class="music-live-lyric-pill">
+              <div class="${isZh ? "zh-font" : "ltr"} ${cinema.blindMode ? "blind-blur" : ""}" id="musicLiveOrig" style="font-size:1.25rem; font-weight:900; color:#fff; display:${cinema.showOrig ? "block" : "none"};">${esc(curLine.text)}</div>
+              <div class="ltr ${cinema.blindMode ? "blind-blur" : ""}" id="musicLivePron" style="font-size:0.88rem; color:var(--accent); margin-top:4px; display:${cinema.showPron ? "block" : "none"};">${esc(curLine.tr)}${curLine.pron ? "  •  " + esc(curLine.pron) : ""}</div>
+              <div class="${cinema.blindMode ? "blind-blur" : ""}" id="musicLiveFa" style="font-size:1.02rem; font-weight:800; color:#fde68a; margin-top:6px; display:${cinema.showFa ? "block" : "none"};">🇮🇷 ${esc(curLine.fa)}</div>
+            </div>
+          </div>
+        ` : `<div class="cinema-screen ${isZh ? "zh-bg" : ""}">` }
+          ${cinema.mode === "audio" ? "" : cinema.mode === "youtube" ? (
             ytEmbedSrc ? `
               <iframe id="ytCinemaIframe" class="yt-player-host" src="${esc(ytEmbedSrc)}" title="${esc(m.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
               <div class="video-sub-top-badge" id="videoSubBadge" style="display:${cinema.videoOverlay ? "block" : "none"};">
@@ -2219,7 +2275,7 @@
               </div>
             </div>
           `}
-        </div>
+        ${cinema.mode === "audio" ? "" : "</div>"}
 
         ${cinema.mode === "youtube" ? `
           <div class="yt-paste-bar">
@@ -2457,6 +2513,13 @@
     });
 
     // Mode switchers
+    document.getElementById("modeAudioBtn")?.addEventListener("click", () => {
+      cleanupRunningTasks();
+      destroyYtPlayer();
+      cinema.playing = false;
+      cinema.mode = "audio";
+      render();
+    });
     document.getElementById("modeTheaterBtn")?.addEventListener("click", () => {
       cleanupRunningTasks();
       destroyYtPlayer();
@@ -2656,8 +2719,48 @@
       });
     }
 
-    // Play / Pause / Next / Prev (works seamlessly in BOTH YouTube, Local & Theater!)
+    // Spotify-style Audio-Only Music Player bindings!
+    const songAudio = document.getElementById("songAudioEl");
+    if (songAudio) {
+      songAudio.playbackRate = cinema.slow ? 0.75 : 1.0;
+      songAudio.loop = cinema.loopLine;
+      songAudio.addEventListener("timeupdate", () => {
+        const dur = songAudio.duration || 30;
+        const pct = Math.min(0.999, songAudio.currentTime / dur);
+        const idx = Math.floor(pct * m.lines.length);
+        if (idx !== cinema.activeIdx && m.lines[idx]) {
+          for (let k = 0; k < idx; k++) cinema.passedSet.add(k);
+          cinema.activeIdx = idx;
+          cinema.playing = !songAudio.paused;
+          updateCinemaDOM(m);
+        }
+      });
+      songAudio.addEventListener("play", () => { cinema.playing = true; updateCinemaDOM(m); });
+      songAudio.addEventListener("pause", () => { cinema.playing = false; updateCinemaDOM(m); });
+    }
+    document.getElementById("songLocalMp3Input")?.addEventListener("change", (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      if (cinema.localAudioUrl) URL.revokeObjectURL(cinema.localAudioUrl);
+      cinema.localAudioUrl = URL.createObjectURL(f);
+      cinema.localAudioName = f.name;
+      window.showToast(`🎵 فایل کامل «${f.name}» روی پلیر بارگذاری شد!`);
+      render();
+    });
+    document.getElementById("songResetAudioBtn")?.addEventListener("click", () => {
+      if (cinema.localAudioUrl) URL.revokeObjectURL(cinema.localAudioUrl);
+      cinema.localAudioUrl = "";
+      cinema.localAudioName = "";
+      render();
+    });
+
+    // Play / Pause / Next / Prev (works seamlessly in Audio, YouTube, Local & Theater!)
     document.getElementById("cinemaPlayBtn")?.addEventListener("click", () => {
+      if (cinema.mode === "audio" && songAudio) {
+        if (songAudio.paused) songAudio.play().catch(() => {});
+        else songAudio.pause();
+        return;
+      }
       if (cinema.mode === "youtube" && ytPlayerInstance && typeof ytPlayerInstance.playVideo === "function") {
         if (cinema.playing) ytPlayerInstance.pauseVideo();
         else ytPlayerInstance.playVideo();
@@ -2674,7 +2777,12 @@
         cinema.shadowWaiting = false;
         updateCinemaDOM(m);
       } else {
-        if (cinema.mode === "youtube") {
+        if (cinema.mode === "audio" && songAudio) {
+        const dur = songAudio.duration || 30;
+        songAudio.currentTime = (clamped / m.lines.length) * dur;
+        songAudio.play().catch(() => {});
+        updateCinemaDOM(m);
+      } else if (cinema.mode === "youtube") {
           cinema.mode = "theater";
           render();
         }
@@ -2686,7 +2794,12 @@
       const clamped = Math.max(0, Math.min(idx, m.lines.length - 1));
       for (let k = 0; k < clamped; k++) cinema.passedSet.add(k);
       cinema.activeIdx = clamped;
-      if (cinema.mode === "youtube") {
+      if (cinema.mode === "audio" && songAudio) {
+        const dur = songAudio.duration || 30;
+        songAudio.currentTime = (clamped / m.lines.length) * dur;
+        songAudio.play().catch(() => {});
+        updateCinemaDOM(m);
+      } else if (cinema.mode === "youtube") {
         updateCinemaDOM(m);
         if (ytPlayerInstance && typeof ytPlayerInstance.seekTo === "function") {
           ytPlayerInstance.seekTo(Math.max(0, m.lines[clamped].start - cinema.subOffset), true);
@@ -2724,6 +2837,7 @@
     // Study superpower toggles
     document.getElementById("toggleSlowBtn")?.addEventListener("click", () => {
       cinema.slow = !cinema.slow;
+      if (songAudio) songAudio.playbackRate = cinema.slow ? 0.75 : 1;
       if (ytPlayerInstance && typeof ytPlayerInstance.setPlaybackRate === "function") {
         ytPlayerInstance.setPlaybackRate(cinema.slow ? 0.75 : 1);
       }

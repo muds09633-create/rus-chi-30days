@@ -1746,3 +1746,60 @@ body.theme-zh .lyric-line.active-line {
     max-height: 380px;
   }
 }
+
+/* ==========================================================
+   Spotify-Style Audio-Only Music Player (Zero Video / Zero Errors)
+   ========================================================== */
+
+.music-audio-stage {
+  padding: 26px 24px;
+  background: radial-gradient(circle at 18% 25%, rgba(56, 189, 248, 0.25), transparent 52%),
+              radial-gradient(circle at 82% 75%, rgba(244, 63, 94, 0.25), transparent 52%),
+              linear-gradient(155deg, #0b1124, #161d3a);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.music-audio-stage.zh-bg {
+  background: radial-gradient(circle at 18% 25%, rgba(245, 158, 11, 0.26), transparent 52%),
+              radial-gradient(circle at 82% 75%, rgba(16, 185, 129, 0.24), transparent 52%),
+              linear-gradient(155deg, #13111d, #1c192b);
+}
+
+.music-hero-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.music-album-art {
+  width: 126px;
+  height: 126px;
+  border-radius: 18px;
+  object-fit: cover;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 3.2rem;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+}
+
+.music-audio-el {
+  width: 100%;
+  height: 46px;
+  border-radius: 12px;
+  outline: none;
+  filter: invert(0.92) hue-rotate(180deg);
+}
+
+.music-live-lyric-pill {
+  background: rgba(5, 9, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  padding: 14px 18px;
+  text-align: center;
+}

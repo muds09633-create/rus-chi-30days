@@ -1757,6 +1757,63 @@ body.theme-zh .lyric-line.active-line {
   }
 }
 
+/* ==========================================================
+   Spotify-Style Audio-Only Music Player (Zero Video / Zero Errors)
+   ========================================================== */
+
+.music-audio-stage {
+  padding: 26px 24px;
+  background: radial-gradient(circle at 18% 25%, rgba(56, 189, 248, 0.25), transparent 52%),
+              radial-gradient(circle at 82% 75%, rgba(244, 63, 94, 0.25), transparent 52%),
+              linear-gradient(155deg, #0b1124, #161d3a);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.music-audio-stage.zh-bg {
+  background: radial-gradient(circle at 18% 25%, rgba(245, 158, 11, 0.26), transparent 52%),
+              radial-gradient(circle at 82% 75%, rgba(16, 185, 129, 0.24), transparent 52%),
+              linear-gradient(155deg, #13111d, #1c192b);
+}
+
+.music-hero-row {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.music-album-art {
+  width: 126px;
+  height: 126px;
+  border-radius: 18px;
+  object-fit: cover;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.55);
+  border: 2px solid rgba(255, 255, 255, 0.14);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  font-size: 3.2rem;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+}
+
+.music-audio-el {
+  width: 100%;
+  height: 46px;
+  border-radius: 12px;
+  outline: none;
+  filter: invert(0.92) hue-rotate(180deg);
+}
+
+.music-live-lyric-pill {
+  background: rgba(5, 9, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  padding: 14px 18px;
+  text-align: center;
+}
+
 </style>
 </head>
 <body class="theme-dual">
@@ -4783,6 +4840,8 @@ window.MEDIA_LAB = [
     artist: "МакSим (ماکسیم)",
     vibe: "پاپ احساسی نوستالژیک • فوق‌العاده برای تلفظ و پادژها",
     level: "A1–A2",
+    audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/91/e4/71/91e471be-d5f7-af6c-4e93-69876b4c2b59/mzaf_5212805838561695284.plus.aac.p.m4a",
+    coverArt: "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/e5/6e/6f/e56e6f77-d51e-9e00-a9a2-163b0750a212/825646520312.jpg/300x300bb.jpg",
     youtubeId: "MsvUscdzkAc",
     youtubeSearch: "https://www.youtube.com/watch?v=MsvUscdzkAc",
     posterEmoji: "🎵✨",
@@ -4812,6 +4871,8 @@ window.MEDIA_LAB = [
     artist: "JONY (جانی)",
     vibe: "پاپ مدرن احساسی • بیت گیرا و روسی امروزی",
     level: "A2–B1",
+    audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/52/61/6f/52616fad-48e1-a117-3948-6c38fb3a1fab/mzaf_9574998313104933286.plus.aac.p.m4a",
+    coverArt: "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/cc/53/5b/cc535bca-c53a-8607-dd16-6f9fa3d4ae55/3616401130894.jpg/300x300bb.jpg",
     youtubeId: "FXdpkDlAF0M",
     youtubeSearch: "https://www.youtube.com/watch?v=FXdpkDlAF0M",
     posterEmoji: "☄️🎧",
@@ -4840,6 +4901,8 @@ window.MEDIA_LAB = [
     artist: "ELMAN (ال‌من)",
     vibe: "پاپ دارک و مدرن • واژگان B1 و لحن گفتاری واقعی",
     level: "A2–B1",
+    audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/7c/d3/35/7cd335e0-c46b-c939-4df2-28d44178ecd6/mzaf_13633551127326120918.plus.aac.p.m4a",
+    coverArt: "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/e6/07/16/e60716d8-512b-c9c9-d2e2-acfc61b4202b/3615939175803.jpg/300x300bb.jpg",
     youtubeId: "GV9q-xDD2jc",
     youtubeSearch: "https://www.youtube.com/watch?v=GV9q-xDD2jc",
     posterEmoji: "🌙🎤",
@@ -4866,6 +4929,8 @@ window.MEDIA_LAB = [
     artist: "Сергей Лазарев (سرگی لازارف)",
     vibe: "پاپ پرانرژی و دراماتیک • تلفظ فوق‌العاده شفاف",
     level: "A2–B1",
+    audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/32/2a/da/322adab7-fd98-3ed1-904c-2a72f4e24605/mzaf_3475844493202252477.plus.aac.p.m4a",
+    coverArt: "https://is1-ssl.mzstatic.com/image/thumb/Music122/v4/c6/6c/fd/c66cfd38-42df-86c4-a01b-ca89e817deba/cover.jpg/300x300bb.jpg",
     youtubeId: "mpGLqiv6r90",
     youtubeSearch: "https://www.youtube.com/watch?v=mpGLqiv6r90",
     posterEmoji: "❤️‍🔥🎶",
@@ -4892,6 +4957,7 @@ window.MEDIA_LAB = [
     artist: "邓丽君 (ترزا تنگ)",
     vibe: "آرام، شفاف و ماندگار • بهترین آهنگ برای یادگیری تن‌ها",
     level: "A1–A2",
+    audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/49/5c/c1/495cc1ec-9838-6edf-66d7-f38638646a85/mzaf_14093067573616253341.plus.aac.p.m4a",
     youtubeId: "bv_cEeDkv0k",
     youtubeSearch: "https://www.youtube.com/watch?v=bv_cEeDkv0k",
     posterEmoji: "🌕🎶",
@@ -4918,6 +4984,7 @@ window.MEDIA_LAB = [
     artist: "薛之谦 (شوئه جی‌چیان)",
     vibe: "هم‌حس‌وحال JONY و ELMAN به زبان چینی! • عالی برای B1",
     level: "A2–B1",
+    audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5c/1d/bc/5c1dbc23-bde6-7276-a97b-78f5c325fa59/mzaf_1879729394428684960.plus.aac.p.m4a",
     youtubeId: "XKuL5xaKZHM",
     youtubeSearch: "https://www.youtube.com/watch?v=XKuL5xaKZHM",
     posterEmoji: "🎭🎧",
@@ -4944,6 +5011,8 @@ window.MEDIA_LAB = [
     artist: "周杰伦 (جی چو — Jay Chou)",
     vibe: "محبوب‌ترین آهنگ تاریخ پاپ مدرن چین • سرشار از خاطره",
     level: "A2–B1",
+    audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/20/d0/e7/20d0e7db-9c12-795a-d738-2fc3dde4ac9a/mzaf_10317517925583301645.plus.aac.p.m4a",
+    coverArt: "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/45/8a/e4/458ae484-dc8b-5683-ce04-8d2948346462/JAY.jpg/300x300bb.jpg",
     youtubeId: "DYptgVvkVLQ",
     youtubeSearch: "https://www.youtube.com/watch?v=DYptgVvkVLQ",
     posterEmoji: "☀️🎸",
@@ -6494,12 +6563,15 @@ window.SRS = (function () {
     cleanupRunningTasks();
     destroyYtPlayer();
     const m = window.MEDIA_LAB.find((x) => x.id === mediaId);
-    const hasOriginalVideo = Boolean(m && (m.youtubeId || m.youtubePlaylist || (m.parts && m.parts.length)));
+    const hasAudio = Boolean(m && m.type === "music" && m.audioUrl);
+    const hasOriginalVideo = Boolean(m && m.type !== "music" && (m.youtubeId || m.youtubePlaylist || (m.parts && m.parts.length)));
     cinema = {
       mediaId,
-      mode: hasOriginalVideo ? "youtube" : "theater",
+      mode: hasAudio ? "audio" : hasOriginalVideo ? "youtube" : "theater",
       partIdx: 0,
       customYtId: "",
+      localAudioUrl: "",
+      localAudioName: "",
       localVideoUrl: "",
       localVideoName: "",
       localSrtCues: [],
@@ -6538,6 +6610,26 @@ window.SRS = (function () {
   function updateCinemaDOM(m) {
     const ln = m.lines[cinema.activeIdx] || m.lines[0];
     if (!ln) return;
+
+    // Update Spotify-style Audio Player live lyric pill if active
+    const mOrig = document.getElementById("musicLiveOrig");
+    const mPron = document.getElementById("musicLivePron");
+    const mFa = document.getElementById("musicLiveFa");
+    if (mOrig) {
+      mOrig.textContent = ln.text;
+      mOrig.style.display = cinema.showOrig ? "block" : "none";
+      mOrig.classList.toggle("blind-blur", cinema.blindMode);
+    }
+    if (mPron) {
+      mPron.textContent = ln.pron ? `${ln.tr}  •  ${ln.pron}` : ln.tr;
+      mPron.style.display = cinema.showPron ? "block" : "none";
+      mPron.classList.toggle("blind-blur", cinema.blindMode);
+    }
+    if (mFa) {
+      mFa.textContent = ln.fa;
+      mFa.style.display = cinema.showFa ? "block" : "none";
+      mFa.classList.toggle("blind-blur", cinema.blindMode);
+    }
 
     // Update floating on-video Persian subtitle overlay (YouTube & Local modes)
     const vOverlay = document.getElementById("videoSubOverlay");
@@ -7523,10 +7615,15 @@ window.SRS = (function () {
             <div style="font-size:0.82rem; color:var(--text-muted);">${esc(m.durationLabel || m.vibe)} • ${esc(m.artist)}</div>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-sm ${cinema.mode === "youtube" ? "btn-primary" : "btn-secondary"}" id="modeYoutubeBtn">🎵▶️ ${m.type === "music" ? "آهنگ اصلی (خواننده اصلی)" : "تماشای فیلم/سریال کامل"}</button>
-            <button class="btn btn-sm ${cinema.mode === "theater" ? "btn-primary" : "btn-secondary"}" id="modeTheaterBtn">🗣️ تمرین تلفظ دیالوگ‌ها</button>
-            <button class="btn btn-sm ${cinema.mode === "local" ? "btn-success" : "btn-secondary"}" id="modeLocalBtn">📁 فایل از سیستم (بی‌تبلیغ)</button>
-            <a class="btn btn-secondary btn-sm" href="${esc(m.youtubeSearch)}" target="_blank" rel="noopener">📺 یوتیوب ↗</a>
+            ${m.type === "music" ? `
+              <button class="btn btn-sm ${cinema.mode === "audio" ? "btn-primary" : "btn-secondary"}" id="modeAudioBtn">🎵 پخش آهنگ اصلی (فقط صدا)</button>
+              <button class="btn btn-sm ${cinema.mode === "theater" ? "btn-primary" : "btn-secondary"}" id="modeTheaterBtn">🗣️ تمرین تلفظ آهسته</button>
+            ` : `
+              <button class="btn btn-sm ${cinema.mode === "youtube" ? "btn-primary" : "btn-secondary"}" id="modeYoutubeBtn">🎬▶️ تماشای فیلم/سریال کامل</button>
+              <button class="btn btn-sm ${cinema.mode === "theater" ? "btn-primary" : "btn-secondary"}" id="modeTheaterBtn">🗣️ تمرین تلفظ دیالوگ‌ها</button>
+              <button class="btn btn-sm ${cinema.mode === "local" ? "btn-success" : "btn-secondary"}" id="modeLocalBtn">📁 فایل از سیستم (بی‌تبلیغ)</button>
+              <a class="btn btn-secondary btn-sm" href="${esc(m.youtubeSearch)}" target="_blank" rel="noopener">📺 یوتیوب ↗</a>
+            `}
           </div>
         </div>
 
@@ -7539,8 +7636,36 @@ window.SRS = (function () {
           </div>
         ` : ""}
 
-        <div class="cinema-screen ${isZh ? "zh-bg" : ""}">
-          ${cinema.mode === "youtube" ? (
+        ${cinema.mode === "audio" ? `
+          <div class="music-audio-stage ${isZh ? "zh-bg" : ""}">
+            <div class="music-hero-row">
+              ${m.coverArt
+                ? `<img class="music-album-art" src="${esc(m.coverArt)}" alt="${esc(m.title)}" />`
+                : `<div class="music-album-art">${m.posterEmoji || "🎵"}</div>`}
+              <div style="flex:1; min-width:220px;">
+                <span class="badge badge-done" style="margin-bottom:8px;">🎧 پخش صوتی مستقیم • صدای خودِ خواننده (بدون موزیک‌ویدیو و بدون تبلیغ!)</span>
+                <h2 style="font-size:1.45rem; font-weight:900; color:#fff;">${esc(m.title)}</h2>
+                <p style="color:var(--accent); font-weight:700; margin:2px 0 8px;">🎤 ${esc(m.artist)}</p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+                  <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+                    📁 ${cinema.localAudioName ? "فایل MP3: " + esc(cinema.localAudioName.slice(0, 20)) : "پخش فایل MP3 کامل از سیستم خودت"}
+                    <input type="file" id="songLocalMp3Input" accept="audio/*" style="display:none;" />
+                  </label>
+                  ${cinema.localAudioUrl ? `<button class="btn btn-secondary btn-sm" id="songResetAudioBtn">↩️ برگشت به صدای آنلاین</button>` : ""}
+                </div>
+              </div>
+            </div>
+
+            <audio id="songAudioEl" class="music-audio-el" src="${esc(cinema.localAudioUrl || m.audioUrl)}" controls preload="metadata" ${cinema.loopLine ? "loop" : ""}></audio>
+
+            <div class="music-live-lyric-pill">
+              <div class="${isZh ? "zh-font" : "ltr"} ${cinema.blindMode ? "blind-blur" : ""}" id="musicLiveOrig" style="font-size:1.25rem; font-weight:900; color:#fff; display:${cinema.showOrig ? "block" : "none"};">${esc(curLine.text)}</div>
+              <div class="ltr ${cinema.blindMode ? "blind-blur" : ""}" id="musicLivePron" style="font-size:0.88rem; color:var(--accent); margin-top:4px; display:${cinema.showPron ? "block" : "none"};">${esc(curLine.tr)}${curLine.pron ? "  •  " + esc(curLine.pron) : ""}</div>
+              <div class="${cinema.blindMode ? "blind-blur" : ""}" id="musicLiveFa" style="font-size:1.02rem; font-weight:800; color:#fde68a; margin-top:6px; display:${cinema.showFa ? "block" : "none"};">🇮🇷 ${esc(curLine.fa)}</div>
+            </div>
+          </div>
+        ` : `<div class="cinema-screen ${isZh ? "zh-bg" : ""}">` }
+          ${cinema.mode === "audio" ? "" : cinema.mode === "youtube" ? (
             ytEmbedSrc ? `
               <iframe id="ytCinemaIframe" class="yt-player-host" src="${esc(ytEmbedSrc)}" title="${esc(m.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
               <div class="video-sub-top-badge" id="videoSubBadge" style="display:${cinema.videoOverlay ? "block" : "none"};">
@@ -7618,7 +7743,7 @@ window.SRS = (function () {
               </div>
             </div>
           `}
-        </div>
+        ${cinema.mode === "audio" ? "" : "</div>"}
 
         ${cinema.mode === "youtube" ? `
           <div class="yt-paste-bar">
@@ -7856,6 +7981,13 @@ window.SRS = (function () {
     });
 
     // Mode switchers
+    document.getElementById("modeAudioBtn")?.addEventListener("click", () => {
+      cleanupRunningTasks();
+      destroyYtPlayer();
+      cinema.playing = false;
+      cinema.mode = "audio";
+      render();
+    });
     document.getElementById("modeTheaterBtn")?.addEventListener("click", () => {
       cleanupRunningTasks();
       destroyYtPlayer();
@@ -8055,8 +8187,48 @@ window.SRS = (function () {
       });
     }
 
-    // Play / Pause / Next / Prev (works seamlessly in BOTH YouTube, Local & Theater!)
+    // Spotify-style Audio-Only Music Player bindings!
+    const songAudio = document.getElementById("songAudioEl");
+    if (songAudio) {
+      songAudio.playbackRate = cinema.slow ? 0.75 : 1.0;
+      songAudio.loop = cinema.loopLine;
+      songAudio.addEventListener("timeupdate", () => {
+        const dur = songAudio.duration || 30;
+        const pct = Math.min(0.999, songAudio.currentTime / dur);
+        const idx = Math.floor(pct * m.lines.length);
+        if (idx !== cinema.activeIdx && m.lines[idx]) {
+          for (let k = 0; k < idx; k++) cinema.passedSet.add(k);
+          cinema.activeIdx = idx;
+          cinema.playing = !songAudio.paused;
+          updateCinemaDOM(m);
+        }
+      });
+      songAudio.addEventListener("play", () => { cinema.playing = true; updateCinemaDOM(m); });
+      songAudio.addEventListener("pause", () => { cinema.playing = false; updateCinemaDOM(m); });
+    }
+    document.getElementById("songLocalMp3Input")?.addEventListener("change", (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      if (cinema.localAudioUrl) URL.revokeObjectURL(cinema.localAudioUrl);
+      cinema.localAudioUrl = URL.createObjectURL(f);
+      cinema.localAudioName = f.name;
+      window.showToast(`🎵 فایل کامل «${f.name}» روی پلیر بارگذاری شد!`);
+      render();
+    });
+    document.getElementById("songResetAudioBtn")?.addEventListener("click", () => {
+      if (cinema.localAudioUrl) URL.revokeObjectURL(cinema.localAudioUrl);
+      cinema.localAudioUrl = "";
+      cinema.localAudioName = "";
+      render();
+    });
+
+    // Play / Pause / Next / Prev (works seamlessly in Audio, YouTube, Local & Theater!)
     document.getElementById("cinemaPlayBtn")?.addEventListener("click", () => {
+      if (cinema.mode === "audio" && songAudio) {
+        if (songAudio.paused) songAudio.play().catch(() => {});
+        else songAudio.pause();
+        return;
+      }
       if (cinema.mode === "youtube" && ytPlayerInstance && typeof ytPlayerInstance.playVideo === "function") {
         if (cinema.playing) ytPlayerInstance.pauseVideo();
         else ytPlayerInstance.playVideo();
@@ -8073,7 +8245,12 @@ window.SRS = (function () {
         cinema.shadowWaiting = false;
         updateCinemaDOM(m);
       } else {
-        if (cinema.mode === "youtube") {
+        if (cinema.mode === "audio" && songAudio) {
+        const dur = songAudio.duration || 30;
+        songAudio.currentTime = (clamped / m.lines.length) * dur;
+        songAudio.play().catch(() => {});
+        updateCinemaDOM(m);
+      } else if (cinema.mode === "youtube") {
           cinema.mode = "theater";
           render();
         }
@@ -8085,7 +8262,12 @@ window.SRS = (function () {
       const clamped = Math.max(0, Math.min(idx, m.lines.length - 1));
       for (let k = 0; k < clamped; k++) cinema.passedSet.add(k);
       cinema.activeIdx = clamped;
-      if (cinema.mode === "youtube") {
+      if (cinema.mode === "audio" && songAudio) {
+        const dur = songAudio.duration || 30;
+        songAudio.currentTime = (clamped / m.lines.length) * dur;
+        songAudio.play().catch(() => {});
+        updateCinemaDOM(m);
+      } else if (cinema.mode === "youtube") {
         updateCinemaDOM(m);
         if (ytPlayerInstance && typeof ytPlayerInstance.seekTo === "function") {
           ytPlayerInstance.seekTo(Math.max(0, m.lines[clamped].start - cinema.subOffset), true);
@@ -8123,6 +8305,7 @@ window.SRS = (function () {
     // Study superpower toggles
     document.getElementById("toggleSlowBtn")?.addEventListener("click", () => {
       cinema.slow = !cinema.slow;
+      if (songAudio) songAudio.playbackRate = cinema.slow ? 0.75 : 1;
       if (ytPlayerInstance && typeof ytPlayerInstance.setPlaybackRate === "function") {
         ytPlayerInstance.setPlaybackRate(cinema.slow ? 0.75 : 1);
       }
