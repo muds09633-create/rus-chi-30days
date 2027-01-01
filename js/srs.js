@@ -12,6 +12,7 @@ window.SRS = (function () {
     lastStudyDate: null,
     completedDays: { ru: [], zh: [] },
     cards: {}, // cardId -> { id, lang, day, reps, interval, ease, due, lapses, customWord? }
+    hardWords: [], // array of cardIds marked as hard by user
     highScores: { speedMatch: 0, toneQuiz: 0, listeningQuiz: 0 },
     mediaCompleted: [],
     dailyLog: {}
@@ -29,7 +30,9 @@ window.SRS = (function () {
       const raw = localStorage.getItem(KEY);
       if (!raw) return JSON.parse(JSON.stringify(defaultState));
       const parsed = JSON.parse(raw);
-      return Object.assign(JSON.parse(JSON.stringify(defaultState)), parsed);
+      const merged = Object.assign(JSON.parse(JSON.stringify(defaultState)), parsed);
+      if (!Array.isArray(merged.hardWords)) merged.hardWords = [];
+      return merged;
     } catch (e) {
       return JSON.parse(JSON.stringify(defaultState));
     }
@@ -159,10 +162,46 @@ window.SRS = (function () {
     return c;
   }
 
+  function isHardWord(cardId) {
+    return Array.isArray(state.hardWords) && state.hardWords.includes(cardId);
+  }
+
+  function toggleHardWord(cardId) {
+    if (!Array.isArray(state.hardWords)) state.hardWords = [];
+    const idx = state.hardWords.indexOf(cardId);
+    let nowHard;
+    if (idx === -1) {
+      state.hardWords.push(cardId);
+      nowHard = true;
+    } else {
+      state.hardWords.splice(idx, 1);
+      nowHard = false;
+    }
+    save();
+    return nowHard;
+  }
+
+  function getHardWords(langFilter) {
+    if (!Array.isArray(state.hardWords)) return [];
+    return state.hardWords.filter((id) => {
+      if (!langFilter || langFilter === "all") return true;
+      return id.startsWith(langFilter + "_");
+    });
+  }
+
+  function getAllEnrolledCards(langFilter) {
+    return Object.values(state.cards).filter(
+      (c) => !langFilter || langFilter === "all" || c.lang === langFilter
+    );
+  }
+
   function getDueCards(langFilter) {
     const now = Date.now();
     return Object.values(state.cards)
-      .filter((c) => (!langFilter || langFilter === "all" || c.lang === langFilter) && c.due <= now)
+      .filter((c) => {
+        if (langFilter === "hard") return isHardWord(c.id);
+        return (!langFilter || langFilter === "all" || c.lang === langFilter) && c.due <= now;
+      })
       .sort((a, b) => a.due - b.due);
   }
 
@@ -241,6 +280,7 @@ window.SRS = (function () {
     const parsed = JSON.parse(jsonStr);
     if (!parsed || typeof parsed.xp !== "number") throw new Error("فرمت فایل بکاپ نامعتبر است");
     state = Object.assign(JSON.parse(JSON.stringify(defaultState)), parsed);
+    if (!Array.isArray(state.hardWords)) state.hardWords = [];
     save();
     return state;
   }
@@ -258,6 +298,10 @@ window.SRS = (function () {
     enrollDayWords,
     addCustomWord,
     reviewCard,
+    isHardWord,
+    toggleHardWord,
+    getHardWords,
+    getAllEnrolledCards,
     getDueCards,
     getMasteredCount,
     markDayCompleted,

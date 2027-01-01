@@ -1923,6 +1923,99 @@ body.theme-zh .lyric-line.active-line {
   border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
 
+/* ==========================================================
+   Grammar Academy, Grammar Exam & Vocabulary Hard-Words Vault
+   ========================================================== */
+
+.hard-check-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 10px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  cursor: pointer;
+  transition: all 0.16s ease;
+}
+
+.hard-check-btn:hover {
+  border-color: #fb7185;
+  color: #fecdd3;
+}
+
+.hard-check-btn.is-hard {
+  background: rgba(244, 63, 94, 0.2);
+  border-color: #f43f5e;
+  color: #fecdd3;
+  box-shadow: 0 0 0 1px rgba(244, 63, 94, 0.35);
+}
+
+.vocab-bank-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  transition: border-color 0.16s ease;
+}
+
+.vocab-bank-card.hard-marked {
+  border-color: rgba(244, 63, 94, 0.55);
+  background: linear-gradient(145deg, rgba(244, 63, 94, 0.08), var(--bg-card));
+}
+
+.grammar-lesson-card {
+  background: var(--bg-card);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.grammar-formula-pill {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  color: #e0f2fe;
+  font-weight: 800;
+  font-size: 0.92rem;
+}
+
+.grammar-lesson-card.zh .grammar-formula-pill {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.4);
+  color: #fef3c7;
+}
+
+.grammar-mistake-box {
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(244, 63, 94, 0.12);
+  border: 1px solid rgba(244, 63, 94, 0.32);
+  color: #fecdd3;
+  font-size: 0.85rem;
+}
+
+.grammar-explain-box {
+  margin-top: 14px;
+  padding: 12px 15px;
+  border-radius: 13px;
+  background: rgba(34, 197, 94, 0.12);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  color: #dcfce7;
+  font-size: 0.9rem;
+  line-height: 1.65;
+}
+
 </style>
 </head>
 <body class="theme-dual">
@@ -1960,6 +2053,11 @@ body.theme-zh .lyric-line.active-line {
           <span>مرور هوشمند (ضد فراموشی)</span>
           <span class="nav-badge" id="navSrsBadge">0</span>
         </button>
+        <button class="nav-item" data-view="vocab">
+          <span class="nav-icon">📖</span>
+          <span>کلمات من و سخت‌ها</span>
+          <span class="nav-badge" id="navHardBadge" style="background:rgba(244,63,94,0.22); color:#fda4af; display:none;">0</span>
+        </button>
         <button class="nav-item" data-view="media">
           <span class="nav-icon">🎵</span>
           <span>موزیک و ترانه</span>
@@ -1970,8 +2068,8 @@ body.theme-zh .lyric-line.active-line {
           <span>بازی‌ها و شنیداری</span>
         </button>
         <button class="nav-item" data-view="foundations">
-          <span class="nav-icon">🔤</span>
-          <span>الفبا، تن‌ها و گرامر</span>
+          <span class="nav-icon">📚</span>
+          <span>گرامر، امتحان و الفبا</span>
         </button>
         <button class="nav-item" data-view="settings">
           <span class="nav-icon">⚙️</span>
@@ -2031,10 +2129,10 @@ body.theme-zh .lyric-line.active-line {
     <nav class="mobile-nav" id="mobileNav" aria-label="منوی موبایل">
       <button class="m-nav-item active" data-view="dashboard"><span>🎯</span><small>امروز</small></button>
       <button class="m-nav-item" data-view="roadmap"><span>🗺️</span><small>۳۰ روز</small></button>
+      <button class="m-nav-item" data-view="vocab"><span>📖</span><small>کلمات</small></button>
       <button class="m-nav-item" data-view="srs"><span>🧠</span><small>مرور</small></button>
       <button class="m-nav-item" data-view="media"><span>🎵</span><small>موزیک</small></button>
-      <button class="m-nav-item" data-view="arcade"><span>🎮</span><small>بازی</small></button>
-      <button class="m-nav-item" data-view="foundations"><span>🔤</span><small>مرجع</small></button>
+      <button class="m-nav-item" data-view="foundations"><span>📚</span><small>گرامر</small></button>
     </nav>
   </div>
 
@@ -2194,6 +2292,551 @@ window.REFERENCE_DATA = {
     { rule: "علت و تضاد B1", formula: "因为...所以... | 虽然...但是...", ex: "虽然难，但是很有趣 (هرچند سخته، ولی جذابه)" }
   ]
 };
+
+</script>
+  <script>
+/* ==========================================================
+   Complete Grammar Academy & Interactive Grammar Exam
+   Russian (A1 -> B1) & Mandarin Chinese (HSK1 -> B1)
+   ========================================================== */
+
+window.GRAMMAR_LESSONS = [
+  // ===================== RUSSIAN GRAMMAR =====================
+  {
+    id: "ru_g1",
+    lang: "ru",
+    level: "A1",
+    title: "۱. حذف فعل «است / هستم» در زمان حال",
+    summary: "در زبان روسی در زمان حال اصلاً فعل «بودن» (هستم، هستی، است) نمی‌آوریم! کافی است فاعل و خبر را کنار هم بگذاری.",
+    formula: "فاعل + اسم / صفت   (بدون فعل است!)",
+    rules: [
+      "به جای «من محدثه هستم» فقط می‌گوییم: Я Мохаддесе (من محدثه).",
+      "برای معرفی اشیا و افراد از «Это» (این ... است) استفاده کن: Это книга (این یک کتاب است).",
+      "برای سوالی کردن جمله، ترتیب کلمات را عوض نکن؛ فقط آخر جمله لحن صدایت را بالا ببر!"
+    ],
+    mistake: "اشتباه رایج: گفتن «Я есть студент» در جمله معمولی! فقط بگو «Я студент» (یا «Я студентка» برای خانم‌ها).",
+    examples: [
+      { orig: "Я Мохаддесе. Я из Ирана.", tr: "Ya Mokhaddesé. Ya iz Irána.", fa: "من محدثه‌ام. اهل ایرانم." },
+      { orig: "Это мой новый телефон.", tr: "Éto moy nóvyy telefón.", fa: "این گوشی جدید منه." },
+      { orig: "Москва — очень красивый город.", tr: "Moskvá — óchen krasívyy górod.", fa: "مسکو شهر خیلی قشنگی است." }
+    ]
+  },
+  {
+    id: "ru_g2",
+    lang: "ru",
+    level: "A1",
+    title: "۲. تشخیص جنسیت اسم‌ها و جمع بستن در ۵ ثانیه",
+    summary: "کل گرامر روسی روی جنسیت اسم (مذکر، مونث، خنثی) سوار است — و تشخیص آن تقریباً همیشه از آخرین حرف کلمه ممکن است!",
+    formula: "صامت = مذکر | а / я = مونث | о / е = خنثی",
+    rules: [
+      "مذکر: به حرف بی‌صدا یا й ختم می‌شود (дом خانه، друг دوست، чай چای). ضمیرش: мой (مال من).",
+      "مونث: به а یا я ختم می‌شود (книга کتاب، песня آهنگ، Россия روسیه). ضمیرش: моя (مال من).",
+      "خنثی: به о یا е ختم می‌شود (окно پنجره، море دریا). ضمیرش: моё (مال من).",
+      "جمع بستن ساده: آخر مذکر و مونث معمولاً ы یا и می‌گیرد (книга → книги، друг → друзья)."
+    ],
+    mistake: "تله مهم: کلمات папа (بابا) و дедушка (پدربزرگ) با اینکه آخرشان «а» است، از نظر معنا مذکرند (мой папа)!",
+    examples: [
+      { orig: "Мой дом, моя книга, моё окно.", tr: "Moy dom, moyá kníga, moyó oknó.", fa: "خانه من، کتاب من، پنجره من." },
+      { orig: "Это интересная книга.", tr: "Éto interésnaya kníga.", fa: "این یک کتاب جالب است (صفت مونث -ая)." },
+      { orig: "Мои друзья живут в Москве.", tr: "Moí druzyá zhivút v Moskvé.", fa: "دوستان من در مسکو زندگی می‌کنند." }
+    ]
+  },
+  {
+    id: "ru_g3",
+    lang: "ru",
+    level: "A1",
+    title: "۳. صرف افعال زمان حال (دو گروه طلایی)",
+    summary: "فعل‌های روسی در زمان حال دو الگوی منظم دارند: گروه ۱ (بیشترِ فعل‌های -ать) و گروه ۲ (بیشترِ فعل‌های -ить).",
+    formula: "گروه ۱: -ю / -ешь / -ет / -ем / -ете / -ют   |   گروه ۲: -ю / -ишь / -ит / -им / -ите / -ят",
+    rules: [
+      "مثال گروه ۱ (знать = دانستن): я знаю، ты знаешь، он знает، мы знаем، вы знаете، они знают.",
+      "مثال گروه ۲ (говорить = صحبت کردن): я говорю، ты говоришь، он говорит، мы говорим، вы говорите، они говорят.",
+      "یک نجات‌بخش: وقتی در مکالمه استرس گرفتی، حداقل صرف «я» (من) و «ты/вы» (تو/شما) را مسلط باش!"
+    ],
+    mistake: "حواست باشد: любить (دوست داشتن) برای «من» یک «л» می‌گیرد: Я люблю (نه я любю!).",
+    examples: [
+      { orig: "Я хорошо понимаю по-русски.", tr: "Ya khoroshó ponimáyu po-rússki.", fa: "من روسی را خوب متوجه می‌شوم." },
+      { orig: "Ты говоришь по-китайски?", tr: "Ty govorísh po-kitáyski?", fa: "تو چینی صحبت می‌کنی؟" },
+      { orig: "Мы каждый день учим новые слова.", tr: "My kázhdyy den úchim nóvyye slová.", fa: "ما هر روز کلمات جدید یاد می‌گیریم." }
+    ]
+  },
+  {
+    id: "ru_g4",
+    lang: "ru",
+    level: "A2",
+    title: "۴. ساختن زمان گذشته و آینده در ۳ ثانیه!",
+    summary: "خوشبختانه زمان گذشته در روسی اصلاً به شخص (من، تو، او) ربطی ندارد؛ فقط به جنسیت و جمع بودن فاعل نگاه کن!",
+    formula: "گذشته: حذف -ть + л (مرد) / ла (زن) / ло (خنثی) / ли (جمع)   |   آینده: буду + مصدر",
+    rules: [
+      "اگه گوینده خانم است (مثل محدثه!): همیشه آخر فعل گذشته «-ла» بگذار! مثلاً Я читала (خواندم)، Я была (بودم).",
+      "اگه گوینده آقا است: «-л» (Я читал). برای جمع (ما/شما/آنها): «-ли» (Мы читали).",
+      "آینده ساده برای کارهای تداومی: صرف فعل быть (буду، будешь، будет، будем...) + مصدر فعل اصلی!"
+    ],
+    mistake: "اشتباه رایج: خانم‌ها گاهی اشتباهاً «Я был» می‌گویند؛ درستش برای خانم «Я была» (یا بیلا) است!",
+    examples: [
+      { orig: "Вчера я читала интересную книгу.", tr: "Vcherá ya chitála interésnuyu knígu.", fa: "دیروز یک کتاب جالب خواندم (گوینده خانم)." },
+      { orig: "Завтра я буду учить русский язык.", tr: "Závtra ya búdu uchít rússkiy yazýk.", fa: "فردا زبان روسی خواهم خواند." },
+      { orig: "Мы были в кафе вечером.", tr: "My býli v kafé vécherom.", fa: "ما عصر در کافه بودیم." }
+    ]
+  },
+  {
+    id: "ru_g5",
+    lang: "ru",
+    level: "A2",
+    title: "۵. پادژ مفعولی و مکانی (پرکاربردترین تغییرات اسم)",
+    summary: "بیش از ۶۰٪ جملات روزمره روسی فقط از همین دو پادژ استفاده می‌کنند: مفعول مستقیم (چی رو؟) و مکان (کجا؟).",
+    formula: "مفعولی (فقط مونث): -а → -у ، -я → -ю   |   مکانی (в / на / о): آخر اسم → -е",
+    rules: [
+      "در پادژ مفعولی، اسم‌های بی‌جانِ مذکر و خنثی اصلاً تغییر نمی‌کنند! (Я вижу дом / Я пью кофе).",
+      "فقط اسم‌های مونث عوض می‌شوند: музыка → Я слушаю музыку (آهنگ گوش می‌دم) | книга → Я читаю книгу.",
+      "در پادژ مکانی بعد از в (در)، на (روی/در) و о (درباره): Москва → в Москве، работа → на работе، дом → в доме."
+    ],
+    mistake: "نکته مهم: کلمات خارجی مثل кофе، метро، кино، такси هیچ‌وقت تغییر شکل نمی‌دهند (в метро، в кино)!",
+    examples: [
+      { orig: "Мохаддесе слушает русскую музыку.", tr: "Mokhaddesé slúshayet rússkuyu múzyku.", fa: "محدثه دارد به موزیک روسی گوش می‌دهد." },
+      { orig: "Я живу в Тегеране, а мечтаю побывать в Москве.", tr: "Ya zhivú v Tegeráne, a mechtáyu pobyvát v Moskvé.", fa: "در تهران زندگی می‌کنم و آرزو دارم مسکو را ببینم." },
+      { orig: "Мы говорим о работе и учёбе.", tr: "My govorím o rabóte i uchyóbe.", fa: "ما درباره کار و درس صحبت می‌کنیم." }
+    ]
+  },
+  {
+    id: "ru_g6",
+    lang: "ru",
+    level: "A2",
+    title: "۶. پادژ اضافه (نبودن / بدون)، متممی (خوش آمدن) و ابزاری (با)",
+    summary: "سه ساختار طلایی برای رسیدن به مکالمه روان A2→B1: گفتن «ندارم»، «خوشم میاد» و «با کی/چی».",
+    formula: "нет / без + اضافه   |   Мне нравится + فاعلی   |   с + ابزاری (-ом / -ой)",
+    rules: [
+      "پادژ اضافه (Родительный): بعد از нет (نیست)، без (بدون)، из (از) و اعداد ۲ تا ۴ می‌آید. مثلاً без сахара (بدون شکر)، нет времени (وقت نیست)، из Ирана.",
+      "پادژ متممی (Дательный): برای «من خوشم میاد» می‌گوییم Мне нравится (به من خوش می‌آید)، نه Я нравлюсь! و برای سن: Мне двадцать лет.",
+      "پادژ ابزاری (Творительный): بعد از с (با) و برای شغل‌ها: чай с лимоном (چای با لیمو)، кофе с молоком (قهوه با شیر)."
+    ],
+    mistake: "هرگز بعد از «нет» شکل عادی کلمه را نگذار! بگو «У меня нет времени» (نه нет время).",
+    examples: [
+      { orig: "У меня сегодня нет времени.", tr: "U menyá segódnya net vrémeni.", fa: "امروز وقت ندارم." },
+      { orig: "Мне очень нравится эта песня!", tr: "Mne óchen nrávitsya éta pésnya!", fa: "از این آهنگ خیلی خوشم می‌آید!" },
+      { orig: "Я люблю пить чай с лимоном.", tr: "Ya lyublyú pit chay s limónom.", fa: "دوست دارم چای با لیمو بنوشم." }
+    ]
+  },
+  {
+    id: "ru_g7",
+    lang: "ru",
+    level: "B1",
+    title: "۷. کلید سطح B1: افعال تام/ناتام + جملات پیرو (который / чтобы)",
+    summary: "فرق زبان‌آموز A2 با B1 اینجاست: تشخیص فرآیند (НСВ) از نتیجه تکمیل‌شده (СВ) و وصل کردن دو جمله با который و чтобы!",
+    formula: "فرآیند/تکرار = делать / читать   |   نتیجه کامل = сделать / прочитать",
+    rules: [
+      "فعل ناتام (НСВ) برای عادت، تکرار یا کار در حال انجام است: Я читала книгу два часа (دو ساعت مشغول خواندن بودم).",
+      "فعل تام (СВ) برای کار تمام‌شده و نتیجه‌دار است: Я прочитала всю книгу! (کل کتاب را تا آخر خواندم و تمام شد!).",
+      "который (که / کسی که): جنسش را از اسم قبل می‌گیرد! (книга, которую я читаю | друг, который живёт здесь).",
+      "чтобы (برای اینکه / تا اینکه): Я учу русский, чтобы свободно говорить (روسی می‌خوانم تا روان صحبت کنم)."
+    ],
+    mistake: "فعل تام (СВ) اصلاً زمان حال ندارد! صرفش معنی آینده می‌دهد: Я сделаю = حتماً انجامش می‌دهم (آینده کامل).",
+    examples: [
+      { orig: "Я уже прочитала этот урок.", tr: "Ya uzhé prochitála étot urók.", fa: "من همین الان این درس را کامل خواندم." },
+      { orig: "Это песня, которую я слушаю каждый день.", tr: "Éto pésnya, kotóruyu ya slúshayu kázhdyy den.", fa: "این آهنگی است که هر روز گوش می‌دهم." },
+      { orig: "Я тренируюсь каждый день, чтобы достичь уровня B1.", tr: "Ya trenirúyus kázhdyy den, chtóby dostích úrovnya B1.", fa: "هر روز تمرین می‌کنم تا به سطح B1 برسم." }
+    ]
+  },
+
+  // ===================== CHINESE GRAMMAR =====================
+  {
+    id: "zh_g1",
+    lang: "zh",
+    level: "A1",
+    title: "۱. ترتیب طلایی جمله در چینی (بدون هیچ صرف فعلی!)",
+    summary: "بزرگ‌ترین هدیه زبان چینی: فعل‌ها هیچ‌وقت صرف نمی‌شوند و جنسیت و جمع وجود ندارد! فقط جای کلمات (زمان و مکان قبل از فعل) مهم است.",
+    formula: "فاعل + زمان + مکان + فعل + مفعول",
+    rules: [
+      "برخلاف انگلیسی که مکان و زمان آخر جمله می‌آید، در چینی زمان و مکان همیشه قبل از فعل می‌نشینند!",
+      "مثلاً «من فردا در خانه چینی می‌خوانم» ← 我 (من) + 明天 (فردا) + 在家 (در خانه) + 学 (می‌خوانم) + 中文 (چینی).",
+      "قبل از صفت‌ها در جمله خبری مثبت، معمولاً «很 (hěn)» می‌آید (نه 是!): 今天很热 (امروز گرم است)."
+    ],
+    mistake: "اشتباه رایج فارسی‌زبان‌ها: گفتن «我是很忙»! قبل از صفت (مثل 忙 مشغول، 好 خوب، 热 گرم) هرگز «是» نگذار؛ فقط بگو «我很忙»!",
+    examples: [
+      { orig: "我叫莫哈德塞，我是伊朗人。", tr: "Wǒ jiào Mòhādésài, wǒ shì Yīlǎng rén.", fa: "اسم من محدثه است، من ایرانی هستم." },
+      { orig: "我明天在家学中文。", tr: "Wǒ míngtiān zài jiā xué Zhōngwén.", fa: "من فردا در خانه چینی می‌خوانم." },
+      { orig: "今天天气很好。", tr: "Jīntiān tiānqì hěn hǎo.", fa: "امروز هوا خیلی خوب است." }
+    ]
+  },
+  {
+    id: "zh_g2",
+    lang: "zh",
+    level: "A1",
+    title: "۲. ساختن هر نوع سوال در چینی (吗، 呢 و کلمات پرسشی)",
+    summary: "سوال ساختن در چینی از آب خوردن راحت‌تر است: ترتیب جمله اصلاً جابه‌جا نمی‌شود!",
+    formula: "جمله خبری + 吗 (ma)؟   |   کلمه پرسشی دقیقاً جای جواب می‌نشیند!",
+    rules: [
+      "سوال بله/خیر: فقط «吗 (ma)» بچسبان آخر جمله خبری! 你喜欢音乐吗？ (موزیک دوست داری؟)",
+      "سوال کوتاه «... چی؟»: اسم/ضمیر + 呢 (ne)؟ مثلاً 我很好，你呢？ (من خوبم، تو چی؟).",
+      "کلمات پرسشی (什么 چی، 谁 کی، 哪儿 کجا) را دقیقاً همان جایی بگذار که جواب قرار می‌گیرد! مثلاً 你叫什么名字？ → 我叫莫哈德塞."
+    ],
+    mistake: "هرگز وقتی داخل جمله کلمه پرسشی (مثل 什么 یا 谁) داری، آخرش «吗» اضافه نکن! «你叫什么名字吗؟» غلط است.",
+    examples: [
+      { orig: "你会说中文吗？", tr: "Nǐ huì shuō Zhōngwén ma?", fa: "بلدی چینی صحبت کنی؟" },
+      { orig: "你喜欢听什么歌？", tr: "Nǐ xǐhuan tīng shénme gē?", fa: "چه آهنگی دوست داری گوش بدی؟" },
+      { orig: "我来自伊朗，你呢？", tr: "Wǒ láizì Yīlǎng, nǐ ne?", fa: "من اهل ایرانم، تو چی؟" }
+    ]
+  },
+  {
+    id: "zh_g3",
+    lang: "zh",
+    level: "A1",
+    title: "۳. مالکیت با «的» و کلمات شمارنده (Measure Words)",
+    summary: "دو چسب جادویی چینی: «的 (de)» برای مالکیت و توصیف، و کلمه شمارنده بین هر عدد و اسم!",
+    formula: "مالک + 的 + اسم   |   عدد / 这 / 那 + شمارنده + اسم",
+    rules: [
+      "مالکیت با 的: 我的书 (کتاب من)، 你的名字 (اسم تو). برای اعضای خانواده خیلی نزدیک می‌توان 的 را حذف کرد (我妈妈).",
+      "در چینی نمی‌توان گفت «یک کتاب» بدون شمارنده! باید بگویی «یک جلد کتاب» (一本书).",
+      "پرکاربردترین شمارنده‌ها: 个 (عمومی برای آدم و اکثر چیزها)، 本 (کتاب)، 杯 (لیوان/فنجان)، 件 (لباس/کار)."
+    ],
+    mistake: "یادت نرود: عدد ۲ قبل از شمارنده به جای 二 همیشه «两 (liǎng)» می‌شود! مثلاً 两个人 (دو نفر)، 两杯咖啡 (دو فنجان قهوه).",
+    examples: [
+      { orig: "这是我的中文书。", tr: "Zhè shì wǒ de Zhōngwén shū.", fa: "این کتاب چینی من است." },
+      { orig: "我要两杯咖啡，谢谢。", tr: "Wǒ yào liǎng bēi kāfēi, xièxie.", fa: "دو فنجان قهوه می‌خواهم، ممنون." },
+      { orig: "我有一个好朋友。", tr: "Wǒ yǒu yí gè hǎo péngyou.", fa: "من یک دوست خوب دارم." }
+    ]
+  },
+  {
+    id: "zh_g4",
+    lang: "zh",
+    level: "A2",
+    title: "۴. فرق طلایی «不 (bù)» و «没 (méi)» در منفی کردن",
+    summary: "در چینی دو کلمه برای «نه/نـ...» داریم و انتخاب درستشان نصف راه سطح A2 است!",
+    formula: "حال / آینده / عادت / صفت = 不   |   گذشته / فعل 有 (داشتن) = 没",
+    rules: [
+      "不 (bù): برای زمان حال، آینده، عادت، خواستن و صفت‌ها: 我不喝咖啡 (قهوه نمی‌خورم)، 明天不去 (فردا نمی‌رم)، 不贵 (گران نیست).",
+      "没 (méi / 没有): برای کاری که در گذشته انجام نشده: 我昨天没去 (دیروز نرفتم).",
+      "قانون آهنین: منفیِ فعل 有 (داشتن) همیشه و فقط «没有» است! هرگز «不有» نگو!"
+    ],
+    mistake: "هرگز نگو «我不有时间»! درستش همیشه «我没有时间» (وقت ندارم) است.",
+    examples: [
+      { orig: "我今天没有时间。", tr: "Wǒ jīntiān méiyǒu shíjiān.", fa: "من امروز وقت ندارم." },
+      { orig: "我昨天没看电视。", tr: "Wǒ zuótiān méi kàn diànshì.", fa: "دیروز تلویزیون ندیدم." },
+      { orig: "我不喜欢太甜的东西。", tr: "Wǒ bù xǐhuan tài tián de dōngxi.", fa: "چیزهای خیلی شیرین دوست ندارم." }
+    ]
+  },
+  {
+    id: "zh_g5",
+    lang: "zh",
+    level: "A2",
+    title: "۵. زمان‌ها بدون صرف فعل: ذرات «了»، «过» و «在»",
+    summary: "چینی به جای عوض کردن شکل فعل، فقط یک کلمه کوچک کنار فعل می‌گذارد تا نشان دهد کار تمام شده، تجربه شده یا همین الان در حال انجام است!",
+    formula: "در حال انجام = 在 + فعل   |   انجام/اتمام = فعل + 了   |   تجربه در عمر = فعل + 过",
+    rules: [
+      "在 (zài) یا 正在 قبل از فعل = همین الان مشغول انجام آن هستم: 我在听音乐 (دارم موزیک گوش می‌دم).",
+      "了 (le) بعد از فعل = کار انجام و تکمیل شد: 我买了一本书 (یک کتاب خریدم). حواست باشد در جمله منفی با 没، دیگر 了 نمی‌آوریم!",
+      "过 (guo) بعد از فعل = حداقل یک بار در زندگی این تجربه را داشته‌ام: 我去过北京 (تا حالا پکن رفته‌ام)."
+    ],
+    mistake: "اشتباه کلاسیک: گفتن «我没买了»! وقتی «没» می‌آید، «了» باید حذف شود: «我没买».",
+    examples: [
+      { orig: "莫哈德塞正在学中文。", tr: "Mòhādésài zhèngzài xué Zhōngwén.", fa: "محدثه همین الان دارد چینی می‌خواند." },
+      { orig: "我昨天买了一件新衣服。", tr: "Wǒ zuótiān mǎi le yí jiàn xīn yīfu.", fa: "دیروز یک لباس جدید خریدم." },
+      { orig: "你去过中国吗？", tr: "Nǐ qù guo Zhōngguó ma?", fa: "تا حالا چین رفته‌ای؟" }
+    ]
+  },
+  {
+    id: "zh_g6",
+    lang: "zh",
+    level: "A2",
+    title: "۶. مقایسه با «比» و توصیف کیفیت کار با «得»",
+    summary: "دو ساختار فوق‌العاده پرکاربرد در مکالمه واقعی: مقایسه دو چیز با 比 (از ... تر) و تعریف از کیفیت انجام کار با 得!",
+    formula: "A + 比 + B + صفت   |   فعل + 得 + صفت (مثل 很好 / 很快)",
+    rules: [
+      "مقایسه با 比 (bǐ): 今天比昨天热 (امروز از دیروز گرم‌تر است). برای «خیلی ...تر» آخر صفت 多了 اضافه کن (比昨天热多了).",
+      "حواست باشد در جمله با 比، قبل صفت کلمه 很 نگذار! (بگو 他比我高 نه 他比我很高).",
+      "توصیف با 得 (de): 你中文说得很好! (چینی را خیلی خوب صحبت می‌کنی!)."
+    ],
+    mistake: "بعد از 比 کلمه «很» ممنوع است! به جای «比我很高» بگو «比我高得多» (خیلی از من قدبلندتر).",
+    examples: [
+      { orig: "今天比昨天冷一点。", tr: "Jīntiān bǐ zuótiān lěng yìdiǎn.", fa: "امروز از دیروز یکم سردتر است." },
+      { orig: "莫哈德塞中文说得越来越好！", tr: "Mòhādésài Zhōngwén shuō de yuèláiyuè hǎo!", fa: "محدثه چینی را روزبه‌روز بهتر صحبت می‌کند!" },
+      { orig: "这个苹果比那个甜。", tr: "Zhège píngguǒ bǐ nàge tián.", fa: "این سیب از آن یکی شیرین‌تر است." }
+    ]
+  },
+  {
+    id: "zh_g7",
+    lang: "zh",
+    level: "B1",
+    title: "۷. گرامر طلایی B1: ساختار «把» و حروف ربط جفتی",
+    summary: "با این دو ابزار جملاتت از سطح مبتدی به سطح حرفه‌ای B1 جهش می‌کنند!",
+    formula: "فاعل + 把 + مفعول + فعل + نتیجه   |   因为...所以... / 虽然...但是... / 如果...就...",
+    rules: [
+      "ساختار 把 (bǎ) دقیقاً شبیه «را» در فارسی است! مفعول را قبل فعل می‌آورد وقتی کاری روی آن انجام و تمام شده: 我把作业做完了 (تکلیفم را کامل انجام دادم).",
+      "علت و معلول: 因为 (چون) ... 所以 (بنابراین) ... — در چینی هر دو با هم می‌آیند!",
+      "تضاد: 虽然 (هرچند/با اینکه) ... 但是 (اما/ولی) ... — در فارسی فقط یکی می‌آید ولی در چینی هر دو کنار هم زیبا و استانداردند!",
+      "شرطی: 如果 (اگر) ... 就 (آن‌وقت/پس) ... : 如果你有时间，我们就一起去喝咖啡."
+    ],
+    mistake: "در ساختار 把 نمی‌توانی فعل را خالی و بدون نتیجه رها کنی! «我把书看» ناقص است؛ بگو «我把书看完了» (کتاب را تا آخر خواندم).",
+    examples: [
+      { orig: "我把今天的单词都记住了！", tr: "Wǒ bǎ jīntiān de dāncí dōu jìzhù le!", fa: "همه لغات امروز را کامل حفظ کردم!" },
+      { orig: "虽然中文有点难，但是非常有趣。", tr: "Suīrán Zhōngwén yǒudiǎn nán, dànshì fēicháng yǒuqù.", fa: "هرچند چینی کمی سخت است، اما فوق‌العاده جذاب است." },
+      { orig: "因为每天练习，所以我进步很快。", tr: "Yīnwèi měitiān liànxí, suǒyǐ wǒ jìnbù hěn kuài.", fa: "چون هر روز تمرین می‌کنم، بنابراین خیلی سریع پیشرفت می‌کنم." }
+    ]
+  }
+];
+
+window.GRAMMAR_QUIZ = [
+  // ===================== RUSSIAN GRAMMAR EXAM (14 Qs) =====================
+  {
+    id: "rq1", lang: "ru", level: "A1", topic: "حذف فعل است",
+    prompt: "Меня зовут Мохаддесе. Я _____ из Ирана.",
+    faHint: "اسم من محدثه است. من (هستم) اهل ایران.",
+    options: ["(نیازی به فعل نیست)", "есть", "быть", "являюсь"],
+    answer: "(نیازی به فعل نیست)",
+    fullSentence: "Меня зовут Мохаддесе. Я из Ирана.",
+    explain: "در زبان روسی در زمان حال، فعل «هستم/است» حذف می‌شود! پس دقیقاً می‌گوییم: Я из Ирана."
+  },
+  {
+    id: "rq2", lang: "ru", level: "A1", topic: "جنسیت اسم‌ها",
+    prompt: "Это _____ интересная книга.",
+    faHint: "این کتابِ جالبِ من است (книга مونث است).",
+    options: ["моя", "мой", "моё", "мои"],
+    answer: "моя",
+    fullSentence: "Это моя интересная книга.",
+    explain: "کلمه книга آخرش «-а» دارد پس مونث است و ضمیر ملکی مونث یعنی «моя» می‌گیرد."
+  },
+  {
+    id: "rq3", lang: "ru", level: "A1", topic: "جنسیت اسم‌ها",
+    prompt: "Где _____ окно? В комнате жарко.",
+    faHint: "پنجره من کجاست؟ (окно خنثی است).",
+    options: ["моё", "мой", "моя", "мои"],
+    answer: "моё",
+    fullSentence: "Где моё окно?",
+    explain: "کلمه окно به «-о» ختم می‌شود پس خنثی است و «моё» می‌گیرد."
+  },
+  {
+    id: "rq4", lang: "ru", level: "A1", topic: "صرف افعال حال",
+    prompt: "Ты хорошо _____ по-русски?",
+    faHint: "تو خوب روسی صحبت می‌کنی؟ (говорить گروه ۲)",
+    options: ["говоришь", "говорю", "говорит", "говорят"],
+    answer: "говоришь",
+    fullSentence: "Ты хорошо говоришь по-русски?",
+    explain: "برای ضمیر «ты» در افعال گروه ۲ (-ить)، پسوند «-ишь» می‌آید: ты говоришь."
+  },
+  {
+    id: "rq5", lang: "ru", level: "A1", topic: "صرف افعال حال",
+    prompt: "Я очень _____ русскую музыку!",
+    faHint: "من موزیک روسی را خیلی دوست دارم (любить).",
+    options: ["люблю", "любишь", "любит", "любю"],
+    answer: "люблю",
+    fullSentence: "Я очень люблю русскую музыку!",
+    explain: "فعل любить برای «я» یک حرف «л» اضافه می‌گیرد و می‌شود «люблю»."
+  },
+  {
+    id: "rq6", lang: "ru", level: "A2", topic: "زمان گذشته",
+    prompt: "Вчера Мохаддесе _____ новую песню.",
+    faHint: "دیروز محدثه یک آهنگ جدید گوش داد (گوینده خانم).",
+    options: ["слушала", "слушал", "слушало", "слушали"],
+    answer: "слушала",
+    fullSentence: "Вчера Мохаддесе слушала новую песню.",
+    explain: "در زمان گذشته، برای فاعل مونث پسوند «-ла» به ریشه فعل اضافه می‌شود: слушала."
+  },
+  {
+    id: "rq7", lang: "ru", level: "A2", topic: "زمان آینده",
+    prompt: "Завтра я _____ учить китайские иероглифы.",
+    faHint: "فردا کاراکترهای چینی خواهم خواند (آینده).",
+    options: ["буду", "будешь", "будет", "была"],
+    answer: "буду",
+    fullSentence: "Завтра я буду учить китайские иероглифы.",
+    explain: "آینده فعل ناتام با «буду» (برای я) + مصدر ساخته می‌شود: я буду учить."
+  },
+  {
+    id: "rq8", lang: "ru", level: "A2", topic: "پادژ مفعولی",
+    prompt: "Я каждый день слушаю _____.",
+    faHint: "من هر روز موزیک گوش می‌دهم (музыка مونث).",
+    options: ["музыку", "музыка", "музыке", "музыкой"],
+    answer: "музыку",
+    fullSentence: "Я каждый день слушаю музыку.",
+    explain: "مفعول مستقیم مونث: حرف «-а» در پایان музыка به «-у» تبدیل می‌شود → музыку."
+  },
+  {
+    id: "rq9", lang: "ru", level: "A2", topic: "پادژ مکانی",
+    prompt: "Мой друг живёт в _____.",
+    faHint: "دوستم در مسکو زندگی می‌کند (Москва).",
+    options: ["Москве", "Москва", "Москву", "Москвой"],
+    answer: "Москве",
+    fullSentence: "Мой друг живёт в Москве.",
+    explain: "برای بیان مکان بعد از «в» (در)، پادژ مکانی می‌آید و آخر اسم به «-е» تغییر می‌کند: в Москве."
+  },
+  {
+    id: "rq10", lang: "ru", level: "A2", topic: "پادژ اضافه",
+    prompt: "Извините, у меня сегодня нет _____.",
+    faHint: "ببخشید، امروز وقت ندارم (время).",
+    options: ["времени", "время", "временем", "времён"],
+    answer: "времени",
+    fullSentence: "Извините, у меня сегодня нет времени.",
+    explain: "بعد از «нет» همیشه پادژ اضافه می‌آید و حالت اضافه کلمه время می‌شود «времени»."
+  },
+  {
+    id: "rq11", lang: "ru", level: "A2", topic: "پادژ متممی",
+    prompt: "_____ очень нравится этот город!",
+    faHint: "من از این شهر خیلی خوشم می‌آید!",
+    options: ["Мне", "Я", "Меня", "Мной"],
+    answer: "Мне",
+    fullSentence: "Мне очень нравится этот город!",
+    explain: "فعل нравится با پادژ متممی (به کی خوش می‌آید؟) می‌آید: Мне нравится (نه Я нравится!)."
+  },
+  {
+    id: "rq12", lang: "ru", level: "A2", topic: "پادژ ابزاری",
+    prompt: "Я люблю пить горячий чай с _____.",
+    faHint: "دوست دارم چای داغ با لیمو بنوشم (лимон مذکر).",
+    options: ["лимоном", "лимон", "лимона", "лимоне"],
+    answer: "лимоном",
+    fullSentence: "Я люблю пить горячий чай с лимоном.",
+    explain: "بعد از «с» (همراه با) پادژ ابزاری می‌آید و اسم مذکر پسوند «-ом» می‌گیرد: с лимоном."
+  },
+  {
+    id: "rq13", lang: "ru", level: "B1", topic: "افعال تام و ناتام",
+    prompt: "Ура! Я наконец-то _____ всю эту книгу до конца!",
+    faHint: "هورا! بالاخره کل این کتاب را تا آخر خواندم (نتیجه کامل).",
+    options: ["прочитала", "читала", "читаю", "буду читать"],
+    answer: "прочитала",
+    fullSentence: "Ура! Я наконец-то прочитала всю эту книгу до конца!",
+    explain: "چون کار کاملاً به پایان رسیده (наконец-то / до конца)، باید فعل تام (СВ) یعنی «прочитала» بیاید."
+  },
+  {
+    id: "rq14", lang: "ru", level: "B1", topic: "جملات پیرو (чтобы)",
+    prompt: "Я учу слова каждый день, _____ свободно говорить.",
+    faHint: "هر روز لغت می‌خوانم تا اینکه روان صحبت کنم.",
+    options: ["чтобы", "потому что", "который", "когда"],
+    answer: "чтобы",
+    fullSentence: "Я учу слова каждый день, чтобы свободно говорить.",
+    explain: "برای بیان هدف («برای اینکه / تا اینکه» + مصدر)، همیشه از «чтобы» استفاده می‌کنیم."
+  },
+
+  // ===================== CHINESE GRAMMAR EXAM (14 Qs) =====================
+  {
+    id: "zq1", lang: "zh", level: "A1", topic: "ترتیب جمله و صفت",
+    prompt: "今天天气 _____ 热。",
+    faHint: "امروز هوا خیلی گرم است (قبل صفت چی میاد؟).",
+    options: ["很", "是", "有", "在"],
+    answer: "很",
+    fullSentence: "今天天气很热。",
+    explain: "در چینی قبل از صفت (مثل 热 گرم) هرگز «是» نمی‌گذاریم؛ از «很 (hěn)» استفاده می‌کنیم!"
+  },
+  {
+    id: "zq2", lang: "zh", level: "A1", topic: "ترتیب زمان و مکان",
+    prompt: "کدام جمله ترتیب درست چینی برای «من فردا در خانه چینی می‌خوانم» است؟",
+    faHint: "یادت باشه: فاعل + زمان + مکان + فعل + مفعول",
+    options: [
+      "我明天在家学中文。",
+      "我学中文在家明天。",
+      "我在家学中文明天。",
+      "明天我学中文在家。"
+    ],
+    answer: "我明天在家学中文。",
+    fullSentence: "我明天在家学中文。",
+    explain: "قانون طلایی چینی: زمان (明天) و مکان (在家) همیشه قبل از فعل (学) قرار می‌گیرند!"
+  },
+  {
+    id: "zq3", lang: "zh", level: "A1", topic: "سوالی کردن با 吗",
+    prompt: "你喜欢听中国音乐 _____？",
+    faHint: "دوست داری موزیک چینی گوش بدی؟ (سوال بله/خیر)",
+    options: ["吗", "呢", "什么", "的"],
+    answer: "吗",
+    fullSentence: "你喜欢听中国音乐吗？",
+    explain: "برای تبدیل یک جمله خبری به سوال بله/خیر، فقط «吗 (ma)» به آخرش اضافه می‌کنیم."
+  },
+  {
+    id: "zq4", lang: "zh", level: "A1", topic: "کلمات پرسشی",
+    prompt: "你好！你叫 _____ 名字？",
+    faHint: "سلام! اسمت چیه؟",
+    options: ["什么", "吗", "谁", "哪儿"],
+    answer: "什么",
+    fullSentence: "你好！你叫什么名字？",
+    explain: "什么 (shénme) یعنی «چه / چی» و دقیقاً جای جواب در جمله می‌نشیند (بدون 吗 در آخر!)."
+  },
+  {
+    id: "zq5", lang: "zh", level: "A1", topic: "شمارنده‌ها و 两",
+    prompt: "请问，我要 _____ 杯咖啡。",
+    faHint: "ببخشید، دو فنجان قهوه می‌خواهم (عدد ۲ قبل شمارنده!).",
+    options: ["两", "二", "个", "本"],
+    answer: "两",
+    fullSentence: "请问，我要两杯咖啡。",
+    explain: "عدد ۲ قبل از کلمه شمارنده (مثل 杯 یا 个) همیشه «两 (liǎng)» است، نه 二!"
+  },
+  {
+    id: "zq6", lang: "zh", level: "A1", topic: "کلمات شمارنده",
+    prompt: "莫哈德塞买了一 _____ 中文书。",
+    faHint: "محدثه یک جلد کتاب چینی خرید (شمارنده کتاب).",
+    options: ["本", "杯", "件", "岁"],
+    answer: "本",
+    fullSentence: "莫哈德塞买了一本中文书。",
+    explain: "شمارنده مخصوص کتاب‌ها و دفترها «本 (běn)» است: 一本书."
+  },
+  {
+    id: "zq7", lang: "zh", level: "A2", topic: "نفی با 不 vs 没",
+    prompt: "对不起，我今天 _____ 有时间。",
+    faHint: "ببخشید، امروز وقت ندارم (منفی کردن 有).",
+    options: ["没", "不", "别", "无"],
+    answer: "没",
+    fullSentence: "对不起，我今天没有时间。",
+    explain: "قانون آهنین: فعل «有» (داشتن) همیشه و فقط با «没» منفی می‌شود (没有)؛ «不有» غلط است!"
+  },
+  {
+    id: "zq8", lang: "zh", level: "A2", topic: "نفی گذشته با 没",
+    prompt: "我昨天 _____ 去公司，我在家休息了。",
+    faHint: "دیروز شرکت نرفتم، تو خونه استراحت کردم.",
+    options: ["没", "不", "了", "过"],
+    answer: "没",
+    fullSentence: "我昨天没去公司，我在家休息了。",
+    explain: "برای منفی کردن اتفاقی که در گذشته (昨天 = دیروز) رخ نداده، از «没» استفاده می‌کنیم."
+  },
+  {
+    id: "zq9", lang: "zh", level: "A2", topic: "ذره در حال انجام 在",
+    prompt: "别吵，我正 _____ 听俄语歌呢！",
+    faHint: "سروصدا نکن، همین الان دارم آهنگ روسی گوش می‌دم!",
+    options: ["在", "了", "过", "比"],
+    answer: "在",
+    fullSentence: "别吵，我正在听俄语歌呢！",
+    explain: "ساختار «正在 + فعل» نشان می‌دهد کار دقیقاً همین لحظه در حال انجام است."
+  },
+  {
+    id: "zq10", lang: "zh", level: "A2", topic: "ذره تجربه 过",
+    prompt: "你去 _____ 北京吗？",
+    faHint: "تا حالا تجربه رفتن به پکن رو داشتی؟",
+    options: ["过", "在", "把", "的"],
+    answer: "过",
+    fullSentence: "你去过北京吗？",
+    explain: "«فعل + 过 (guo)» یعنی «تا حالا در زندگی تجربه ... را داشته‌ای؟»."
+  },
+  {
+    id: "zq11", lang: "zh", level: "A2", topic: "مقایسه با 比",
+    prompt: "今天 _____ 昨天冷多了！",
+    faHint: "امروز از دیروز خیلی سردتر است!",
+    options: ["比", "把", "在", "跟"],
+    answer: "比",
+    fullSentence: "今天比昨天冷多了！",
+    explain: "فرمول مقایسه در چینی: A + 比 (bǐ) + B + صفت."
+  },
+  {
+    id: "zq12", lang: "zh", level: "A2", topic: "توصیف با 得",
+    prompt: "莫哈德塞中文说 _____ 很好！",
+    faHint: "محدثه چینی را خیلی خوب صحبت می‌کند!",
+    options: ["得", "的", "地", "了"],
+    answer: "得",
+    fullSentence: "莫哈德塞中文说得很好！",
+    explain: "برای توصیف کیفیت انجام یک فعل (خوب حرف زدن، تند دویدن) بعد از فعل از «得 (de)» استفاده می‌شود."
+  },
+  {
+    id: "zq13", lang: "zh", level: "B1", topic: "ساختار 把",
+    prompt: "我 _____ 今天的作业都做完了。",
+    faHint: "تکلیف‌های امروز را کامل انجام دادم (مفعول قبل فعل).",
+    options: ["把", "比", "被", "从"],
+    answer: "把",
+    fullSentence: "我把今天的作业都做完了。",
+    explain: "ساختار «把 + مفعول + فعل + نتیجه (做完了)» تاکید می‌کند کار روی مفعول کامل انجام شده است."
+  },
+  {
+    id: "zq14", lang: "zh", level: "B1", topic: "حروف ربط جفتی B1",
+    prompt: "虽然中文有点难，_____ 非常有趣！",
+    faHint: "هرچند چینی کمی سخت است، اما فوق‌العاده جذاب است!",
+    options: ["但是", "所以", "因为", "如果"],
+    answer: "但是",
+    fullSentence: "虽然中文有点难，但是非常有趣！",
+    explain: "جفت استاندارد B1 برای تضاد همیشه «虽然 (با اینکه) ... 但是 (اما) ...» است."
+  }
+];
 
 </script>
   <script>
@@ -4668,6 +5311,7 @@ window.SRS = (function () {
     lastStudyDate: null,
     completedDays: { ru: [], zh: [] },
     cards: {}, // cardId -> { id, lang, day, reps, interval, ease, due, lapses, customWord? }
+    hardWords: [], // array of cardIds marked as hard by user
     highScores: { speedMatch: 0, toneQuiz: 0, listeningQuiz: 0 },
     mediaCompleted: [],
     dailyLog: {}
@@ -4685,7 +5329,9 @@ window.SRS = (function () {
       const raw = localStorage.getItem(KEY);
       if (!raw) return JSON.parse(JSON.stringify(defaultState));
       const parsed = JSON.parse(raw);
-      return Object.assign(JSON.parse(JSON.stringify(defaultState)), parsed);
+      const merged = Object.assign(JSON.parse(JSON.stringify(defaultState)), parsed);
+      if (!Array.isArray(merged.hardWords)) merged.hardWords = [];
+      return merged;
     } catch (e) {
       return JSON.parse(JSON.stringify(defaultState));
     }
@@ -4815,10 +5461,46 @@ window.SRS = (function () {
     return c;
   }
 
+  function isHardWord(cardId) {
+    return Array.isArray(state.hardWords) && state.hardWords.includes(cardId);
+  }
+
+  function toggleHardWord(cardId) {
+    if (!Array.isArray(state.hardWords)) state.hardWords = [];
+    const idx = state.hardWords.indexOf(cardId);
+    let nowHard;
+    if (idx === -1) {
+      state.hardWords.push(cardId);
+      nowHard = true;
+    } else {
+      state.hardWords.splice(idx, 1);
+      nowHard = false;
+    }
+    save();
+    return nowHard;
+  }
+
+  function getHardWords(langFilter) {
+    if (!Array.isArray(state.hardWords)) return [];
+    return state.hardWords.filter((id) => {
+      if (!langFilter || langFilter === "all") return true;
+      return id.startsWith(langFilter + "_");
+    });
+  }
+
+  function getAllEnrolledCards(langFilter) {
+    return Object.values(state.cards).filter(
+      (c) => !langFilter || langFilter === "all" || c.lang === langFilter
+    );
+  }
+
   function getDueCards(langFilter) {
     const now = Date.now();
     return Object.values(state.cards)
-      .filter((c) => (!langFilter || langFilter === "all" || c.lang === langFilter) && c.due <= now)
+      .filter((c) => {
+        if (langFilter === "hard") return isHardWord(c.id);
+        return (!langFilter || langFilter === "all" || c.lang === langFilter) && c.due <= now;
+      })
       .sort((a, b) => a.due - b.due);
   }
 
@@ -4897,6 +5579,7 @@ window.SRS = (function () {
     const parsed = JSON.parse(jsonStr);
     if (!parsed || typeof parsed.xp !== "number") throw new Error("فرمت فایل بکاپ نامعتبر است");
     state = Object.assign(JSON.parse(JSON.stringify(defaultState)), parsed);
+    if (!Array.isArray(state.hardWords)) state.hardWords = [];
     save();
     return state;
   }
@@ -4914,6 +5597,10 @@ window.SRS = (function () {
     enrollDayWords,
     addCustomWord,
     reviewCard,
+    isHardWord,
+    toggleHardWord,
+    getHardWords,
+    getAllEnrolledCards,
     getDueCards,
     getMasteredCount,
     markDayCompleted,
@@ -4942,7 +5629,13 @@ window.SRS = (function () {
   let srsFilter = "all";
   let srsQueue = [];
   let srsRevealed = false;
-  let foundationsTab = "cyrillic";
+  let foundationsTab = "grammar_lessons";
+  let grammarLangFilter = "all";
+  let grammarLevelFilter = "all";
+  let grammarExam = null;
+  let vocabScope = "learned"; // "learned" | "hard" | "all_course"
+  let vocabLang = "all"; // "all" | "ru" | "zh"
+  let vocabQuery = "";
   let arcadeTab = "match";
   let activeTimer = null;
   let stopAudioSeq = null;
@@ -5069,6 +5762,34 @@ window.SRS = (function () {
     window.AudioEngine.speak(text, lang, { slow });
   });
 
+  // Global Hard-Word Toggle Delegation (works in Lessons, SRS & Vocab Bank)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-toggle-hard]");
+    if (!btn) return;
+    e.stopPropagation();
+    const cardId = btn.getAttribute("data-toggle-hard");
+    if (!cardId) return;
+    // Ensure course word is enrolled in SRS cards so Hard-Word flashcard drill works immediately
+    const m = cardId.match(/^(ru|zh)_d(\d+)_w(\d+)$/);
+    if (m) window.SRS.ensureCard(cardId, m[1], Number(m[2]));
+    const nowHard = window.SRS.toggleHardWord(cardId);
+    btn.classList.toggle("is-hard", nowHard);
+    btn.textContent = nowHard ? "☑️ ذخیره در سخت‌ها" : "⬜ سخته";
+    const cardEl = btn.closest(".vocab-bank-card");
+    if (cardEl) cardEl.classList.toggle("hard-marked", nowHard);
+    updateChrome();
+    window.showToast(nowHard ? "⚠️ به لیست کلمات سخت اضافه شد!" : "✓ از لیست کلمات سخت برداشته شد.");
+    if (currentView === "vocab") {
+      // Refresh counts & remove from "hard" list if unticked while viewing hard tab
+      const hardCountEl = document.getElementById("vocabHardCountStat");
+      const hardTabBtn = document.querySelector('[data-vscope="hard"]');
+      const hardCnt = window.SRS.getHardWords("all").length;
+      if (hardCountEl) hardCountEl.textContent = hardCnt;
+      if (hardTabBtn) hardTabBtn.textContent = `⚠️ کلمات سخت من (${hardCnt})`;
+      if (vocabScope === "hard" && !nowHard) render();
+    }
+  });
+
   // Update Header & Sidebar Chrome
   function updateChrome() {
     const st = window.SRS.getState();
@@ -5089,6 +5810,13 @@ window.SRS = (function () {
     const badge = document.getElementById("navSrsBadge");
     badge.textContent = dueCount;
     badge.style.display = dueCount > 0 ? "inline-block" : "none";
+
+    const hardBadge = document.getElementById("navHardBadge");
+    if (hardBadge) {
+      const hardCount = window.SRS.getHardWords("all").length;
+      hardBadge.textContent = hardCount;
+      hardBadge.style.display = hardCount > 0 ? "inline-block" : "none";
+    }
 
     document.querySelectorAll(".lang-pill, .m-lang-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.lang === activeLang);
@@ -5116,6 +5844,8 @@ window.SRS = (function () {
     if (opts.mediaId) activeMediaId = opts.mediaId;
     if (opts.foundationsTab) foundationsTab = opts.foundationsTab;
     if (opts.arcadeTab) arcadeTab = opts.arcadeTab;
+    if (opts.vocabScope) vocabScope = opts.vocabScope;
+    if (opts.srsFilter) srsFilter = opts.srsFilter;
     updateChrome();
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -5248,14 +5978,32 @@ window.SRS = (function () {
         </div>
       </div>
 
-      <div class="card" style="margin-top:18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
-        <div>
-          <strong>🔤 اولین باره خط روسی یا ۴ تن چینی رو می‌بینی؟</strong>
-          <p class="section-sub" style="font-size:0.85rem;">توی ۵ دقیقه با جدول صوتی الفبای سیریلیک و آزمایشگاه ۴ تن چینی ترست کاملاً می‌ریزه!</p>
+      <div class="grid-2" style="margin-top:18px;">
+        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+          <div>
+            <strong>📚 آموزش کامل و امتحان گرامر (روسی + چینی تا B1)</strong>
+            <p class="section-sub" style="font-size:0.85rem; margin-top:4px;">۱۴ درس کامل گرامر با مثال‌های صوتی + ۲۸ سوال امتحان گرامر با توضیح فارسی!</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="dashGrammarLearnBtn">📚 آموزش کامل گرامر</button>
+            <button class="btn btn-success btn-sm" id="dashGrammarExamBtn">📝 امتحان گرامر</button>
+            <button class="btn btn-secondary btn-sm" id="dashAlphaBtn">🇷🇺 الفبا</button>
+            <button class="btn btn-secondary btn-sm" id="dashTonesBtn">🇨🇳 ۴ تن</button>
+          </div>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-secondary btn-sm" id="dashAlphaBtn">🇷🇺 الفبای سیریلیک صوتی</button>
-          <button class="btn btn-secondary btn-sm" id="dashTonesBtn">🇨🇳 آزمایشگاه ۴ تن چینی</button>
+
+        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+          <div>
+            <strong>📖 کل کلمات یادگرفته‌شده و «کلمات سخت»</strong>
+            <p class="section-sub" style="font-size:0.85rem; margin-top:4px;">
+              همه کلمات روسی و چینی تا الان رو یکجا ببین و روی سخت‌ها تیک بزن!
+              (<strong>${window.SRS.getAllEnrolledCards("all").length}</strong> یادگرفته • <strong>${window.SRS.getHardWords("all").length}</strong> سخت)
+            </p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="dashVocabAllBtn">📖 دفترچه کلمات من</button>
+            <button class="btn btn-secondary btn-sm" id="dashVocabHardBtn">⚠️ کلمات سخت (${window.SRS.getHardWords("all").length})</button>
+          </div>
         </div>
       </div>
     `;
@@ -5272,8 +6020,12 @@ window.SRS = (function () {
     document.getElementById("dashMediaRu")?.addEventListener("click", () => navigate("media", { mediaId: "ru_song_moyray" }));
     document.getElementById("dashMediaZh")?.addEventListener("click", () => navigate("media", { mediaId: "zh_song_actor" }));
     document.getElementById("dashArcade")?.addEventListener("click", () => navigate("arcade"));
+    document.getElementById("dashGrammarLearnBtn")?.addEventListener("click", () => navigate("foundations", { foundationsTab: "grammar_lessons" }));
+    document.getElementById("dashGrammarExamBtn")?.addEventListener("click", () => navigate("foundations", { foundationsTab: "grammar_exam" }));
     document.getElementById("dashAlphaBtn")?.addEventListener("click", () => navigate("foundations", { foundationsTab: "cyrillic" }));
     document.getElementById("dashTonesBtn")?.addEventListener("click", () => navigate("foundations", { foundationsTab: "tones" }));
+    document.getElementById("dashVocabAllBtn")?.addEventListener("click", () => navigate("vocab", { vocabScope: "learned" }));
+    document.getElementById("dashVocabHardBtn")?.addEventListener("click", () => navigate("vocab", { vocabScope: "hard" }));
   }
 
   // ==========================================================
@@ -5428,7 +6180,10 @@ window.SRS = (function () {
           <button class="btn btn-secondary btn-sm" id="playAllWordsBtn">▶️ پخش خودکار همه کلمات روز</button>
         </div>
         <div class="grid-2">
-          ${dayObj.words.map((w) => `
+          ${dayObj.words.map((w, wIdx) => {
+            const cId = `${L.lang}_d${dayObj.day}_w${wIdx}`;
+            const isHard = window.SRS.isHardWord(cId);
+            return `
             <div class="vocab-card">
               <div class="vocab-main-row">
                 <div>
@@ -5436,9 +6191,10 @@ window.SRS = (function () {
                   <div class="vocab-translit ltr">${esc(w.tr)}</div>
                   <div class="vocab-fa-pron">تلفظ فارسی: <strong>${esc(w.pron)}</strong></div>
                 </div>
-                <div style="display:flex; gap:6px; flex-shrink:0;">
+                <div style="display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end;">
                   <button class="audio-btn" data-speak="${esc(w.w)}" data-speak-lang="${L.lang}">🔊 بشنو</button>
                   <button class="audio-btn slow" data-speak="${esc(w.w)}" data-speak-lang="${L.lang}" data-speak-slow="1" title="سرعت آهسته">🐢</button>
+                  <button class="hard-check-btn ${isHard ? "is-hard" : ""}" data-toggle-hard="${cId}" title="تیک بزن تا در کلمات سخت ذخیره شه">${isHard ? "☑️ ذخیره در سخت‌ها" : "⬜ سخته"}</button>
                 </div>
               </div>
               <div class="vocab-meaning">✨ ${esc(w.fa)}</div>
@@ -5450,8 +6206,8 @@ window.SRS = (function () {
                 </div>
                 <button class="audio-btn" data-speak="${esc(w.ex)}" data-speak-lang="${L.lang}" title="پخش مثال">🔊</button>
               </div>
-            </div>
-          `).join("")}
+            </div>`;
+          }).join("")}
         </div>
         <div style="margin-top:22px; display:flex; justify-content:flex-end;">
           <button class="btn btn-primary btn-lg" id="nextStepBtn">عالی بود! بریم سراغ گرامر لقمه ←</button>
@@ -5820,11 +6576,15 @@ window.SRS = (function () {
     } else {
       const w = lookupCardWord(current);
       const isZh = current.lang === "zh";
+      const isHardCard = window.SRS.isHardWord(current.id);
       stageHtml = `
         <div class="flashcard-stage">
-          <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
-            <span class="badge ${isZh ? "badge-zh" : "badge-ru"}">${isZh ? "🇨🇳 چینی" : "🇷🇺 روسی"} • ${current.source ? "🎬 " + esc(current.source) : "روز " + current.day}</span>
-            <span class="badge">باقی‌مانده در این راند: ${srsQueue.length}</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <span class="badge ${isZh ? "badge-zh" : "badge-ru"}">${isZh ? "🇨🇳 چینی" : "🇷🇺 روسی"} • ${current.source ? "🎵 " + esc(current.source) : "روز " + current.day}</span>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button class="hard-check-btn ${isHardCard ? "is-hard" : ""}" data-toggle-hard="${current.id}">${isHardCard ? "☑️ ذخیره در سخت‌ها" : "⬜ سخته"}</button>
+              <span class="badge">باقی‌مانده: ${srsQueue.length}</span>
+            </div>
           </div>
 
           <div class="flashcard">
@@ -5876,6 +6636,7 @@ window.SRS = (function () {
           <button class="tab-btn ${srsFilter === "all" ? "active" : ""}" data-srs-filter="all">همه</button>
           <button class="tab-btn ${srsFilter === "ru" ? "active" : ""}" data-srs-filter="ru">🇷🇺 روسی</button>
           <button class="tab-btn ${srsFilter === "zh" ? "active" : ""}" data-srs-filter="zh">🇨🇳 چینی</button>
+          <button class="tab-btn ${srsFilter === "hard" ? "active" : ""}" data-srs-filter="hard">⚠️ فقط سخت‌ها (${window.SRS.getHardWords("all").length})</button>
         </div>
       </div>
       ${stageHtml}
@@ -7360,13 +8121,243 @@ window.SRS = (function () {
   }
 
   // ==========================================================
-  // VIEW 7: FOUNDATIONS (Cyrillic Soundboard, 4 Tones, Cheat-Sheets)
+  // VIEW 7: GRAMMAR ACADEMY, GRAMMAR EXAM, CYRILLIC & 4 TONES
   // ==========================================================
+  function startGrammarExam(lang, level, customQuestions) {
+    const pool = customQuestions || (window.GRAMMAR_QUIZ || []).filter((q) => {
+      const langOk = lang === "all" || q.lang === lang;
+      const lvlOk = level === "all" || q.level === level;
+      return langOk && lvlOk;
+    });
+    const picked = shuffle(pool).slice(0, Math.min(10, pool.length));
+    grammarExam = {
+      lang,
+      level,
+      questions: picked,
+      idx: 0,
+      score: 0,
+      answers: {},
+      mistakes: [],
+      finished: false
+    };
+  }
+
   function renderFoundations() {
     const R = window.REFERENCE_DATA;
     let content = "";
 
-    if (foundationsTab === "cyrillic") {
+    if (foundationsTab === "grammar_lessons" || foundationsTab === "grammar") {
+      const allLessons = window.GRAMMAR_LESSONS || [];
+      const lessons = allLessons.filter((l) => {
+        const langOk = grammarLangFilter === "all" || l.lang === grammarLangFilter;
+        const lvlOk = grammarLevelFilter === "all" || l.level === grammarLevelFilter;
+        return langOk && lvlOk;
+      });
+
+      content = `
+        <div class="card" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <span style="font-size:0.85rem; font-weight:800; color:var(--text-muted);">زبان:</span>
+            <button class="chip-toggle ${grammarLangFilter === "all" ? "on" : ""}" data-glang="all">🌍 هر دو (${allLessons.length})</button>
+            <button class="chip-toggle ${grammarLangFilter === "ru" ? "on" : ""}" data-glang="ru">🇷🇺 روسی</button>
+            <button class="chip-toggle ${grammarLangFilter === "zh" ? "on" : ""}" data-glang="zh">🇨🇳 چینی</button>
+            <span style="font-size:0.85rem; font-weight:800; color:var(--text-muted); margin-right:8px;">سطح:</span>
+            <button class="chip-toggle ${grammarLevelFilter === "all" ? "on" : ""}" data-glvl="all">همه</button>
+            <button class="chip-toggle ${grammarLevelFilter === "A1" ? "on" : ""}" data-glvl="A1">A1</button>
+            <button class="chip-toggle ${grammarLevelFilter === "A2" ? "on" : ""}" data-glvl="A2">A2</button>
+            <button class="chip-toggle ${grammarLevelFilter === "B1" ? "on" : ""}" data-glvl="B1">B1</button>
+          </div>
+          <button class="btn btn-success btn-sm" id="jumpGrammarExamBtn">📝 برو سر امتحان گرامر ←</button>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:16px; margin-bottom:24px;">
+          ${lessons.map((l) => {
+            const isZh = l.lang === "zh";
+            return `
+              <div class="grammar-lesson-card ${l.lang}">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <span class="badge ${isZh ? "badge-zh" : "badge-ru"}">${isZh ? "🇨🇳 گرامر چینی" : "🇷🇺 گرامر روسی"}</span>
+                    <span class="badge badge-b1">${esc(l.level)}</span>
+                  </div>
+                  <button class="btn btn-secondary btn-sm" data-quick-gexam="${l.lang}_${l.level}">📝 امتحان همین سطح</button>
+                </div>
+
+                <h3 style="font-size:1.18rem; font-weight:900;">${esc(l.title)}</h3>
+                <p style="color:#e2e8f0; font-size:0.93rem;">${esc(l.summary)}</p>
+
+                <div class="grammar-formula-pill">⚡ فرمول طلایی: ${esc(l.formula)}</div>
+
+                <div style="display:flex; flex-direction:column; gap:7px;">
+                  ${l.rules.map((r, i) => `
+                    <div class="card-subtle" style="display:flex; gap:8px; align-items:flex-start; font-size:0.88rem;">
+                      <span class="badge">${i + 1}</span>
+                      <span>${esc(r)}</span>
+                    </div>
+                  `).join("")}
+                </div>
+
+                <div class="grammar-mistake-box">⚠️ ${esc(l.mistake)}</div>
+
+                <div>
+                  <div style="font-size:0.82rem; font-weight:800; color:var(--accent); margin-bottom:8px;">🎧 مثال‌های کاربردی (کلیک کن تا تلفظش رو بشنوی):</div>
+                  <div style="display:flex; flex-direction:column; gap:8px;">
+                    ${l.examples.map((ex) => `
+                      <div class="vocab-example">
+                        <div>
+                          <div class="${isZh ? "zh-font" : "ltr"}" style="font-weight:800; font-size:0.98rem;">${esc(ex.orig)}</div>
+                          <div class="ltr" style="font-size:0.78rem; color:var(--accent);">${esc(ex.tr)}</div>
+                          <div style="font-size:0.84rem; color:#fde68a;">${esc(ex.fa)}</div>
+                        </div>
+                        <div style="display:flex; gap:5px; flex-shrink:0;">
+                          <button class="audio-btn" data-speak="${esc(ex.orig)}" data-speak-lang="${l.lang}">🔊</button>
+                          <button class="audio-btn slow" data-speak="${esc(ex.orig)}" data-speak-lang="${l.lang}" data-speak-slow="1">🐢</button>
+                        </div>
+                      </div>
+                    `).join("")}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+
+        <div class="card" style="margin-bottom:18px;">
+          <h3 style="margin-bottom:6px;">🇷🇺 جدول خلاصه یک‌صفحه‌ای ۶ پادژ روسی</h3>
+          <div style="overflow-x:auto;">
+            <table class="grammar-table">
+              <thead><tr><th>پادژ</th><th>سوالش</th><th>کاربرد اصلی</th><th>مثال صوتی</th></tr></thead>
+              <tbody>
+                ${R.russianCases.map((c) => `
+                  <tr>
+                    <td><strong>${esc(c.name)}</strong></td>
+                    <td>${esc(c.q)}</td>
+                    <td>${esc(c.use)}</td>
+                    <td><button class="audio-btn" data-speak="${esc(c.ex.split("(")[0].trim())}" data-speak-lang="ru">🔊 ${esc(c.ex)}</button></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:6px;">🇨🇳 جدول خلاصه یک‌صفحه‌ای گرامر B1 چینی</h3>
+          <div style="overflow-x:auto;">
+            <table class="grammar-table">
+              <thead><tr><th>قانون</th><th>فرمول طلایی</th><th>مثال صوتی</th></tr></thead>
+              <tbody>
+                ${R.chineseCheatSheet.map((c) => `
+                  <tr>
+                    <td><strong>${esc(c.rule)}</strong></td>
+                    <td style="color:var(--zh-primary); font-weight:700;">${esc(c.formula)}</td>
+                    <td><button class="audio-btn" data-speak="${esc(c.ex.split("(")[0].trim())}" data-speak-lang="zh">🔊 <span class="zh-font">${esc(c.ex)}</span></button></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (foundationsTab === "grammar_exam") {
+      if (!grammarExam) startGrammarExam(grammarLangFilter, grammarLevelFilter);
+      const ex = grammarExam;
+      const total = ex.questions.length;
+
+      let examBody = "";
+      if (total === 0) {
+        examBody = `
+          <div class="card quiz-box" style="text-align:center; padding:30px;">
+            <p class="section-sub">سوالی برای این فیلتر پیدا نشد! فیلتر را روی «همه» بگذار.</p>
+            <button class="btn btn-primary" style="margin-top:12px;" id="gExamResetAllBtn">شروع امتحان کل گرامر</button>
+          </div>
+        `;
+      } else if (ex.finished) {
+        const pct = Math.round((ex.score / total) * 100);
+        const grade = pct >= 90 ? "S+" : pct >= 75 ? "A" : pct >= 55 ? "B" : "C";
+        examBody = `
+          <div class="card quiz-box" style="text-align:center; padding:32px;">
+            <div style="font-size:3rem;">${pct >= 75 ? "🏆" : "💪"}</div>
+            <h3 style="margin:10px 0;">کارنامه امتحان گرامر محدثه!</h3>
+            <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin:14px 0;">
+              <span class="badge badge-done" style="font-size:1.05rem; padding:6px 16px;">نمره: ${grade} (${pct}%)</span>
+              <span class="badge badge-b1" style="font-size:1.05rem; padding:6px 16px;">پاسخ درست: ${ex.score} از ${total}</span>
+            </div>
+            <p class="section-sub" style="margin-bottom:20px;">
+              ${ex.mistakes.length === 0 ? "فوق‌العاده بود محدثه! همه سوالات گرامر رو بدون یک اشتباه زدی!" : `${ex.mistakes.length} تا سوال اشتباه داشتی — می‌تونی همین الان فقط همون اشتباه‌ها رو دوباره بزنی تا کامل تو ذهنت بشینه!`}
+            </p>
+            <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+              ${ex.mistakes.length > 0 ? `<button class="btn btn-primary btn-lg" id="gExamRetryMistakesBtn">🔁 تمرین فقط اشتباه‌ها (${ex.mistakes.length} سوال)</button>` : ""}
+              <button class="btn btn-success" id="gExamNewBtn">🎲 امتحان جدید با سوالات تصادفی</button>
+              <button class="btn btn-secondary" id="gExamBackLessonsBtn">📚 برگشت به آموزش گرامر</button>
+            </div>
+          </div>
+        `;
+      } else {
+        const q = ex.questions[ex.idx];
+        const chosen = ex.answers[ex.idx];
+        const isZh = q.lang === "zh";
+        const pct = Math.round((ex.idx / total) * 100);
+        examBody = `
+          <div class="card quiz-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <div style="display:flex; gap:6px; align-items:center;">
+                <span class="badge ${isZh ? "badge-zh" : "badge-ru"}">${isZh ? "🇨🇳 چینی" : "🇷🇺 روسی"}</span>
+                <span class="badge badge-b1">${esc(q.level)} • ${esc(q.topic)}</span>
+              </div>
+              <span class="badge">سوال ${ex.idx + 1} از ${total} • امتیاز: ${ex.score}</span>
+            </div>
+
+            <div class="progress-bar small" style="margin-bottom:18px;"><div class="progress-fill" style="width:${pct}%"></div></div>
+
+            <div class="${isZh ? "zh-font" : "ltr"}" style="font-size:1.35rem; font-weight:900; text-align:center; color:#fff; margin-bottom:8px; line-height:1.5;">${esc(q.prompt)}</div>
+            <p style="text-align:center; color:#fde68a; font-size:0.92rem; margin-bottom:16px;">💡 راهنما: ${esc(q.faHint)}</p>
+
+            <div class="quiz-options">
+              ${q.options.map((opt) => {
+                let cls = "";
+                if (chosen) {
+                  if (opt === q.answer) cls = "correct";
+                  else if (opt === chosen && opt !== q.answer) cls = "wrong";
+                }
+                return `<button class="quiz-option ${isZh ? "zh-font" : "ltr"} ${cls}" data-gexam-opt="${esc(opt)}" ${chosen ? "disabled" : ""}>${esc(opt)}</button>`;
+              }).join("")}
+            </div>
+
+            ${chosen ? `
+              <div class="grammar-explain-box" style="${chosen === q.answer ? "" : "background:rgba(244,63,94,0.12); border-color:rgba(244,63,94,0.35); color:#fecdd3;"}">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+                  <strong>${chosen === q.answer ? "✅ دقیقاً درسته! (+15 XP)" : `❌ جواب درست: ${esc(q.answer)}`}</strong>
+                  <button class="audio-btn" data-speak="${esc(q.fullSentence)}" data-speak-lang="${q.lang}">🔊 بشنو جمله کامل</button>
+                </div>
+                <div>💡 ${esc(q.explain)}</div>
+              </div>
+              <div style="text-align:center; margin-top:16px;">
+                <button class="btn btn-primary btn-lg" id="gExamNextBtn">${ex.idx + 1 < total ? "سوال بعدی ←" : "مشاهده کارنامه و دریافت جایزه 🏆"}</button>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }
+
+      content = `
+        <div class="card" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <span style="font-size:0.84rem; font-weight:800; color:var(--text-muted);">امتحان برای:</span>
+            <button class="chip-toggle ${ex.lang === "all" ? "on" : ""}" data-gelang="all">🌍 مخلوط روسی + چینی</button>
+            <button class="chip-toggle ${ex.lang === "ru" ? "on" : ""}" data-gelang="ru">🇷🇺 فقط روسی</button>
+            <button class="chip-toggle ${ex.lang === "zh" ? "on" : ""}" data-gelang="zh">🇨🇳 فقط چینی</button>
+            <span style="font-size:0.84rem; font-weight:800; color:var(--text-muted); margin-right:6px;">سطح:</span>
+            <button class="chip-toggle ${ex.level === "all" ? "on" : ""}" data-gelvl="all">همه</button>
+            <button class="chip-toggle ${ex.level === "A1" ? "on" : ""}" data-gelvl="A1">A1</button>
+            <button class="chip-toggle ${ex.level === "A2" ? "on" : ""}" data-gelvl="A2">A2</button>
+            <button class="chip-toggle ${ex.level === "B1" ? "on" : ""}" data-gelvl="B1">B1</button>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="gExamShuffleBtn">🎲 آزمون جدید</button>
+        </div>
+        ${examBody}
+      `;
+    } else if (foundationsTab === "cyrillic") {
       const groups = [R.cyrillic.easy, R.cyrillic.traps, R.cyrillic.cool];
       content = groups.map((g) => `
         <div class="card" style="margin-bottom:18px;">
@@ -7436,61 +8427,21 @@ window.SRS = (function () {
           </div>
         </div>
       `;
-    } else if (foundationsTab === "grammar") {
-      content = `
-        <div class="card" style="margin-bottom:18px;">
-          <h3 style="margin-bottom:6px;">🇷🇺 تقلب‌نامه یک‌صفحه‌ای ۶ پادژ (حالت) روسی</h3>
-          <p class="section-sub" style="font-size:0.85rem; margin-bottom:10px;">کل کابوس گرامر روسی رو تو همین یک جدول ساده خلاصه کردیم!</p>
-          <div style="overflow-x:auto;">
-            <table class="grammar-table">
-              <thead><tr><th>پادژ</th><th>سوالش</th><th>کاربرد اصلی</th><th>مثال صوتی</th></tr></thead>
-              <tbody>
-                ${R.russianCases.map((c) => `
-                  <tr>
-                    <td><strong>${esc(c.name)}</strong></td>
-                    <td>${esc(c.q)}</td>
-                    <td>${esc(c.use)}</td>
-                    <td><button class="audio-btn" data-speak="${esc(c.ex.split("(")[0].trim())}" data-speak-lang="ru">🔊 ${esc(c.ex)}</button></td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3 style="margin-bottom:6px;">🇨🇳 تقلب‌نامه یک‌صفحه‌ای گرامر B1 چینی</h3>
-          <p class="section-sub" style="font-size:0.85rem; margin-bottom:10px;">کل ساختارهای HSK 1 تا B1 بدون هیچ صرف فعلی!</p>
-          <div style="overflow-x:auto;">
-            <table class="grammar-table">
-              <thead><tr><th>قانون</th><th>فرمول طلایی</th><th>مثال صوتی</th></tr></thead>
-              <tbody>
-                ${R.chineseCheatSheet.map((c) => `
-                  <tr>
-                    <td><strong>${esc(c.rule)}</strong></td>
-                    <td style="color:var(--zh-primary); font-weight:700;">${esc(c.formula)}</td>
-                    <td><button class="audio-btn" data-speak="${esc(c.ex.split("(")[0].trim())}" data-speak-lang="zh">🔊 <span class="zh-font">${esc(c.ex)}</span></button></td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
     }
 
     return `
       <div class="section-header">
         <div>
-          <h2 class="section-title">🔤 آزمایشگاه الفبا، تن‌ها و مرجع سریع B1</h2>
-          <p class="section-sub">هر وقت کلمه‌ای برات گنگ بود یا خواستی الفبا و گرامر رو تو ۲ دقیقه مرور کنی، بیا اینجا!</p>
+          <h2 class="section-title">📚 آکادمی گرامر، امتحان گرامر و الفبا</h2>
+          <p class="section-sub">آموزش قدم‌به‌قدم گرامر روسی و چینی تا B1 + امتحان تعاملی با توضیح فارسی + الفبا و ۴ تن صوتی!</p>
         </div>
       </div>
 
       <div class="tabs-bar">
-        <button class="tab-btn ${foundationsTab === "cyrillic" ? "active" : ""}" data-ftab="cyrillic">🇷🇺 الفبای سیریلیک صوتی (۳۳ حرف)</button>
-        <button class="tab-btn ${foundationsTab === "tones" ? "active" : ""}" data-ftab="tones">🇨🇳 آزمایشگاه ۴ تن و رادیکال‌ها</button>
-        <button class="tab-btn ${foundationsTab === "grammar" ? "active" : ""}" data-ftab="grammar">⚡ تقلب‌نامه گرامر B1</button>
+        <button class="tab-btn ${(foundationsTab === "grammar_lessons" || foundationsTab === "grammar") ? "active" : ""}" data-ftab="grammar_lessons">📚 آموزش کامل گرامر (۱۴ درس)</button>
+        <button class="tab-btn ${foundationsTab === "grammar_exam" ? "active" : ""}" data-ftab="grammar_exam">📝 امتحان گرامر (۲۸ سوال)</button>
+        <button class="tab-btn ${foundationsTab === "cyrillic" ? "active" : ""}" data-ftab="cyrillic">🇷🇺 الفبای سیریلیک (۳۳ حرف)</button>
+        <button class="tab-btn ${foundationsTab === "tones" ? "active" : ""}" data-ftab="tones">🇨🇳 ۴ تن و رادیکال‌ها</button>
       </div>
 
       ${content}
@@ -7504,6 +8455,378 @@ window.SRS = (function () {
         render();
       });
     });
+
+    // Grammar Lessons filters
+    document.querySelectorAll("[data-glang]").forEach((b) => {
+      b.addEventListener("click", () => {
+        grammarLangFilter = b.dataset.glang;
+        render();
+      });
+    });
+    document.querySelectorAll("[data-glvl]").forEach((b) => {
+      b.addEventListener("click", () => {
+        grammarLevelFilter = b.dataset.glvl;
+        render();
+      });
+    });
+    document.getElementById("jumpGrammarExamBtn")?.addEventListener("click", () => {
+      foundationsTab = "grammar_exam";
+      startGrammarExam(grammarLangFilter, grammarLevelFilter);
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    document.querySelectorAll("[data-quick-gexam]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const [lng, lvl] = b.dataset.quickGexam.split("_");
+        foundationsTab = "grammar_exam";
+        startGrammarExam(lng, lvl);
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+
+    // Grammar Exam bindings
+    document.querySelectorAll("[data-gelang]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const lvl = grammarExam ? grammarExam.level : "all";
+        startGrammarExam(b.dataset.gelang, lvl);
+        render();
+      });
+    });
+    document.querySelectorAll("[data-gelvl]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const lng = grammarExam ? grammarExam.lang : "all";
+        startGrammarExam(lng, b.dataset.gelvl);
+        render();
+      });
+    });
+    document.getElementById("gExamShuffleBtn")?.addEventListener("click", () => {
+      startGrammarExam(grammarExam ? grammarExam.lang : "all", grammarExam ? grammarExam.level : "all");
+      render();
+    });
+    document.getElementById("gExamResetAllBtn")?.addEventListener("click", () => {
+      startGrammarExam("all", "all");
+      render();
+    });
+    document.getElementById("gExamNewBtn")?.addEventListener("click", () => {
+      startGrammarExam(grammarExam.lang, grammarExam.level);
+      render();
+    });
+    document.getElementById("gExamBackLessonsBtn")?.addEventListener("click", () => {
+      foundationsTab = "grammar_lessons";
+      render();
+    });
+    document.getElementById("gExamRetryMistakesBtn")?.addEventListener("click", () => {
+      if (grammarExam && grammarExam.mistakes.length) {
+        startGrammarExam(grammarExam.lang, grammarExam.level, grammarExam.mistakes);
+        render();
+      }
+    });
+
+    document.querySelectorAll("[data-gexam-opt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!grammarExam || grammarExam.answers[grammarExam.idx]) return;
+        const val = btn.dataset.gexamOpt;
+        const q = grammarExam.questions[grammarExam.idx];
+        grammarExam.answers[grammarExam.idx] = val;
+        if (val === q.answer) {
+          grammarExam.score += 1;
+          window.SRS.addXp(15);
+          updateChrome();
+          window.AudioEngine.speak(q.fullSentence, q.lang);
+        } else {
+          grammarExam.mistakes.push(q);
+        }
+        render();
+      });
+    });
+
+    document.getElementById("gExamNextBtn")?.addEventListener("click", () => {
+      if (!grammarExam) return;
+      if (grammarExam.idx + 1 < grammarExam.questions.length) {
+        grammarExam.idx += 1;
+      } else {
+        grammarExam.finished = true;
+        window.SRS.addXp(50);
+        updateChrome();
+        launchConfetti();
+        window.showToast("🏆 آفرین محدثه! امتحان گرامر تموم شد (+50 XP)!");
+      }
+      render();
+    });
+  }
+
+  // ==========================================================
+  // VIEW 9: MY VOCABULARY BANK & HARD WORDS VAULT (RU + ZH)
+  // ==========================================================
+  function getVocabItems(scope, langFilter, query) {
+    const items = [];
+    const seenIds = new Set();
+    const st = window.SRS.getState();
+
+    // Helper to push a normalized item
+    const pushItem = (id, lang, day, source, wObj) => {
+      if (!wObj || seenIds.has(id)) return;
+      seenIds.add(id);
+      items.push({
+        id,
+        lang,
+        day,
+        source,
+        w: wObj.w || "",
+        tr: wObj.tr || "",
+        pron: wObj.pron || "",
+        fa: wObj.fa || "",
+        ex: wObj.ex || "",
+        exFa: wObj.exFa || "",
+        isHard: window.SRS.isHardWord(id),
+        enrolled: Boolean(st.cards[id])
+      });
+    };
+
+    if (scope === "learned") {
+      Object.values(st.cards).forEach((c) => {
+        const w = lookupCardWord(c);
+        if (w) pushItem(c.id, c.lang, c.day, c.source || `روز ${c.day}`, w);
+      });
+    } else if (scope === "hard") {
+      window.SRS.getHardWords("all").forEach((id) => {
+        const card = st.cards[id];
+        if (card) {
+          const w = lookupCardWord(card);
+          if (w) pushItem(card.id, card.lang, card.day, card.source || `روز ${card.day}`, w);
+        } else {
+          const m = id.match(/^(ru|zh)_d(\d+)_w(\d+)$/);
+          if (m) {
+            const dObj = getDayObj(m[1], Number(m[2]));
+            const w = dObj && dObj.words[Number(m[3])];
+            if (w) pushItem(id, m[1], Number(m[2]), `روز ${m[2]}`, w);
+          }
+        }
+      });
+    } else {
+      // all_course: all 30 days RU + all 30 days ZH + any custom song words
+      ["ru", "zh"].forEach((lng) => {
+        getDays(lng).forEach((d) => {
+          d.words.forEach((w, idx) => {
+            pushItem(`${lng}_d${d.day}_w${idx}`, lng, d.day, `روز ${d.day}`, w);
+          });
+        });
+      });
+      Object.values(st.cards).forEach((c) => {
+        if (c.customWord) pushItem(c.id, c.lang, 0, c.source || "موزیک و ترانه", c.customWord);
+      });
+    }
+
+    const q = (query || "").trim().toLowerCase();
+    return items.filter((it) => {
+      if (langFilter !== "all" && it.lang !== langFilter) return false;
+      if (!q) return true;
+      return (
+        it.w.toLowerCase().includes(q) ||
+        it.tr.toLowerCase().includes(q) ||
+        it.pron.toLowerCase().includes(q) ||
+        it.fa.toLowerCase().includes(q)
+      );
+    });
+  }
+
+  function renderVocabCardsHTML(items) {
+    if (!items.length) {
+      if (vocabScope === "learned") {
+        return `
+          <div class="card" style="text-align:center; padding:32px;">
+            <div style="font-size:2.6rem; margin-bottom:8px;">📖</div>
+            <h3>هنوز کلمه‌ای وارد لیست یادگرفته‌شده‌ها نشده!</h3>
+            <p class="section-sub" style="margin:8px 0 16px;">هر روزی رو باز کنی، کلماتش خودکار اینجا ذخیره می‌شن — یا می‌تونی کل ۴۸۰ کلمه دوره رو الان ببینی و سخت‌ها رو تیک بزنی!</p>
+            <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-primary" id="vocabSeedDay1Btn">⚡ وارد کردن کلمات روز ۱ (روسی + چینی)</button>
+              <button class="btn btn-secondary" id="vocabJumpAllCourseBtn">🌍 مشاهده کل ۴۸۰ کلمه دوره</button>
+            </div>
+          </div>
+        `;
+      }
+      if (vocabScope === "hard") {
+        return `
+          <div class="card" style="text-align:center; padding:32px;">
+            <div style="font-size:2.6rem; margin-bottom:8px;">⚠️</div>
+            <h3>هنوز هیچ کلمه‌ای رو به عنوان «سخت» تیک نزدی!</h3>
+            <p class="section-sub" style="margin:8px 0 16px;">توی درس‌ها، مرور هوشمند یا لیست کلمات، هر کلمه‌ای برات سخت بود روی دکمه <strong>«⬜ سخته»</strong> بزن تا اینجا جداگانه جمع بشه!</p>
+            <button class="btn btn-primary" id="vocabJumpAllCourseBtn">🌍 برو توی لیست کلمات و سخت‌ها رو تیک بزن</button>
+          </div>
+        `;
+      }
+      return `<div class="card" style="text-align:center; padding:26px;"><p class="section-sub">هیچ کلمه‌ای با این جستجو پیدا نشد.</p></div>`;
+    }
+
+    return `
+      <div class="grid-2">
+        ${items.map((it) => {
+          const isZh = it.lang === "zh";
+          return `
+            <div class="vocab-bank-card ${it.isHard ? "hard-marked" : ""}">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                  <span class="badge ${isZh ? "badge-zh" : "badge-ru"}">${isZh ? "🇨🇳 چینی" : "🇷🇺 روسی"}</span>
+                  <span class="badge">${esc(it.source)}</span>
+                </div>
+                <button class="hard-check-btn ${it.isHard ? "is-hard" : ""}" data-toggle-hard="${esc(it.id)}" title="تیک بزن تا در لیست کلمات سخت ذخیره شه">
+                  ${it.isHard ? "☑️ ذخیره در سخت‌ها" : "⬜ سخته"}
+                </button>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:2px;">
+                <div>
+                  <div class="${isZh ? "zh-font" : "ltr"}" style="font-size:1.35rem; font-weight:900; color:#fff;">${esc(it.w)}</div>
+                  <div class="ltr" style="font-size:0.84rem; color:var(--accent); font-weight:700;">${esc(it.tr)} ${it.pron ? `<span style="color:var(--text-muted);">• ${esc(it.pron)}</span>` : ""}</div>
+                </div>
+                <div style="display:flex; gap:5px; flex-shrink:0;">
+                  <button class="audio-btn" data-speak="${esc(it.w)}" data-speak-lang="${it.lang}">🔊</button>
+                  <button class="audio-btn slow" data-speak="${esc(it.w)}" data-speak-lang="${it.lang}" data-speak-slow="1">🐢</button>
+                </div>
+              </div>
+
+              <div style="font-size:1rem; font-weight:800; color:#fde68a;">✨ ${esc(it.fa)}</div>
+              ${it.ex ? `
+                <div style="font-size:0.82rem; color:var(--text-muted); border-top:1px solid var(--border); padding-top:6px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <span><strong class="${isZh ? "zh-font" : "ltr"}" style="color:#e2e8f0;">${esc(it.ex)}</strong> — ${esc(it.exFa)}</span>
+                  <button class="audio-btn" data-speak="${esc(it.ex)}" data-speak-lang="${it.lang}" style="padding:3px 7px; font-size:0.74rem;">🔊</button>
+                </div>
+              ` : ""}
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  function renderVocab() {
+    const enrolledAll = window.SRS.getAllEnrolledCards("all");
+    const enrolledRu = window.SRS.getAllEnrolledCards("ru").length;
+    const enrolledZh = window.SRS.getAllEnrolledCards("zh").length;
+    const hardAll = window.SRS.getHardWords("all").length;
+    const items = getVocabItems(vocabScope, vocabLang, vocabQuery);
+
+    return `
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">📖 دفترچه کل کلمات من و «کلمات سخت»</h2>
+          <p class="section-sub">همه کلمات روسی و چینی که تا الان یاد گرفتی یکجا ببین، روی سخت‌ها تیک بزن تا جدا ذخیره بشن و مرورشون کنی!</p>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:18px;">
+        <div class="card-subtle" style="text-align:center;">
+          <div style="font-size:1.5rem; font-weight:900; color:var(--accent);">${enrolledAll.length}</div>
+          <div style="font-size:0.82rem; color:var(--text-muted);">کلمه یادگرفته‌شده (🇷🇺 ${enrolledRu} + 🇨🇳 ${enrolledZh})</div>
+        </div>
+        <div class="card-subtle" style="text-align:center; border-color:rgba(244,63,94,0.35);">
+          <div style="font-size:1.5rem; font-weight:900; color:#fda4af;" id="vocabHardCountStat">${hardAll}</div>
+          <div style="font-size:0.82rem; color:var(--text-muted);">⚠️ کلمات سخت تیک‌خورده</div>
+        </div>
+        <div class="card-subtle" style="text-align:center;">
+          <div style="font-size:1.5rem; font-weight:900; color:#fde68a;">${window.RUSSIAN_DAYS.length * 8 + window.CHINESE_DAYS.length * 8}</div>
+          <div style="font-size:0.82rem; color:var(--text-muted);">کل کلمات دوره ۳۰ روزه</div>
+        </div>
+      </div>
+
+      <div class="tabs-bar">
+        <button class="tab-btn ${vocabScope === "learned" ? "active" : ""}" data-vscope="learned">📚 یادگرفته‌شده تا الان (${enrolledAll.length})</button>
+        <button class="tab-btn ${vocabScope === "hard" ? "active" : ""}" data-vscope="hard">⚠️ کلمات سخت من (${hardAll})</button>
+        <button class="tab-btn ${vocabScope === "all_course" ? "active" : ""}" data-vscope="all_course">🌍 کل کلمات دوره (480+)</button>
+      </div>
+
+      <div class="card" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <button class="chip-toggle ${vocabLang === "all" ? "on" : ""}" data-vlang="all">🌍 روسی + چینی</button>
+          <button class="chip-toggle ${vocabLang === "ru" ? "on" : ""}" data-vlang="ru">🇷🇺 فقط روسی</button>
+          <button class="chip-toggle ${vocabLang === "zh" ? "on" : ""}" data-vlang="zh">🇨🇳 فقط چینی</button>
+        </div>
+
+        <input type="text" id="vocabSearchInput" class="yt-paste-input" style="max-width:290px;" placeholder="🔍 جستجو در کلمات (فارسی، روسی، چینی)..." value="${esc(vocabQuery)}" />
+
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          ${hardAll > 0 ? `<button class="btn btn-primary btn-sm" id="drillHardSrsBtn">🧠 مرور فلش‌کارتی فقط سخت‌ها (${hardAll})</button>` : ""}
+          <button class="btn btn-secondary btn-sm" id="speakVocabListBtn">🔊 پخش صوتی این لیست</button>
+        </div>
+      </div>
+
+      <div id="vocabListBox">
+        ${renderVocabCardsHTML(items)}
+      </div>
+    `;
+  }
+
+  function bindVocab() {
+    document.querySelectorAll("[data-vscope]").forEach((b) => {
+      b.addEventListener("click", () => {
+        vocabScope = b.dataset.vscope;
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-vlang]").forEach((b) => {
+      b.addEventListener("click", () => {
+        vocabLang = b.dataset.vlang;
+        render();
+      });
+    });
+
+    document.getElementById("vocabSearchInput")?.addEventListener("input", (e) => {
+      vocabQuery = e.target.value;
+      const box = document.getElementById("vocabListBox");
+      if (box) {
+        box.innerHTML = renderVocabCardsHTML(getVocabItems(vocabScope, vocabLang, vocabQuery));
+        bindVocabEmptyBtns();
+      }
+    });
+
+    document.getElementById("drillHardSrsBtn")?.addEventListener("click", () => {
+      // Ensure every ticked hard word exists in SRS cards
+      window.SRS.getHardWords("all").forEach((id) => {
+        const m = id.match(/^(ru|zh)_d(\d+)_w(\d+)$/);
+        if (m) window.SRS.ensureCard(id, m[1], Number(m[2]));
+      });
+      srsRevealed = false;
+      navigate("srs", { srsFilter: "hard" });
+    });
+
+    document.getElementById("speakVocabListBtn")?.addEventListener("click", () => {
+      cleanupRunningTasks();
+      const items = getVocabItems(vocabScope, vocabLang, vocabQuery).slice(0, 20);
+      if (!items.length) {
+        window.showToast("کلمه‌ای در این لیست نیست!");
+        return;
+      }
+      window.showToast(`🔊 پخش صوتی ${items.length} کلمه اول لیست...`);
+      let idx = 0;
+      let stopped = false;
+      stopAudioSeq = () => { stopped = true; window.AudioEngine.stop(); };
+      function nextWord() {
+        if (stopped || idx >= items.length) return;
+        const it = items[idx++];
+        window.AudioEngine.speak(it.w, it.lang, {
+          onEnd: () => { if (!stopped) setTimeout(nextWord, 450); },
+          onError: () => { if (!stopped) setTimeout(nextWord, 450); }
+        });
+      }
+      nextWord();
+    });
+
+    function bindVocabEmptyBtns() {
+      document.getElementById("vocabSeedDay1Btn")?.addEventListener("click", () => {
+        window.SRS.enrollDayWords("ru", getDayObj("ru", 1));
+        window.SRS.enrollDayWords("zh", getDayObj("zh", 1));
+        updateChrome();
+        window.showToast("✅ کلمات روز ۱ روسی و چینی اضافه شد!");
+        render();
+      });
+      document.getElementById("vocabJumpAllCourseBtn")?.addEventListener("click", () => {
+        vocabScope = "all_course";
+        render();
+      });
+    }
+    bindVocabEmptyBtns();
   }
 
   // ==========================================================
@@ -7664,6 +8987,9 @@ window.SRS = (function () {
     } else if (currentView === "srs") {
       root.innerHTML = renderSrs();
       bindSrs();
+    } else if (currentView === "vocab") {
+      root.innerHTML = renderVocab();
+      bindVocab();
     } else if (currentView === "media") {
       root.innerHTML = renderMedia();
       bindMedia();

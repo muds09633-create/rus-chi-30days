@@ -11,7 +11,13 @@
   let srsFilter = "all";
   let srsQueue = [];
   let srsRevealed = false;
-  let foundationsTab = "cyrillic";
+  let foundationsTab = "grammar_lessons";
+  let grammarLangFilter = "all";
+  let grammarLevelFilter = "all";
+  let grammarExam = null;
+  let vocabScope = "learned"; // "learned" | "hard" | "all_course"
+  let vocabLang = "all"; // "all" | "ru" | "zh"
+  let vocabQuery = "";
   let arcadeTab = "match";
   let activeTimer = null;
   let stopAudioSeq = null;
@@ -138,6 +144,34 @@
     window.AudioEngine.speak(text, lang, { slow });
   });
 
+  // Global Hard-Word Toggle Delegation (works in Lessons, SRS & Vocab Bank)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-toggle-hard]");
+    if (!btn) return;
+    e.stopPropagation();
+    const cardId = btn.getAttribute("data-toggle-hard");
+    if (!cardId) return;
+    // Ensure course word is enrolled in SRS cards so Hard-Word flashcard drill works immediately
+    const m = cardId.match(/^(ru|zh)_d(\d+)_w(\d+)$/);
+    if (m) window.SRS.ensureCard(cardId, m[1], Number(m[2]));
+    const nowHard = window.SRS.toggleHardWord(cardId);
+    btn.classList.toggle("is-hard", nowHard);
+    btn.textContent = nowHard ? "☑️ ذخیره در سخت‌ها" : "⬜ سخته";
+    const cardEl = btn.closest(".vocab-bank-card");
+    if (cardEl) cardEl.classList.toggle("hard-marked", nowHard);
+    updateChrome();
+    window.showToast(nowHard ? "⚠️ به لیست کلمات سخت اضافه شد!" : "✓ از لیست کلمات سخت برداشته شد.");
+    if (currentView === "vocab") {
+      // Refresh counts & remove from "hard" list if unticked while viewing hard tab
+      const hardCountEl = document.getElementById("vocabHardCountStat");
+      const hardTabBtn = document.querySelector('[data-vscope="hard"]');
+      const hardCnt = window.SRS.getHardWords("all").length;
+      if (hardCountEl) hardCountEl.textContent = hardCnt;
+      if (hardTabBtn) hardTabBtn.textContent = `⚠️ کلمات سخت من (${hardCnt})`;
+      if (vocabScope === "hard" && !nowHard) render();
+    }
+  });
+
   // Update Header & Sidebar Chrome
   function updateChrome() {
     const st = window.SRS.getState();
@@ -158,6 +192,13 @@
     const badge = document.getElementById("navSrsBadge");
     badge.textContent = dueCount;
     badge.style.display = dueCount > 0 ? "inline-block" : "none";
+
+    const hardBadge = document.getElementById("navHardBadge");
+    if (hardBadge) {
+      const hardCount = window.SRS.getHardWords("all").length;
+      hardBadge.textContent = hardCount;
+      hardBadge.style.display = hardCount > 0 ? "inline-block" : "none";
+    }
 
     document.querySelectorAll(".lang-pill, .m-lang-btn").forEach((b) => {
       b.classList.toggle("active", b.dataset.lang === activeLang);
@@ -185,6 +226,8 @@
     if (opts.mediaId) activeMediaId = opts.mediaId;
     if (opts.foundationsTab) foundationsTab = opts.foundationsTab;
     if (opts.arcadeTab) arcadeTab = opts.arcadeTab;
+    if (opts.vocabScope) vocabScope = opts.vocabScope;
+    if (opts.srsFilter) srsFilter = opts.srsFilter;
     updateChrome();
     render();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -317,14 +360,32 @@
         </div>
       </div>
 
-      <div class="card" style="margin-top:18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
-        <div>
-          <strong>🔤 اولین باره خط روسی یا ۴ تن چینی رو می‌بینی؟</strong>
-          <p class="section-sub" style="font-size:0.85rem;">توی ۵ دقیقه با جدول صوتی الفبای سیریلیک و آزمایشگاه ۴ تن چینی ترست کاملاً می‌ریزه!</p>
+      <div class="grid-2" style="margin-top:18px;">
+        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+          <div>
+            <strong>📚 آموزش کامل و امتحان گرامر (روسی + چینی تا B1)</strong>
+            <p class="section-sub" style="font-size:0.85rem; margin-top:4px;">۱۴ درس کامل گرامر با مثال‌های صوتی + ۲۸ سوال امتحان گرامر با توضیح فارسی!</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="dashGrammarLearnBtn">📚 آموزش کامل گرامر</button>
+            <button class="btn btn-success btn-sm" id="dashGrammarExamBtn">📝 امتحان گرامر</button>
+            <button class="btn btn-secondary btn-sm" id="dashAlphaBtn">🇷🇺 الفبا</button>
+            <button class="btn btn-secondary btn-sm" id="dashTonesBtn">🇨🇳 ۴ تن</button>
+          </div>
         </div>
-        <div style="display:flex; gap:8px; flex-wrap:wrap;">
-          <button class="btn btn-secondary btn-sm" id="dashAlphaBtn">🇷🇺 الفبای سیریلیک صوتی</button>
-          <button class="btn btn-secondary btn-sm" id="dashTonesBtn">🇨🇳 آزمایشگاه ۴ تن چینی</button>
+
+        <div class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:12px;">
+          <div>
+            <strong>📖 کل کلمات یادگرفته‌شده و «کلمات سخت»</strong>
+            <p class="section-sub" style="font-size:0.85rem; margin-top:4px;">
+              همه کلمات روسی و چینی تا الان رو یکجا ببین و روی سخت‌ها تیک بزن!
+              (<strong>${window.SRS.getAllEnrolledCards("all").length}</strong> یادگرفته • <strong>${window.SRS.getHardWords("all").length}</strong> سخت)
+            </p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-primary btn-sm" id="dashVocabAllBtn">📖 دفترچه کلمات من</button>
+            <button class="btn btn-secondary btn-sm" id="dashVocabHardBtn">⚠️ کلمات سخت (${window.SRS.getHardWords("all").length})</button>
+          </div>
         </div>
       </div>
     `;
@@ -341,8 +402,12 @@
     document.getElementById("dashMediaRu")?.addEventListener("click", () => navigate("media", { mediaId: "ru_song_moyray" }));
     document.getElementById("dashMediaZh")?.addEventListener("click", () => navigate("media", { mediaId: "zh_song_actor" }));
     document.getElementById("dashArcade")?.addEventListener("click", () => navigate("arcade"));
+    document.getElementById("dashGrammarLearnBtn")?.addEventListener("click", () => navigate("foundations", { foundationsTab: "grammar_lessons" }));
+    document.getElementById("dashGrammarExamBtn")?.addEventListener("click", () => navigate("foundations", { foundationsTab: "grammar_exam" }));
     document.getElementById("dashAlphaBtn")?.addEventListener("click", () => navigate("foundations", { foundationsTab: "cyrillic" }));
     document.getElementById("dashTonesBtn")?.addEventListener("click", () => navigate("foundations", { foundationsTab: "tones" }));
+    document.getElementById("dashVocabAllBtn")?.addEventListener("click", () => navigate("vocab", { vocabScope: "learned" }));
+    document.getElementById("dashVocabHardBtn")?.addEventListener("click", () => navigate("vocab", { vocabScope: "hard" }));
   }
 
   // ==========================================================
@@ -497,7 +562,10 @@
           <button class="btn btn-secondary btn-sm" id="playAllWordsBtn">▶️ پخش خودکار همه کلمات روز</button>
         </div>
         <div class="grid-2">
-          ${dayObj.words.map((w) => `
+          ${dayObj.words.map((w, wIdx) => {
+            const cId = `${L.lang}_d${dayObj.day}_w${wIdx}`;
+            const isHard = window.SRS.isHardWord(cId);
+            return `
             <div class="vocab-card">
               <div class="vocab-main-row">
                 <div>
@@ -505,9 +573,10 @@
                   <div class="vocab-translit ltr">${esc(w.tr)}</div>
                   <div class="vocab-fa-pron">تلفظ فارسی: <strong>${esc(w.pron)}</strong></div>
                 </div>
-                <div style="display:flex; gap:6px; flex-shrink:0;">
+                <div style="display:flex; gap:6px; flex-shrink:0; flex-wrap:wrap; justify-content:flex-end;">
                   <button class="audio-btn" data-speak="${esc(w.w)}" data-speak-lang="${L.lang}">🔊 بشنو</button>
                   <button class="audio-btn slow" data-speak="${esc(w.w)}" data-speak-lang="${L.lang}" data-speak-slow="1" title="سرعت آهسته">🐢</button>
+                  <button class="hard-check-btn ${isHard ? "is-hard" : ""}" data-toggle-hard="${cId}" title="تیک بزن تا در کلمات سخت ذخیره شه">${isHard ? "☑️ ذخیره در سخت‌ها" : "⬜ سخته"}</button>
                 </div>
               </div>
               <div class="vocab-meaning">✨ ${esc(w.fa)}</div>
@@ -519,8 +588,8 @@
                 </div>
                 <button class="audio-btn" data-speak="${esc(w.ex)}" data-speak-lang="${L.lang}" title="پخش مثال">🔊</button>
               </div>
-            </div>
-          `).join("")}
+            </div>`;
+          }).join("")}
         </div>
         <div style="margin-top:22px; display:flex; justify-content:flex-end;">
           <button class="btn btn-primary btn-lg" id="nextStepBtn">عالی بود! بریم سراغ گرامر لقمه ←</button>
@@ -889,11 +958,15 @@
     } else {
       const w = lookupCardWord(current);
       const isZh = current.lang === "zh";
+      const isHardCard = window.SRS.isHardWord(current.id);
       stageHtml = `
         <div class="flashcard-stage">
-          <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
-            <span class="badge ${isZh ? "badge-zh" : "badge-ru"}">${isZh ? "🇨🇳 چینی" : "🇷🇺 روسی"} • ${current.source ? "🎬 " + esc(current.source) : "روز " + current.day}</span>
-            <span class="badge">باقی‌مانده در این راند: ${srsQueue.length}</span>
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <span class="badge ${isZh ? "badge-zh" : "badge-ru"}">${isZh ? "🇨🇳 چینی" : "🇷🇺 روسی"} • ${current.source ? "🎵 " + esc(current.source) : "روز " + current.day}</span>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button class="hard-check-btn ${isHardCard ? "is-hard" : ""}" data-toggle-hard="${current.id}">${isHardCard ? "☑️ ذخیره در سخت‌ها" : "⬜ سخته"}</button>
+              <span class="badge">باقی‌مانده: ${srsQueue.length}</span>
+            </div>
           </div>
 
           <div class="flashcard">
@@ -945,6 +1018,7 @@
           <button class="tab-btn ${srsFilter === "all" ? "active" : ""}" data-srs-filter="all">همه</button>
           <button class="tab-btn ${srsFilter === "ru" ? "active" : ""}" data-srs-filter="ru">🇷🇺 روسی</button>
           <button class="tab-btn ${srsFilter === "zh" ? "active" : ""}" data-srs-filter="zh">🇨🇳 چینی</button>
+          <button class="tab-btn ${srsFilter === "hard" ? "active" : ""}" data-srs-filter="hard">⚠️ فقط سخت‌ها (${window.SRS.getHardWords("all").length})</button>
         </div>
       </div>
       ${stageHtml}
@@ -2429,13 +2503,243 @@
   }
 
   // ==========================================================
-  // VIEW 7: FOUNDATIONS (Cyrillic Soundboard, 4 Tones, Cheat-Sheets)
+  // VIEW 7: GRAMMAR ACADEMY, GRAMMAR EXAM, CYRILLIC & 4 TONES
   // ==========================================================
+  function startGrammarExam(lang, level, customQuestions) {
+    const pool = customQuestions || (window.GRAMMAR_QUIZ || []).filter((q) => {
+      const langOk = lang === "all" || q.lang === lang;
+      const lvlOk = level === "all" || q.level === level;
+      return langOk && lvlOk;
+    });
+    const picked = shuffle(pool).slice(0, Math.min(10, pool.length));
+    grammarExam = {
+      lang,
+      level,
+      questions: picked,
+      idx: 0,
+      score: 0,
+      answers: {},
+      mistakes: [],
+      finished: false
+    };
+  }
+
   function renderFoundations() {
     const R = window.REFERENCE_DATA;
     let content = "";
 
-    if (foundationsTab === "cyrillic") {
+    if (foundationsTab === "grammar_lessons" || foundationsTab === "grammar") {
+      const allLessons = window.GRAMMAR_LESSONS || [];
+      const lessons = allLessons.filter((l) => {
+        const langOk = grammarLangFilter === "all" || l.lang === grammarLangFilter;
+        const lvlOk = grammarLevelFilter === "all" || l.level === grammarLevelFilter;
+        return langOk && lvlOk;
+      });
+
+      content = `
+        <div class="card" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <span style="font-size:0.85rem; font-weight:800; color:var(--text-muted);">زبان:</span>
+            <button class="chip-toggle ${grammarLangFilter === "all" ? "on" : ""}" data-glang="all">🌍 هر دو (${allLessons.length})</button>
+            <button class="chip-toggle ${grammarLangFilter === "ru" ? "on" : ""}" data-glang="ru">🇷🇺 روسی</button>
+            <button class="chip-toggle ${grammarLangFilter === "zh" ? "on" : ""}" data-glang="zh">🇨🇳 چینی</button>
+            <span style="font-size:0.85rem; font-weight:800; color:var(--text-muted); margin-right:8px;">سطح:</span>
+            <button class="chip-toggle ${grammarLevelFilter === "all" ? "on" : ""}" data-glvl="all">همه</button>
+            <button class="chip-toggle ${grammarLevelFilter === "A1" ? "on" : ""}" data-glvl="A1">A1</button>
+            <button class="chip-toggle ${grammarLevelFilter === "A2" ? "on" : ""}" data-glvl="A2">A2</button>
+            <button class="chip-toggle ${grammarLevelFilter === "B1" ? "on" : ""}" data-glvl="B1">B1</button>
+          </div>
+          <button class="btn btn-success btn-sm" id="jumpGrammarExamBtn">📝 برو سر امتحان گرامر ←</button>
+        </div>
+
+        <div style="display:flex; flex-direction:column; gap:16px; margin-bottom:24px;">
+          ${lessons.map((l) => {
+            const isZh = l.lang === "zh";
+            return `
+              <div class="grammar-lesson-card ${l.lang}">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                  <div style="display:flex; gap:6px; align-items:center;">
+                    <span class="badge ${isZh ? "badge-zh" : "badge-ru"}">${isZh ? "🇨🇳 گرامر چینی" : "🇷🇺 گرامر روسی"}</span>
+                    <span class="badge badge-b1">${esc(l.level)}</span>
+                  </div>
+                  <button class="btn btn-secondary btn-sm" data-quick-gexam="${l.lang}_${l.level}">📝 امتحان همین سطح</button>
+                </div>
+
+                <h3 style="font-size:1.18rem; font-weight:900;">${esc(l.title)}</h3>
+                <p style="color:#e2e8f0; font-size:0.93rem;">${esc(l.summary)}</p>
+
+                <div class="grammar-formula-pill">⚡ فرمول طلایی: ${esc(l.formula)}</div>
+
+                <div style="display:flex; flex-direction:column; gap:7px;">
+                  ${l.rules.map((r, i) => `
+                    <div class="card-subtle" style="display:flex; gap:8px; align-items:flex-start; font-size:0.88rem;">
+                      <span class="badge">${i + 1}</span>
+                      <span>${esc(r)}</span>
+                    </div>
+                  `).join("")}
+                </div>
+
+                <div class="grammar-mistake-box">⚠️ ${esc(l.mistake)}</div>
+
+                <div>
+                  <div style="font-size:0.82rem; font-weight:800; color:var(--accent); margin-bottom:8px;">🎧 مثال‌های کاربردی (کلیک کن تا تلفظش رو بشنوی):</div>
+                  <div style="display:flex; flex-direction:column; gap:8px;">
+                    ${l.examples.map((ex) => `
+                      <div class="vocab-example">
+                        <div>
+                          <div class="${isZh ? "zh-font" : "ltr"}" style="font-weight:800; font-size:0.98rem;">${esc(ex.orig)}</div>
+                          <div class="ltr" style="font-size:0.78rem; color:var(--accent);">${esc(ex.tr)}</div>
+                          <div style="font-size:0.84rem; color:#fde68a;">${esc(ex.fa)}</div>
+                        </div>
+                        <div style="display:flex; gap:5px; flex-shrink:0;">
+                          <button class="audio-btn" data-speak="${esc(ex.orig)}" data-speak-lang="${l.lang}">🔊</button>
+                          <button class="audio-btn slow" data-speak="${esc(ex.orig)}" data-speak-lang="${l.lang}" data-speak-slow="1">🐢</button>
+                        </div>
+                      </div>
+                    `).join("")}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+
+        <div class="card" style="margin-bottom:18px;">
+          <h3 style="margin-bottom:6px;">🇷🇺 جدول خلاصه یک‌صفحه‌ای ۶ پادژ روسی</h3>
+          <div style="overflow-x:auto;">
+            <table class="grammar-table">
+              <thead><tr><th>پادژ</th><th>سوالش</th><th>کاربرد اصلی</th><th>مثال صوتی</th></tr></thead>
+              <tbody>
+                ${R.russianCases.map((c) => `
+                  <tr>
+                    <td><strong>${esc(c.name)}</strong></td>
+                    <td>${esc(c.q)}</td>
+                    <td>${esc(c.use)}</td>
+                    <td><button class="audio-btn" data-speak="${esc(c.ex.split("(")[0].trim())}" data-speak-lang="ru">🔊 ${esc(c.ex)}</button></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:6px;">🇨🇳 جدول خلاصه یک‌صفحه‌ای گرامر B1 چینی</h3>
+          <div style="overflow-x:auto;">
+            <table class="grammar-table">
+              <thead><tr><th>قانون</th><th>فرمول طلایی</th><th>مثال صوتی</th></tr></thead>
+              <tbody>
+                ${R.chineseCheatSheet.map((c) => `
+                  <tr>
+                    <td><strong>${esc(c.rule)}</strong></td>
+                    <td style="color:var(--zh-primary); font-weight:700;">${esc(c.formula)}</td>
+                    <td><button class="audio-btn" data-speak="${esc(c.ex.split("(")[0].trim())}" data-speak-lang="zh">🔊 <span class="zh-font">${esc(c.ex)}</span></button></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    } else if (foundationsTab === "grammar_exam") {
+      if (!grammarExam) startGrammarExam(grammarLangFilter, grammarLevelFilter);
+      const ex = grammarExam;
+      const total = ex.questions.length;
+
+      let examBody = "";
+      if (total === 0) {
+        examBody = `
+          <div class="card quiz-box" style="text-align:center; padding:30px;">
+            <p class="section-sub">سوالی برای این فیلتر پیدا نشد! فیلتر را روی «همه» بگذار.</p>
+            <button class="btn btn-primary" style="margin-top:12px;" id="gExamResetAllBtn">شروع امتحان کل گرامر</button>
+          </div>
+        `;
+      } else if (ex.finished) {
+        const pct = Math.round((ex.score / total) * 100);
+        const grade = pct >= 90 ? "S+" : pct >= 75 ? "A" : pct >= 55 ? "B" : "C";
+        examBody = `
+          <div class="card quiz-box" style="text-align:center; padding:32px;">
+            <div style="font-size:3rem;">${pct >= 75 ? "🏆" : "💪"}</div>
+            <h3 style="margin:10px 0;">کارنامه امتحان گرامر محدثه!</h3>
+            <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap; margin:14px 0;">
+              <span class="badge badge-done" style="font-size:1.05rem; padding:6px 16px;">نمره: ${grade} (${pct}%)</span>
+              <span class="badge badge-b1" style="font-size:1.05rem; padding:6px 16px;">پاسخ درست: ${ex.score} از ${total}</span>
+            </div>
+            <p class="section-sub" style="margin-bottom:20px;">
+              ${ex.mistakes.length === 0 ? "فوق‌العاده بود محدثه! همه سوالات گرامر رو بدون یک اشتباه زدی!" : `${ex.mistakes.length} تا سوال اشتباه داشتی — می‌تونی همین الان فقط همون اشتباه‌ها رو دوباره بزنی تا کامل تو ذهنت بشینه!`}
+            </p>
+            <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+              ${ex.mistakes.length > 0 ? `<button class="btn btn-primary btn-lg" id="gExamRetryMistakesBtn">🔁 تمرین فقط اشتباه‌ها (${ex.mistakes.length} سوال)</button>` : ""}
+              <button class="btn btn-success" id="gExamNewBtn">🎲 امتحان جدید با سوالات تصادفی</button>
+              <button class="btn btn-secondary" id="gExamBackLessonsBtn">📚 برگشت به آموزش گرامر</button>
+            </div>
+          </div>
+        `;
+      } else {
+        const q = ex.questions[ex.idx];
+        const chosen = ex.answers[ex.idx];
+        const isZh = q.lang === "zh";
+        const pct = Math.round((ex.idx / total) * 100);
+        examBody = `
+          <div class="card quiz-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+              <div style="display:flex; gap:6px; align-items:center;">
+                <span class="badge ${isZh ? "badge-zh" : "badge-ru"}">${isZh ? "🇨🇳 چینی" : "🇷🇺 روسی"}</span>
+                <span class="badge badge-b1">${esc(q.level)} • ${esc(q.topic)}</span>
+              </div>
+              <span class="badge">سوال ${ex.idx + 1} از ${total} • امتیاز: ${ex.score}</span>
+            </div>
+
+            <div class="progress-bar small" style="margin-bottom:18px;"><div class="progress-fill" style="width:${pct}%"></div></div>
+
+            <div class="${isZh ? "zh-font" : "ltr"}" style="font-size:1.35rem; font-weight:900; text-align:center; color:#fff; margin-bottom:8px; line-height:1.5;">${esc(q.prompt)}</div>
+            <p style="text-align:center; color:#fde68a; font-size:0.92rem; margin-bottom:16px;">💡 راهنما: ${esc(q.faHint)}</p>
+
+            <div class="quiz-options">
+              ${q.options.map((opt) => {
+                let cls = "";
+                if (chosen) {
+                  if (opt === q.answer) cls = "correct";
+                  else if (opt === chosen && opt !== q.answer) cls = "wrong";
+                }
+                return `<button class="quiz-option ${isZh ? "zh-font" : "ltr"} ${cls}" data-gexam-opt="${esc(opt)}" ${chosen ? "disabled" : ""}>${esc(opt)}</button>`;
+              }).join("")}
+            </div>
+
+            ${chosen ? `
+              <div class="grammar-explain-box" style="${chosen === q.answer ? "" : "background:rgba(244,63,94,0.12); border-color:rgba(244,63,94,0.35); color:#fecdd3;"}">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:6px;">
+                  <strong>${chosen === q.answer ? "✅ دقیقاً درسته! (+15 XP)" : `❌ جواب درست: ${esc(q.answer)}`}</strong>
+                  <button class="audio-btn" data-speak="${esc(q.fullSentence)}" data-speak-lang="${q.lang}">🔊 بشنو جمله کامل</button>
+                </div>
+                <div>💡 ${esc(q.explain)}</div>
+              </div>
+              <div style="text-align:center; margin-top:16px;">
+                <button class="btn btn-primary btn-lg" id="gExamNextBtn">${ex.idx + 1 < total ? "سوال بعدی ←" : "مشاهده کارنامه و دریافت جایزه 🏆"}</button>
+              </div>
+            ` : ""}
+          </div>
+        `;
+      }
+
+      content = `
+        <div class="card" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+            <span style="font-size:0.84rem; font-weight:800; color:var(--text-muted);">امتحان برای:</span>
+            <button class="chip-toggle ${ex.lang === "all" ? "on" : ""}" data-gelang="all">🌍 مخلوط روسی + چینی</button>
+            <button class="chip-toggle ${ex.lang === "ru" ? "on" : ""}" data-gelang="ru">🇷🇺 فقط روسی</button>
+            <button class="chip-toggle ${ex.lang === "zh" ? "on" : ""}" data-gelang="zh">🇨🇳 فقط چینی</button>
+            <span style="font-size:0.84rem; font-weight:800; color:var(--text-muted); margin-right:6px;">سطح:</span>
+            <button class="chip-toggle ${ex.level === "all" ? "on" : ""}" data-gelvl="all">همه</button>
+            <button class="chip-toggle ${ex.level === "A1" ? "on" : ""}" data-gelvl="A1">A1</button>
+            <button class="chip-toggle ${ex.level === "A2" ? "on" : ""}" data-gelvl="A2">A2</button>
+            <button class="chip-toggle ${ex.level === "B1" ? "on" : ""}" data-gelvl="B1">B1</button>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="gExamShuffleBtn">🎲 آزمون جدید</button>
+        </div>
+        ${examBody}
+      `;
+    } else if (foundationsTab === "cyrillic") {
       const groups = [R.cyrillic.easy, R.cyrillic.traps, R.cyrillic.cool];
       content = groups.map((g) => `
         <div class="card" style="margin-bottom:18px;">
@@ -2505,61 +2809,21 @@
           </div>
         </div>
       `;
-    } else if (foundationsTab === "grammar") {
-      content = `
-        <div class="card" style="margin-bottom:18px;">
-          <h3 style="margin-bottom:6px;">🇷🇺 تقلب‌نامه یک‌صفحه‌ای ۶ پادژ (حالت) روسی</h3>
-          <p class="section-sub" style="font-size:0.85rem; margin-bottom:10px;">کل کابوس گرامر روسی رو تو همین یک جدول ساده خلاصه کردیم!</p>
-          <div style="overflow-x:auto;">
-            <table class="grammar-table">
-              <thead><tr><th>پادژ</th><th>سوالش</th><th>کاربرد اصلی</th><th>مثال صوتی</th></tr></thead>
-              <tbody>
-                ${R.russianCases.map((c) => `
-                  <tr>
-                    <td><strong>${esc(c.name)}</strong></td>
-                    <td>${esc(c.q)}</td>
-                    <td>${esc(c.use)}</td>
-                    <td><button class="audio-btn" data-speak="${esc(c.ex.split("(")[0].trim())}" data-speak-lang="ru">🔊 ${esc(c.ex)}</button></td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>
-        </div>
-
-        <div class="card">
-          <h3 style="margin-bottom:6px;">🇨🇳 تقلب‌نامه یک‌صفحه‌ای گرامر B1 چینی</h3>
-          <p class="section-sub" style="font-size:0.85rem; margin-bottom:10px;">کل ساختارهای HSK 1 تا B1 بدون هیچ صرف فعلی!</p>
-          <div style="overflow-x:auto;">
-            <table class="grammar-table">
-              <thead><tr><th>قانون</th><th>فرمول طلایی</th><th>مثال صوتی</th></tr></thead>
-              <tbody>
-                ${R.chineseCheatSheet.map((c) => `
-                  <tr>
-                    <td><strong>${esc(c.rule)}</strong></td>
-                    <td style="color:var(--zh-primary); font-weight:700;">${esc(c.formula)}</td>
-                    <td><button class="audio-btn" data-speak="${esc(c.ex.split("(")[0].trim())}" data-speak-lang="zh">🔊 <span class="zh-font">${esc(c.ex)}</span></button></td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      `;
     }
 
     return `
       <div class="section-header">
         <div>
-          <h2 class="section-title">🔤 آزمایشگاه الفبا، تن‌ها و مرجع سریع B1</h2>
-          <p class="section-sub">هر وقت کلمه‌ای برات گنگ بود یا خواستی الفبا و گرامر رو تو ۲ دقیقه مرور کنی، بیا اینجا!</p>
+          <h2 class="section-title">📚 آکادمی گرامر، امتحان گرامر و الفبا</h2>
+          <p class="section-sub">آموزش قدم‌به‌قدم گرامر روسی و چینی تا B1 + امتحان تعاملی با توضیح فارسی + الفبا و ۴ تن صوتی!</p>
         </div>
       </div>
 
       <div class="tabs-bar">
-        <button class="tab-btn ${foundationsTab === "cyrillic" ? "active" : ""}" data-ftab="cyrillic">🇷🇺 الفبای سیریلیک صوتی (۳۳ حرف)</button>
-        <button class="tab-btn ${foundationsTab === "tones" ? "active" : ""}" data-ftab="tones">🇨🇳 آزمایشگاه ۴ تن و رادیکال‌ها</button>
-        <button class="tab-btn ${foundationsTab === "grammar" ? "active" : ""}" data-ftab="grammar">⚡ تقلب‌نامه گرامر B1</button>
+        <button class="tab-btn ${(foundationsTab === "grammar_lessons" || foundationsTab === "grammar") ? "active" : ""}" data-ftab="grammar_lessons">📚 آموزش کامل گرامر (۱۴ درس)</button>
+        <button class="tab-btn ${foundationsTab === "grammar_exam" ? "active" : ""}" data-ftab="grammar_exam">📝 امتحان گرامر (۲۸ سوال)</button>
+        <button class="tab-btn ${foundationsTab === "cyrillic" ? "active" : ""}" data-ftab="cyrillic">🇷🇺 الفبای سیریلیک (۳۳ حرف)</button>
+        <button class="tab-btn ${foundationsTab === "tones" ? "active" : ""}" data-ftab="tones">🇨🇳 ۴ تن و رادیکال‌ها</button>
       </div>
 
       ${content}
@@ -2573,6 +2837,378 @@
         render();
       });
     });
+
+    // Grammar Lessons filters
+    document.querySelectorAll("[data-glang]").forEach((b) => {
+      b.addEventListener("click", () => {
+        grammarLangFilter = b.dataset.glang;
+        render();
+      });
+    });
+    document.querySelectorAll("[data-glvl]").forEach((b) => {
+      b.addEventListener("click", () => {
+        grammarLevelFilter = b.dataset.glvl;
+        render();
+      });
+    });
+    document.getElementById("jumpGrammarExamBtn")?.addEventListener("click", () => {
+      foundationsTab = "grammar_exam";
+      startGrammarExam(grammarLangFilter, grammarLevelFilter);
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+    document.querySelectorAll("[data-quick-gexam]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const [lng, lvl] = b.dataset.quickGexam.split("_");
+        foundationsTab = "grammar_exam";
+        startGrammarExam(lng, lvl);
+        render();
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      });
+    });
+
+    // Grammar Exam bindings
+    document.querySelectorAll("[data-gelang]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const lvl = grammarExam ? grammarExam.level : "all";
+        startGrammarExam(b.dataset.gelang, lvl);
+        render();
+      });
+    });
+    document.querySelectorAll("[data-gelvl]").forEach((b) => {
+      b.addEventListener("click", () => {
+        const lng = grammarExam ? grammarExam.lang : "all";
+        startGrammarExam(lng, b.dataset.gelvl);
+        render();
+      });
+    });
+    document.getElementById("gExamShuffleBtn")?.addEventListener("click", () => {
+      startGrammarExam(grammarExam ? grammarExam.lang : "all", grammarExam ? grammarExam.level : "all");
+      render();
+    });
+    document.getElementById("gExamResetAllBtn")?.addEventListener("click", () => {
+      startGrammarExam("all", "all");
+      render();
+    });
+    document.getElementById("gExamNewBtn")?.addEventListener("click", () => {
+      startGrammarExam(grammarExam.lang, grammarExam.level);
+      render();
+    });
+    document.getElementById("gExamBackLessonsBtn")?.addEventListener("click", () => {
+      foundationsTab = "grammar_lessons";
+      render();
+    });
+    document.getElementById("gExamRetryMistakesBtn")?.addEventListener("click", () => {
+      if (grammarExam && grammarExam.mistakes.length) {
+        startGrammarExam(grammarExam.lang, grammarExam.level, grammarExam.mistakes);
+        render();
+      }
+    });
+
+    document.querySelectorAll("[data-gexam-opt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!grammarExam || grammarExam.answers[grammarExam.idx]) return;
+        const val = btn.dataset.gexamOpt;
+        const q = grammarExam.questions[grammarExam.idx];
+        grammarExam.answers[grammarExam.idx] = val;
+        if (val === q.answer) {
+          grammarExam.score += 1;
+          window.SRS.addXp(15);
+          updateChrome();
+          window.AudioEngine.speak(q.fullSentence, q.lang);
+        } else {
+          grammarExam.mistakes.push(q);
+        }
+        render();
+      });
+    });
+
+    document.getElementById("gExamNextBtn")?.addEventListener("click", () => {
+      if (!grammarExam) return;
+      if (grammarExam.idx + 1 < grammarExam.questions.length) {
+        grammarExam.idx += 1;
+      } else {
+        grammarExam.finished = true;
+        window.SRS.addXp(50);
+        updateChrome();
+        launchConfetti();
+        window.showToast("🏆 آفرین محدثه! امتحان گرامر تموم شد (+50 XP)!");
+      }
+      render();
+    });
+  }
+
+  // ==========================================================
+  // VIEW 9: MY VOCABULARY BANK & HARD WORDS VAULT (RU + ZH)
+  // ==========================================================
+  function getVocabItems(scope, langFilter, query) {
+    const items = [];
+    const seenIds = new Set();
+    const st = window.SRS.getState();
+
+    // Helper to push a normalized item
+    const pushItem = (id, lang, day, source, wObj) => {
+      if (!wObj || seenIds.has(id)) return;
+      seenIds.add(id);
+      items.push({
+        id,
+        lang,
+        day,
+        source,
+        w: wObj.w || "",
+        tr: wObj.tr || "",
+        pron: wObj.pron || "",
+        fa: wObj.fa || "",
+        ex: wObj.ex || "",
+        exFa: wObj.exFa || "",
+        isHard: window.SRS.isHardWord(id),
+        enrolled: Boolean(st.cards[id])
+      });
+    };
+
+    if (scope === "learned") {
+      Object.values(st.cards).forEach((c) => {
+        const w = lookupCardWord(c);
+        if (w) pushItem(c.id, c.lang, c.day, c.source || `روز ${c.day}`, w);
+      });
+    } else if (scope === "hard") {
+      window.SRS.getHardWords("all").forEach((id) => {
+        const card = st.cards[id];
+        if (card) {
+          const w = lookupCardWord(card);
+          if (w) pushItem(card.id, card.lang, card.day, card.source || `روز ${card.day}`, w);
+        } else {
+          const m = id.match(/^(ru|zh)_d(\d+)_w(\d+)$/);
+          if (m) {
+            const dObj = getDayObj(m[1], Number(m[2]));
+            const w = dObj && dObj.words[Number(m[3])];
+            if (w) pushItem(id, m[1], Number(m[2]), `روز ${m[2]}`, w);
+          }
+        }
+      });
+    } else {
+      // all_course: all 30 days RU + all 30 days ZH + any custom song words
+      ["ru", "zh"].forEach((lng) => {
+        getDays(lng).forEach((d) => {
+          d.words.forEach((w, idx) => {
+            pushItem(`${lng}_d${d.day}_w${idx}`, lng, d.day, `روز ${d.day}`, w);
+          });
+        });
+      });
+      Object.values(st.cards).forEach((c) => {
+        if (c.customWord) pushItem(c.id, c.lang, 0, c.source || "موزیک و ترانه", c.customWord);
+      });
+    }
+
+    const q = (query || "").trim().toLowerCase();
+    return items.filter((it) => {
+      if (langFilter !== "all" && it.lang !== langFilter) return false;
+      if (!q) return true;
+      return (
+        it.w.toLowerCase().includes(q) ||
+        it.tr.toLowerCase().includes(q) ||
+        it.pron.toLowerCase().includes(q) ||
+        it.fa.toLowerCase().includes(q)
+      );
+    });
+  }
+
+  function renderVocabCardsHTML(items) {
+    if (!items.length) {
+      if (vocabScope === "learned") {
+        return `
+          <div class="card" style="text-align:center; padding:32px;">
+            <div style="font-size:2.6rem; margin-bottom:8px;">📖</div>
+            <h3>هنوز کلمه‌ای وارد لیست یادگرفته‌شده‌ها نشده!</h3>
+            <p class="section-sub" style="margin:8px 0 16px;">هر روزی رو باز کنی، کلماتش خودکار اینجا ذخیره می‌شن — یا می‌تونی کل ۴۸۰ کلمه دوره رو الان ببینی و سخت‌ها رو تیک بزنی!</p>
+            <div style="display:flex; justify-content:center; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-primary" id="vocabSeedDay1Btn">⚡ وارد کردن کلمات روز ۱ (روسی + چینی)</button>
+              <button class="btn btn-secondary" id="vocabJumpAllCourseBtn">🌍 مشاهده کل ۴۸۰ کلمه دوره</button>
+            </div>
+          </div>
+        `;
+      }
+      if (vocabScope === "hard") {
+        return `
+          <div class="card" style="text-align:center; padding:32px;">
+            <div style="font-size:2.6rem; margin-bottom:8px;">⚠️</div>
+            <h3>هنوز هیچ کلمه‌ای رو به عنوان «سخت» تیک نزدی!</h3>
+            <p class="section-sub" style="margin:8px 0 16px;">توی درس‌ها، مرور هوشمند یا لیست کلمات، هر کلمه‌ای برات سخت بود روی دکمه <strong>«⬜ سخته»</strong> بزن تا اینجا جداگانه جمع بشه!</p>
+            <button class="btn btn-primary" id="vocabJumpAllCourseBtn">🌍 برو توی لیست کلمات و سخت‌ها رو تیک بزن</button>
+          </div>
+        `;
+      }
+      return `<div class="card" style="text-align:center; padding:26px;"><p class="section-sub">هیچ کلمه‌ای با این جستجو پیدا نشد.</p></div>`;
+    }
+
+    return `
+      <div class="grid-2">
+        ${items.map((it) => {
+          const isZh = it.lang === "zh";
+          return `
+            <div class="vocab-bank-card ${it.isHard ? "hard-marked" : ""}">
+              <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+                  <span class="badge ${isZh ? "badge-zh" : "badge-ru"}">${isZh ? "🇨🇳 چینی" : "🇷🇺 روسی"}</span>
+                  <span class="badge">${esc(it.source)}</span>
+                </div>
+                <button class="hard-check-btn ${it.isHard ? "is-hard" : ""}" data-toggle-hard="${esc(it.id)}" title="تیک بزن تا در لیست کلمات سخت ذخیره شه">
+                  ${it.isHard ? "☑️ ذخیره در سخت‌ها" : "⬜ سخته"}
+                </button>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:2px;">
+                <div>
+                  <div class="${isZh ? "zh-font" : "ltr"}" style="font-size:1.35rem; font-weight:900; color:#fff;">${esc(it.w)}</div>
+                  <div class="ltr" style="font-size:0.84rem; color:var(--accent); font-weight:700;">${esc(it.tr)} ${it.pron ? `<span style="color:var(--text-muted);">• ${esc(it.pron)}</span>` : ""}</div>
+                </div>
+                <div style="display:flex; gap:5px; flex-shrink:0;">
+                  <button class="audio-btn" data-speak="${esc(it.w)}" data-speak-lang="${it.lang}">🔊</button>
+                  <button class="audio-btn slow" data-speak="${esc(it.w)}" data-speak-lang="${it.lang}" data-speak-slow="1">🐢</button>
+                </div>
+              </div>
+
+              <div style="font-size:1rem; font-weight:800; color:#fde68a;">✨ ${esc(it.fa)}</div>
+              ${it.ex ? `
+                <div style="font-size:0.82rem; color:var(--text-muted); border-top:1px solid var(--border); padding-top:6px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                  <span><strong class="${isZh ? "zh-font" : "ltr"}" style="color:#e2e8f0;">${esc(it.ex)}</strong> — ${esc(it.exFa)}</span>
+                  <button class="audio-btn" data-speak="${esc(it.ex)}" data-speak-lang="${it.lang}" style="padding:3px 7px; font-size:0.74rem;">🔊</button>
+                </div>
+              ` : ""}
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  function renderVocab() {
+    const enrolledAll = window.SRS.getAllEnrolledCards("all");
+    const enrolledRu = window.SRS.getAllEnrolledCards("ru").length;
+    const enrolledZh = window.SRS.getAllEnrolledCards("zh").length;
+    const hardAll = window.SRS.getHardWords("all").length;
+    const items = getVocabItems(vocabScope, vocabLang, vocabQuery);
+
+    return `
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">📖 دفترچه کل کلمات من و «کلمات سخت»</h2>
+          <p class="section-sub">همه کلمات روسی و چینی که تا الان یاد گرفتی یکجا ببین، روی سخت‌ها تیک بزن تا جدا ذخیره بشن و مرورشون کنی!</p>
+        </div>
+      </div>
+
+      <div class="grid-3" style="margin-bottom:18px;">
+        <div class="card-subtle" style="text-align:center;">
+          <div style="font-size:1.5rem; font-weight:900; color:var(--accent);">${enrolledAll.length}</div>
+          <div style="font-size:0.82rem; color:var(--text-muted);">کلمه یادگرفته‌شده (🇷🇺 ${enrolledRu} + 🇨🇳 ${enrolledZh})</div>
+        </div>
+        <div class="card-subtle" style="text-align:center; border-color:rgba(244,63,94,0.35);">
+          <div style="font-size:1.5rem; font-weight:900; color:#fda4af;" id="vocabHardCountStat">${hardAll}</div>
+          <div style="font-size:0.82rem; color:var(--text-muted);">⚠️ کلمات سخت تیک‌خورده</div>
+        </div>
+        <div class="card-subtle" style="text-align:center;">
+          <div style="font-size:1.5rem; font-weight:900; color:#fde68a;">${window.RUSSIAN_DAYS.length * 8 + window.CHINESE_DAYS.length * 8}</div>
+          <div style="font-size:0.82rem; color:var(--text-muted);">کل کلمات دوره ۳۰ روزه</div>
+        </div>
+      </div>
+
+      <div class="tabs-bar">
+        <button class="tab-btn ${vocabScope === "learned" ? "active" : ""}" data-vscope="learned">📚 یادگرفته‌شده تا الان (${enrolledAll.length})</button>
+        <button class="tab-btn ${vocabScope === "hard" ? "active" : ""}" data-vscope="hard">⚠️ کلمات سخت من (${hardAll})</button>
+        <button class="tab-btn ${vocabScope === "all_course" ? "active" : ""}" data-vscope="all_course">🌍 کل کلمات دوره (480+)</button>
+      </div>
+
+      <div class="card" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <button class="chip-toggle ${vocabLang === "all" ? "on" : ""}" data-vlang="all">🌍 روسی + چینی</button>
+          <button class="chip-toggle ${vocabLang === "ru" ? "on" : ""}" data-vlang="ru">🇷🇺 فقط روسی</button>
+          <button class="chip-toggle ${vocabLang === "zh" ? "on" : ""}" data-vlang="zh">🇨🇳 فقط چینی</button>
+        </div>
+
+        <input type="text" id="vocabSearchInput" class="yt-paste-input" style="max-width:290px;" placeholder="🔍 جستجو در کلمات (فارسی، روسی، چینی)..." value="${esc(vocabQuery)}" />
+
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          ${hardAll > 0 ? `<button class="btn btn-primary btn-sm" id="drillHardSrsBtn">🧠 مرور فلش‌کارتی فقط سخت‌ها (${hardAll})</button>` : ""}
+          <button class="btn btn-secondary btn-sm" id="speakVocabListBtn">🔊 پخش صوتی این لیست</button>
+        </div>
+      </div>
+
+      <div id="vocabListBox">
+        ${renderVocabCardsHTML(items)}
+      </div>
+    `;
+  }
+
+  function bindVocab() {
+    document.querySelectorAll("[data-vscope]").forEach((b) => {
+      b.addEventListener("click", () => {
+        vocabScope = b.dataset.vscope;
+        render();
+      });
+    });
+
+    document.querySelectorAll("[data-vlang]").forEach((b) => {
+      b.addEventListener("click", () => {
+        vocabLang = b.dataset.vlang;
+        render();
+      });
+    });
+
+    document.getElementById("vocabSearchInput")?.addEventListener("input", (e) => {
+      vocabQuery = e.target.value;
+      const box = document.getElementById("vocabListBox");
+      if (box) {
+        box.innerHTML = renderVocabCardsHTML(getVocabItems(vocabScope, vocabLang, vocabQuery));
+        bindVocabEmptyBtns();
+      }
+    });
+
+    document.getElementById("drillHardSrsBtn")?.addEventListener("click", () => {
+      // Ensure every ticked hard word exists in SRS cards
+      window.SRS.getHardWords("all").forEach((id) => {
+        const m = id.match(/^(ru|zh)_d(\d+)_w(\d+)$/);
+        if (m) window.SRS.ensureCard(id, m[1], Number(m[2]));
+      });
+      srsRevealed = false;
+      navigate("srs", { srsFilter: "hard" });
+    });
+
+    document.getElementById("speakVocabListBtn")?.addEventListener("click", () => {
+      cleanupRunningTasks();
+      const items = getVocabItems(vocabScope, vocabLang, vocabQuery).slice(0, 20);
+      if (!items.length) {
+        window.showToast("کلمه‌ای در این لیست نیست!");
+        return;
+      }
+      window.showToast(`🔊 پخش صوتی ${items.length} کلمه اول لیست...`);
+      let idx = 0;
+      let stopped = false;
+      stopAudioSeq = () => { stopped = true; window.AudioEngine.stop(); };
+      function nextWord() {
+        if (stopped || idx >= items.length) return;
+        const it = items[idx++];
+        window.AudioEngine.speak(it.w, it.lang, {
+          onEnd: () => { if (!stopped) setTimeout(nextWord, 450); },
+          onError: () => { if (!stopped) setTimeout(nextWord, 450); }
+        });
+      }
+      nextWord();
+    });
+
+    function bindVocabEmptyBtns() {
+      document.getElementById("vocabSeedDay1Btn")?.addEventListener("click", () => {
+        window.SRS.enrollDayWords("ru", getDayObj("ru", 1));
+        window.SRS.enrollDayWords("zh", getDayObj("zh", 1));
+        updateChrome();
+        window.showToast("✅ کلمات روز ۱ روسی و چینی اضافه شد!");
+        render();
+      });
+      document.getElementById("vocabJumpAllCourseBtn")?.addEventListener("click", () => {
+        vocabScope = "all_course";
+        render();
+      });
+    }
+    bindVocabEmptyBtns();
   }
 
   // ==========================================================
@@ -2733,6 +3369,9 @@
     } else if (currentView === "srs") {
       root.innerHTML = renderSrs();
       bindSrs();
+    } else if (currentView === "vocab") {
+      root.innerHTML = renderVocab();
+      bindVocab();
     } else if (currentView === "media") {
       root.innerHTML = renderMedia();
       bindMedia();
