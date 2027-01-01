@@ -227,8 +227,8 @@
     const ruDone = st.completedDays.ru.length;
     const zhDone = st.completedDays.zh.length;
     const dueAll = window.SRS.getDueCards("all").length;
-    const featuredMedia = window.MEDIA_LAB.find((m) => m.id === "ru_movie_holop2") || window.MEDIA_LAB[0];
-    const featuredZhMedia = window.MEDIA_LAB.find((m) => m.id === "zh_movie_firstfrost") || window.MEDIA_LAB[0];
+    const featuredMedia = window.MEDIA_LAB.find((m) => m.id === "ru_full_office_romance") || window.MEDIA_LAB[0];
+    const featuredZhMedia = window.MEDIA_LAB.find((m) => m.id === "zh_full_hiddenlove") || window.MEDIA_LAB[0];
 
     return `
       <section class="hero-banner">
@@ -294,16 +294,16 @@
       <div class="grid-3">
         <div class="card" style="cursor:pointer" id="dashMediaRu">
           <div style="font-size:1.8rem; margin-bottom:6px;">🎬</div>
-          <span class="badge badge-ru">سینما و موزیک روسی (زیرنویس زنده!)</span>
+          <span class="badge badge-ru">فیلم‌های کامل HD و موزیک روسی</span>
           <h4 style="margin:8px 0 4px;">${esc(featuredMedia.title)}</h4>
-          <p class="section-sub" style="font-size:0.83rem;">Холоп 2، Лёд 3 (۲۰۲۴)، Кухня، اسکیت‌های نقره‌ای + Мой рай، JONY و ELMAN!</p>
+          <p class="section-sub" style="font-size:0.83rem;">فیلم‌های کامل ۱۵۰ دقیقه‌ای Mosfilm و Star Media + سریال Кухня + آهنگ‌های اصلی Мой рай، JONY و ELMAN!</p>
         </div>
 
         <div class="card" style="cursor:pointer" id="dashMediaZh">
           <div style="font-size:1.8rem; margin-bottom:6px;">🍿</div>
-          <span class="badge badge-zh">سینما و سریال چینی (۲۰۲۳–۲۰۲۵)</span>
+          <span class="badge badge-zh">سریال‌های کامل چینی (۲۴ تا ۴۰ قسمت!)</span>
           <h4 style="margin:8px 0 4px;">${esc(featuredZhMedia.title)}</h4>
-          <p class="section-sub" style="font-size:0.83rem;">难哄 (۲۰۲۵)، کمدی 抓娃娃 (۲۰۲۴)، Hidden Love، Meet Yourself و آهنگ‌های چینی!</p>
+          <p class="section-sub" style="font-size:0.83rem;">کل فصل‌های رسمی Hidden Love، Meet Yourself، When I Fly Towards You، Falling Into Your Smile و You Are My Glory!</p>
         </div>
 
         <div class="card" style="cursor:pointer" id="dashArcade">
@@ -335,8 +335,8 @@
     document.getElementById("dashStartZh")?.addEventListener("click", () => openLesson("zh", nextZh));
     document.getElementById("cardStartZh")?.addEventListener("click", () => openLesson("zh", nextZh));
     document.getElementById("dashGoSrs")?.addEventListener("click", () => navigate("srs"));
-    document.getElementById("dashMediaRu")?.addEventListener("click", () => navigate("media", { mediaId: "ru_movie_holop2" }));
-    document.getElementById("dashMediaZh")?.addEventListener("click", () => navigate("media", { mediaId: "zh_movie_firstfrost" }));
+    document.getElementById("dashMediaRu")?.addEventListener("click", () => navigate("media", { mediaId: "ru_full_office_romance" }));
+    document.getElementById("dashMediaZh")?.addEventListener("click", () => navigate("media", { mediaId: "zh_full_hiddenlove" }));
     document.getElementById("dashArcade")?.addEventListener("click", () => navigate("arcade"));
     document.getElementById("dashAlphaBtn")?.addEventListener("click", () => navigate("foundations", { foundationsTab: "cyrillic" }));
     document.getElementById("dashTonesBtn")?.addEventListener("click", () => navigate("foundations", { foundationsTab: "tones" }));
@@ -1068,6 +1068,7 @@
   let cinema = {
     mediaId: null,
     mode: "theater", // "youtube" | "theater" | "local"
+    partIdx: 0,
     customYtId: "",
     localVideoUrl: "",
     localVideoName: "",
@@ -1094,10 +1095,11 @@
     cleanupRunningTasks();
     destroyYtPlayer();
     const m = window.MEDIA_LAB.find((x) => x.id === mediaId);
-    const hasOriginalVideo = Boolean(m && (m.youtubeId || m.youtubePlaylist));
+    const hasOriginalVideo = Boolean(m && (m.youtubeId || m.youtubePlaylist || (m.parts && m.parts.length)));
     cinema = {
       mediaId,
       mode: hasOriginalVideo ? "youtube" : "theater",
+      partIdx: 0,
       customYtId: "",
       localVideoUrl: "",
       localVideoName: "",
@@ -1358,8 +1360,8 @@
               </div>
               <div class="media-body">
                 <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
-                  <div style="display:flex; gap:6px;">
-                    <span class="badge badge-b1">${esc(m.genreLabel || m.level)}</span>
+                  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                    <span class="badge badge-b1">${esc(m.durationLabel || m.genreLabel || m.level)}</span>
                     <span class="badge">${m.level}</span>
                   </div>
                   ${isDone ? `<span class="badge badge-done">✓ امتحان قبول شد</span>` : `<span style="font-size:0.78rem; color:var(--accent); font-weight:700;">+80 XP</span>`}
@@ -1367,7 +1369,7 @@
                 <p style="font-size:0.84rem; color:var(--text-muted);">${esc(m.vibe)}</p>
                 <p style="font-size:0.85rem;">${esc(m.intro.slice(0, 128))}...</p>
                 <div style="margin-top:auto; padding-top:8px; font-weight:800; color:var(--accent); font-size:0.88rem;">
-                  🎬 ورود به سالن سینما (زیرنویس رنگی زنده + امتحان) ←
+                  🎬 تماشای نسخه کامل + یادگیری همزمان و امتحان ←
                 </div>
               </div>
             </div>
@@ -1385,11 +1387,12 @@
     const isZh = m.lang === "zh";
     const curLine = m.lines[cinema.activeIdx] || m.lines[0];
 
-    // Build clean youtube-nocookie embed URL (privacy-enhanced + Persian CC preferred)
+    // Build clean youtube-nocookie embed URL (supports multi-part full movies & full series playlists!)
     let ytEmbedSrc = "";
     const customId = extractYouTubeId(cinema.customYtId);
-    const activeYtId = customId || m.youtubeId || "";
-    const activePlaylist = !customId && !m.youtubeId ? (m.youtubePlaylist || "") : "";
+    const activePart = (m.parts && m.parts[cinema.partIdx]) ? m.parts[cinema.partIdx] : null;
+    const activeYtId = customId || (activePart ? activePart.youtubeId : "") || (!activePart ? (m.youtubeId || "") : "");
+    const activePlaylist = !customId && !activeYtId ? ((activePart && activePart.youtubePlaylist) || m.youtubePlaylist || "") : "";
     const ytParams = "enablejsapi=1&rel=0&modestbranding=1&hl=fa&cc_lang_pref=fa&cc_load_policy=1";
     if (activeYtId) {
       ytEmbedSrc = `https://www.youtube-nocookie.com/embed/${activeYtId}?${ytParams}`;
@@ -1420,15 +1423,24 @@
         <div class="cinema-top-bar">
           <div>
             <h2 style="font-size:1.25rem; font-weight:900;">${m.posterEmoji || "🎬"} ${esc(m.title)}</h2>
-            <div style="font-size:0.82rem; color:var(--text-muted);">${esc(m.artist)} • ${esc(m.vibe)}</div>
+            <div style="font-size:0.82rem; color:var(--text-muted);">${esc(m.durationLabel || m.vibe)} • ${esc(m.artist)}</div>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-sm ${cinema.mode === "youtube" ? "btn-primary" : "btn-secondary"}" id="modeYoutubeBtn">🎵▶️ ${m.type === "music" ? "آهنگ اصلی (خواننده اصلی)" : "ویدیوی اصلی یوتیوب"}</button>
-            <button class="btn btn-sm ${cinema.mode === "theater" ? "btn-primary" : "btn-secondary"}" id="modeTheaterBtn">🗣️ تمرین تلفظ و زیرنویس زنده</button>
+            <button class="btn btn-sm ${cinema.mode === "youtube" ? "btn-primary" : "btn-secondary"}" id="modeYoutubeBtn">🎵▶️ ${m.type === "music" ? "آهنگ اصلی (خواننده اصلی)" : "تماشای فیلم/سریال کامل"}</button>
+            <button class="btn btn-sm ${cinema.mode === "theater" ? "btn-primary" : "btn-secondary"}" id="modeTheaterBtn">🗣️ تمرین تلفظ دیالوگ‌ها</button>
             <button class="btn btn-sm ${cinema.mode === "local" ? "btn-success" : "btn-secondary"}" id="modeLocalBtn">📁 فایل از سیستم (بی‌تبلیغ)</button>
             <a class="btn btn-secondary btn-sm" href="${esc(m.youtubeSearch)}" target="_blank" rel="noopener">📺 یوتیوب ↗</a>
           </div>
         </div>
+
+        ${m.parts && m.parts.length > 1 && cinema.mode === "youtube" ? `
+          <div style="display:flex; gap:8px; padding:10px 16px; background:rgba(56,189,248,0.08); border-bottom:1px solid var(--border); flex-wrap:wrap; align-items:center;">
+            <span style="font-size:0.8rem; font-weight:800; color:var(--accent);">انتخاب بخش / قسمت کامل:</span>
+            ${m.parts.map((pt, pIdx) => `
+              <button class="btn btn-sm ${cinema.partIdx === pIdx ? "btn-primary" : "btn-secondary"}" data-pick-part="${pIdx}">${esc(pt.label)}</button>
+            `).join("")}
+          </div>
+        ` : ""}
 
         <div class="cinema-screen ${isZh ? "zh-bg" : ""}">
           ${cinema.mode === "youtube" ? (
@@ -1515,16 +1527,20 @@
           <div class="yt-paste-bar">
             <div style="display:flex; justify-content:space-between; align-items:center; width:100%; flex-wrap:wrap; gap:8px;">
               <span style="font-size:0.78rem; color:var(--text-muted);">
-                🎧 <strong>پلیر تمیز youtube-nocookie + زیرنویس فارسی روی خودِ ویدیو!</strong> با ⏮️/⏭️ می‌تونی زیرنویس روی فیلم رو جلو/عقب ببری یا با ±۲ ثانیه همگام کنی.
+                🇮🇷 <strong>زیرنویس فارسیِ کل فیلم کامل:</strong> در پلیر بالا بزن روی <strong>CC ← چرخ‌دنده ⚙️ ← Subtitles ← Auto-translate ← Persian</strong> (یا فایل زیرنویس <code>.srt</code> فارسی رو اینجا بنداز مستقیم روی فیلم!).
               </span>
               <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
-                <button class="chip-toggle ${cinema.videoOverlay ? "on" : ""}" id="toggleVideoOverlayBtn">🇮🇷 زیرنویس روی فیلم</button>
+                <label class="chip-toggle ${cinema.localSrtCues.length ? "on" : ""}" style="cursor:pointer;">
+                  💬 ${cinema.localSrtCues.length ? `SRT فعال (${cinema.localSrtCues.length} خط)` : "بارگذاری زیرنویس SRT فارسی روی فیلم"}
+                  <input type="file" id="ytSrtInput" accept=".srt,.vtt,text/plain" style="display:none;" />
+                </label>
+                <button class="chip-toggle ${cinema.videoOverlay ? "on" : ""}" id="toggleVideoOverlayBtn">🇮🇷 زیرنویس شناور روی فیلم</button>
                 <button class="chip-toggle" id="subOffsetMinusBtn" title="زیرنویس ۲ ثانیه زودتر">-2s</button>
                 <span style="font-size:0.74rem; color:var(--accent); font-weight:700;" id="subOffsetLabel">${cinema.subOffset >= 0 ? "+" : ""}${cinema.subOffset}s</span>
                 <button class="chip-toggle" id="subOffsetPlusBtn" title="زیرنویس ۲ ثانیه دیرتر">+2s</button>
               </div>
             </div>
-            <input type="text" class="yt-paste-input ltr" id="customYtInput" placeholder="یا لینک هر آهنگ/سکانس یوتیوب دیگه‌ای رو اینجا بچسبون (https://youtube.com/watch?v=...)" value="${esc(cinema.customYtId)}" />
+            <input type="text" class="yt-paste-input ltr" id="customYtInput" placeholder="یا لینک هر فیلم/قسمت یوتیوب دیگه‌ای رو اینجا بچسبون تا همینجا پخش شه..." value="${esc(cinema.customYtId)}" />
             <button class="btn btn-primary btn-sm" id="loadCustomYtBtn">▶️ پخش همین لینک</button>
           </div>
         ` : ""}
@@ -1573,6 +1589,20 @@
               <button class="chip-toggle ${cinema.showFa ? "on" : ""}" id="toggleFaBtn">زیرنویس فارسی</button>
             </div>
           </div>
+        </div>
+      </div>
+
+      <!-- Live Watch-and-Learn Movie Notebook -->
+      <div class="card" style="margin-bottom:18px; border-color:rgba(168,85,247,0.35);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <strong>✍️ دفترچه زنده حین تماشای فیلم (هر کلمه‌ای وسط فیلم شنیدی، همینجا شکارش کن!)</strong>
+          <span class="badge badge-b1">+5 XP و ورود مستقیم به مرور هوشمند SRS</span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <input type="text" id="liveNoteWord" class="yt-paste-input ${isZh ? "zh-font" : "ltr"}" placeholder="${isZh ? "کلمه یا جمله چینی که الان تو فیلم شنیدی..." : "کلمه یا جمله روسی که الان تو فیلم شنیدی..."}" />
+          <input type="text" id="liveNoteFa" class="yt-paste-input" placeholder="معنی فارسیش..." />
+          <button class="btn btn-secondary btn-sm" id="liveNoteSpeakBtn">🔊 بشنو</button>
+          <button class="btn btn-primary btn-sm" id="liveNoteSaveBtn">+🧠 ذخیره در مرور هوشمند</button>
         </div>
       </div>
 
@@ -1774,6 +1804,49 @@
       if (lbl) lbl.textContent = `${cinema.subOffset >= 0 ? "+" : ""}${cinema.subOffset}s`;
     });
 
+    // Part / Episode switcher
+    document.querySelectorAll("[data-pick-part]").forEach((b) => {
+      b.addEventListener("click", () => {
+        destroyYtPlayer();
+        cinema.partIdx = Number(b.dataset.pickPart);
+        cinema.customYtId = "";
+        render();
+      });
+    });
+
+    // Load SRT directly onto YouTube video!
+    document.getElementById("ytSrtInput")?.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const cues = parseSubtitleFile(reader.result);
+        cinema.localSrtCues = cues;
+        cinema.localSrtName = file.name;
+        cinema.videoOverlay = true;
+        window.showToast(`💬 زیرنویس «${file.name}» (${cues.length} خط) روی ویدیو فعال شد!`);
+        render();
+      };
+      reader.readAsText(file, "utf-8");
+    });
+
+    // Live Movie Notebook (instant speak + save to SRS while watching!)
+    document.getElementById("liveNoteSpeakBtn")?.addEventListener("click", () => {
+      const w = (document.getElementById("liveNoteWord")?.value || "").trim();
+      if (!w) { window.showToast("اول یک کلمه یا جمله بنویس!"); return; }
+      window.AudioEngine.speak(w, m.lang);
+    });
+    document.getElementById("liveNoteSaveBtn")?.addEventListener("click", () => {
+      const w = (document.getElementById("liveNoteWord")?.value || "").trim();
+      const fa = (document.getElementById("liveNoteFa")?.value || "").trim();
+      if (!w || !fa) { window.showToast("هم کلمه و هم معنی فارسیش رو بنویس!"); return; }
+      window.SRS.addCustomWord(m.lang, { w, tr: "", pron: "", fa, ex: w, exFa: fa }, m.title);
+      document.getElementById("liveNoteWord").value = "";
+      document.getElementById("liveNoteFa").value = "";
+      updateChrome();
+      window.showToast(`🧠 «${w}» مستقیم رفت تو مرور هوشمندت (+5 XP)!`);
+    });
+
     // Attach YouTube IFrame API live sync when in YouTube mode!
     if (cinema.mode === "youtube" && document.getElementById("ytCinemaIframe")) {
       destroyYtPlayer();
@@ -1796,6 +1869,18 @@
                   ytSyncInterval = setInterval(() => {
                     if (!ytPlayerInstance || typeof ytPlayerInstance.getCurrentTime !== "function") return;
                     const t = ytPlayerInstance.getCurrentTime() + cinema.subOffset;
+                    if (cinema.localSrtCues.length) {
+                      const cue = cinema.localSrtCues.find((c) => t >= c.start && t <= c.end);
+                      const vOverlay = document.getElementById("videoSubOverlay");
+                      const vOrig = document.getElementById("videoSubOrig");
+                      const vPron = document.getElementById("videoSubPron");
+                      const vFa = document.getElementById("videoSubFa");
+                      if (vOverlay) vOverlay.style.display = cinema.videoOverlay && cue ? "flex" : "none";
+                      if (vOrig) vOrig.style.display = "none";
+                      if (vPron) vPron.style.display = "none";
+                      if (vFa && cue) { vFa.style.display = "block"; vFa.textContent = cue.fa; }
+                      return;
+                    }
                     const foundIdx = m.lines.findIndex((ln) => t >= ln.start && t < ln.end);
                     if (foundIdx !== -1 && foundIdx !== cinema.activeIdx) {
                       for (let k = 0; k < foundIdx; k++) cinema.passedSet.add(k);
