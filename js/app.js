@@ -1096,10 +1096,9 @@
     destroyYtPlayer();
     const m = window.MEDIA_LAB.find((x) => x.id === mediaId);
     const hasAudio = Boolean(m && m.type === "music" && m.audioUrl);
-    const hasOriginalVideo = Boolean(m && m.type !== "music" && (m.youtubeId || m.youtubePlaylist || (m.parts && m.parts.length)));
     cinema = {
       mediaId,
-      mode: hasAudio ? "audio" : hasOriginalVideo ? "youtube" : "theater",
+      mode: hasAudio ? "audio" : "theater",
       partIdx: 0,
       customYtId: "",
       localAudioUrl: "",
@@ -1227,6 +1226,29 @@
     if (shEl) shEl.style.display = cinema.shadowWaiting ? "block" : "none";
     if (playBtn) playBtn.textContent = cinema.playing ? "⏸️ توقف" : "▶️ پخش سکانس";
     if (timeLbl) timeLbl.textContent = `${cinema.activeIdx + 1} / ${m.lines.length}`;
+
+    // Update layer visibility & blind blur across ALL lyric cards in-place (zero rerender!)
+    document.querySelectorAll('[data-layer="orig"]').forEach((el) => {
+      el.style.display = cinema.showOrig ? "block" : "none";
+      el.classList.toggle("blind-blur", cinema.blindMode);
+    });
+    document.querySelectorAll('[data-layer="pron"]').forEach((el) => {
+      el.style.display = cinema.showPron ? "flex" : "none";
+      el.classList.toggle("blind-blur", cinema.blindMode);
+    });
+    document.querySelectorAll('[data-layer="fa"]').forEach((el) => {
+      el.style.display = cinema.showFa ? "block" : "none";
+      el.classList.toggle("blind-blur", cinema.blindMode);
+    });
+
+    // Sync toggle button visual states in-place
+    document.getElementById("toggleSlowBtn")?.classList.toggle("on", cinema.slow);
+    document.getElementById("toggleLoopBtn")?.classList.toggle("on", cinema.loopLine);
+    document.getElementById("toggleShadowBtn")?.classList.toggle("on", cinema.shadowMode);
+    document.getElementById("toggleBlindBtn")?.classList.toggle("on", cinema.blindMode);
+    document.getElementById("toggleOrigBtn")?.classList.toggle("on", cinema.showOrig);
+    document.getElementById("togglePronBtn")?.classList.toggle("on", cinema.showPron);
+    document.getElementById("toggleFaBtn")?.classList.toggle("on", cinema.showFa);
 
     // Update scrubber segments
     document.querySelectorAll("[data-scrub-idx]").forEach((seg) => {
@@ -2155,8 +2177,8 @@
               <button class="btn btn-sm ${cinema.mode === "audio" ? "btn-primary" : "btn-secondary"}" id="modeAudioBtn">🎵 پخش آهنگ اصلی (فقط صدا)</button>
               <button class="btn btn-sm ${cinema.mode === "theater" ? "btn-primary" : "btn-secondary"}" id="modeTheaterBtn">🗣️ تمرین تلفظ آهسته</button>
             ` : `
-              <button class="btn btn-sm ${cinema.mode === "youtube" ? "btn-primary" : "btn-secondary"}" id="modeYoutubeBtn">🎬▶️ تماشای فیلم/سریال کامل</button>
-              <button class="btn btn-sm ${cinema.mode === "theater" ? "btn-primary" : "btn-secondary"}" id="modeTheaterBtn">🗣️ تمرین تلفظ دیالوگ‌ها</button>
+              <button class="btn btn-sm ${cinema.mode === "theater" ? "btn-primary" : "btn-secondary"}" id="modeTheaterBtn">🎬 زیرنویس فارسی زنده و تعاملی</button>
+              <button class="btn btn-sm ${cinema.mode === "youtube" ? "btn-primary" : "btn-secondary"}" id="modeYoutubeBtn">📺 تماشای فیلم کامل (یوتیوب)</button>
               <button class="btn btn-sm ${cinema.mode === "local" ? "btn-success" : "btn-secondary"}" id="modeLocalBtn">📁 فایل از سیستم (بی‌تبلیغ)</button>
               <a class="btn btn-secondary btn-sm" href="${esc(m.youtubeSearch)}" target="_blank" rel="noopener">📺 یوتیوب ↗</a>
             `}
@@ -2325,7 +2347,8 @@
           </div>
         ` : ""}
 
-        <!-- Cinema Control Deck -->
+        <!-- Cinema Control Deck (shown for Theater, Audio & Local modes — hidden on YouTube so no broken/mismatched buttons appear!) -->
+        ${cinema.mode !== "youtube" ? `
         <div class="cinema-controls">
           <div class="cinema-timeline-bar">
             <span class="badge" id="cinemaLineCounter">${cinema.activeIdx + 1} / ${m.lines.length}</span>
@@ -2338,12 +2361,12 @@
 
           <div class="cinema-btn-row">
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button class="btn btn-primary btn-sm" id="cinemaPlayBtn">${cinema.playing ? "⏸️ توقف" : "▶️ پخش سکانس"}</button>
+              <button class="btn btn-primary btn-sm" id="cinemaPlayBtn">${cinema.playing ? "⏸️ توقف" : (cinema.mode === "audio" ? "▶️ پخش آهنگ" : "▶️ پخش سکانس")}</button>
               <button class="btn btn-secondary btn-sm" id="cinemaPrevBtn" title="دیالوگ قبلی">⏮️</button>
               <button class="btn btn-secondary btn-sm" id="cinemaNextBtn" title="دیالوگ بعدی">⏭️</button>
               <button class="chip-toggle ${cinema.slow ? "on" : ""}" id="toggleSlowBtn">🐢 آهسته (0.7x)</button>
-              <button class="chip-toggle ${cinema.loopLine ? "on" : ""}" id="toggleLoopBtn">🔁 تکرار همین جمله</button>
-              <button class="chip-toggle ${cinema.shadowMode ? "on" : ""}" id="toggleShadowBtn" title="بعد هر جمله ۲.۵ ثانیه مکث می‌کنه تا بلند تکرار کنی">🎙️ سایه‌گویی</button>
+              <button class="chip-toggle ${cinema.loopLine ? "on" : ""}" id="toggleLoopBtn">🔁 ${cinema.mode === "audio" ? "تکرار آهنگ" : "تکرار همین جمله"}</button>
+              ${cinema.mode === "theater" ? `<button class="chip-toggle ${cinema.shadowMode ? "on" : ""}" id="toggleShadowBtn" title="بعد هر جمله ۲.۵ ثانیه مکث می‌کنه تا بلند تکرار کنی">🎙️ سایه‌گویی</button>` : ""}
             </div>
 
             <div class="cinema-toggle-group">
@@ -2354,6 +2377,7 @@
             </div>
           </div>
         </div>
+        ` : ""}
       </div>
 
       <!-- Live Watch-and-Learn Movie Notebook -->
@@ -2401,16 +2425,14 @@
                 </div>
               </div>
 
-              ${cinema.showOrig ? `<div class="${isZh ? "zh-font" : "ltr"} ${cinema.blindMode ? "blind-blur" : ""}" style="font-size:1.2rem; font-weight:900; color:#fff; margin-top:4px;">${esc(ln.text)}</div>` : ""}
+              <div data-layer="orig" class="${isZh ? "zh-font" : "ltr"} ${cinema.blindMode ? "blind-blur" : ""}" style="font-size:1.2rem; font-weight:900; color:#fff; margin-top:4px; display:${cinema.showOrig ? "block" : "none"};">${esc(ln.text)}</div>
 
-              ${cinema.showPron ? `
-                <div class="${cinema.blindMode ? "blind-blur" : ""}" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
-                  <span class="ltr" style="font-size:0.86rem; color:var(--accent); font-weight:700;">${esc(ln.tr)}</span>
-                  ${ln.pron ? `<span style="font-size:0.84rem; color:#cbd5e1;">🗣️ تلفظ: <strong>${esc(ln.pron)}</strong></span>` : ""}
-                </div>
-              ` : ""}
+              <div data-layer="pron" class="${cinema.blindMode ? "blind-blur" : ""}" style="display:${cinema.showPron ? "flex" : "none"}; flex-wrap:wrap; gap:10px; align-items:center;">
+                <span class="ltr" style="font-size:0.86rem; color:var(--accent); font-weight:700;">${esc(ln.tr)}</span>
+                ${ln.pron ? `<span style="font-size:0.84rem; color:#cbd5e1;">🗣️ تلفظ: <strong>${esc(ln.pron)}</strong></span>` : ""}
+              </div>
 
-              ${cinema.showFa ? `<div class="${cinema.blindMode ? "blind-blur" : ""}" style="color:#fde68a; font-weight:800; font-size:0.98rem;">🇮🇷 ${esc(ln.fa)}</div>` : ""}
+              <div data-layer="fa" class="${cinema.blindMode ? "blind-blur" : ""}" style="color:#fde68a; font-weight:800; font-size:0.98rem; display:${cinema.showFa ? "block" : "none"};">🇮🇷 ${esc(ln.fa)}</div>
 
               <div style="font-size:0.82rem; color:#d8b4fe;">💡 ${esc(ln.note)}</div>
 
@@ -2709,13 +2731,14 @@
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
-        const cues = parseSubtitleFile(reader.result);
+        const cues = parseSubtitleFile(decodeSubtitleBuffer(reader.result));
         cinema.localSrtCues = cues;
         cinema.localSrtName = file.name;
+        cinema.videoOverlay = true;
         window.showToast(`💬 زیرنویس «${file.name}» بارگذاری شد (${cues.length} خط)!`);
         render();
       };
-      reader.readAsText(file, "utf-8");
+      reader.readAsArrayBuffer(file);
     });
 
     const localVid = document.getElementById("localCinemaVideo");
@@ -2775,20 +2798,15 @@
       render();
     });
 
-    // Play / Pause / Next / Prev (works seamlessly in Audio, YouTube, Local & Theater!)
+    // Play / Pause / Next / Prev (clean, zero broken references!)
     document.getElementById("cinemaPlayBtn")?.addEventListener("click", () => {
       if (cinema.mode === "audio" && songAudio) {
         if (songAudio.paused) songAudio.play().catch(() => {});
         else songAudio.pause();
         return;
       }
-      if (cinema.mode === "youtube" && ytPlayerInstance && typeof ytPlayerInstance.playVideo === "function") {
-        if (cinema.playing) ytPlayerInstance.pauseVideo();
-        else ytPlayerInstance.playVideo();
-        return;
-      }
       if (cinema.mode === "local" && localVid) {
-        if (localVid.paused) localVid.play();
+        if (localVid.paused) localVid.play().catch(() => {});
         else localVid.pause();
         return;
       }
@@ -2798,15 +2816,6 @@
         cinema.shadowWaiting = false;
         updateCinemaDOM(m);
       } else {
-        if (cinema.mode === "audio" && songAudio) {
-        const dur = songAudio.duration || 30;
-        songAudio.currentTime = (clamped / m.lines.length) * dur;
-        songAudio.play().catch(() => {});
-        updateCinemaDOM(m);
-      } else if (cinema.mode === "youtube") {
-          cinema.mode = "theater";
-          render();
-        }
         playCinemaFrom(m, cinema.activeIdx);
       }
     });
@@ -2820,14 +2829,13 @@
         songAudio.currentTime = (clamped / m.lines.length) * dur;
         songAudio.play().catch(() => {});
         updateCinemaDOM(m);
-      } else if (cinema.mode === "youtube") {
-        updateCinemaDOM(m);
-        if (ytPlayerInstance && typeof ytPlayerInstance.seekTo === "function") {
-          ytPlayerInstance.seekTo(Math.max(0, m.lines[clamped].start - cinema.subOffset), true);
-        }
       } else if (cinema.mode === "local" && localVid) {
         localVid.currentTime = Math.max(0, m.lines[clamped].start - cinema.subOffset);
         updateCinemaDOM(m);
+      } else if (cinema.mode === "youtube") {
+        // Speak the clicked line clearly without destroying YouTube!
+        updateCinemaDOM(m);
+        window.AudioEngine.speak(m.lines[clamped].text, m.lang, { slow: cinema.slow });
       } else {
         playCinemaFrom(m, clamped);
       }
@@ -2843,7 +2851,12 @@
     document.querySelectorAll("[data-play-from]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
         e.stopPropagation();
-        playCinemaFrom(m, Number(btn.dataset.playFrom));
+        const idx = Number(btn.dataset.playFrom);
+        if (cinema.mode === "theater") {
+          playCinemaFrom(m, idx);
+        } else {
+          jumpToLine(idx);
+        }
       });
     });
     document.querySelectorAll("[data-line-idx]").forEach((card) => {
@@ -2855,41 +2868,40 @@
       });
     });
 
-    // Study superpower toggles
+    // Study superpower toggles (ALL update in-place WITHOUT restarting video/audio!)
     document.getElementById("toggleSlowBtn")?.addEventListener("click", () => {
       cinema.slow = !cinema.slow;
       if (songAudio) songAudio.playbackRate = cinema.slow ? 0.75 : 1;
-      if (ytPlayerInstance && typeof ytPlayerInstance.setPlaybackRate === "function") {
-        ytPlayerInstance.setPlaybackRate(cinema.slow ? 0.75 : 1);
-      }
       if (localVid) localVid.playbackRate = cinema.slow ? 0.75 : 1;
-      render();
+      updateCinemaDOM(m);
+      window.showToast(cinema.slow ? "🐢 سرعت آهسته (0.75x) فعال شد" : "⚡ سرعت عادی (1.0x)");
     });
     document.getElementById("toggleLoopBtn")?.addEventListener("click", () => {
       cinema.loopLine = !cinema.loopLine;
-      window.showToast(cinema.loopLine ? "🔁 تکرار همین جمله روشن شد!" : "تکرار جمله خاموش شد.");
-      render();
+      if (songAudio) songAudio.loop = cinema.loopLine;
+      updateCinemaDOM(m);
+      window.showToast(cinema.loopLine ? "🔁 حالت تکرار روشن شد!" : "حالت تکرار خاموش شد.");
     });
     document.getElementById("toggleShadowBtn")?.addEventListener("click", () => {
       cinema.shadowMode = !cinema.shadowMode;
-      window.showToast(cinema.shadowMode ? "🎙️ حالت سایه‌گویی روشن شد! بعد هر جمله مکث می‌کنه تا بلند تکرار کنی." : "سایه‌گویی خاموش شد.");
-      render();
+      updateCinemaDOM(m);
+      window.showToast(cinema.shadowMode ? "🎙️ سایه‌گویی روشن شد! بعد هر جمله مکث می‌کنه تا بلند تکرار کنی." : "سایه‌گویی خاموش شد.");
     });
     document.getElementById("toggleBlindBtn")?.addEventListener("click", () => {
       cinema.blindMode = !cinema.blindMode;
-      render();
+      updateCinemaDOM(m);
     });
     document.getElementById("toggleOrigBtn")?.addEventListener("click", () => {
       cinema.showOrig = !cinema.showOrig;
-      render();
+      updateCinemaDOM(m);
     });
     document.getElementById("togglePronBtn")?.addEventListener("click", () => {
       cinema.showPron = !cinema.showPron;
-      render();
+      updateCinemaDOM(m);
     });
     document.getElementById("toggleFaBtn")?.addEventListener("click", () => {
       cinema.showFa = !cinema.showFa;
-      render();
+      updateCinemaDOM(m);
     });
 
     // Save word from movie directly to SRS deck!
@@ -2908,40 +2920,99 @@
       });
     });
 
-    // Exam handlers
-    document.querySelectorAll("[data-mq-idx]").forEach((btn) => {
-      btn.addEventListener("click", () => {
-        const qIdx = Number(btn.dataset.mqIdx);
-        const val = btn.dataset.mqVal;
-        const q = m.quiz[qIdx];
-        cinema.examAnswers[qIdx] = val;
-        if (val === q.answer) {
-          if (q.type !== "listen") window.AudioEngine.speak(val, m.lang);
-          window.SRS.addXp(15);
-          updateChrome();
-          window.showToast("🎯 عالی! دقیقاً درسته (+15 XP)");
-        } else {
-          window.showToast("❌ اشتباه بود، جواب درست با رنگ سبز مشخص شد!");
-        }
-        render();
+    // Exam handlers — update ONLY #cinemaExamBox in-place so video/audio NEVER resets!
+    function bindExamButtons() {
+      const box = document.getElementById("cinemaExamBox");
+      if (!box) return;
+      box.querySelectorAll("[data-mq-idx]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const qIdx = Number(btn.dataset.mqIdx);
+          const val = btn.dataset.mqVal;
+          const q = m.quiz[qIdx];
+          cinema.examAnswers[qIdx] = val;
+          if (val === q.answer) {
+            if (q.type !== "listen") window.AudioEngine.speak(val, m.lang);
+            window.SRS.addXp(15);
+            updateChrome();
+            window.showToast("🎯 عالی! دقیقاً درسته (+15 XP)");
+          } else {
+            window.showToast("❌ اشتباه بود، جواب درست با رنگ سبز مشخص شد!");
+          }
+          refreshExamBox();
+        });
       });
-    });
 
-    document.getElementById("retryExamBtn")?.addEventListener("click", () => {
-      cinema.examAnswers = {};
-      cinema.examSubmitted = false;
-      render();
-    });
+      box.querySelector("#retryExamBtn")?.addEventListener("click", () => {
+        cinema.examAnswers = {};
+        cinema.examSubmitted = false;
+        refreshExamBox();
+      });
 
-    document.getElementById("completeMediaBtn")?.addEventListener("click", () => {
-      cinema.examSubmitted = true;
-      window.SRS.markMediaCompleted(m.id);
-      window.SRS.addXp(20);
-      updateChrome();
-      launchConfetti();
-      window.showToast("🏆 ایول! امتحان این سکانس ثبت شد (+80 XP)!");
-      render();
-    });
+      box.querySelector("#completeMediaBtn")?.addEventListener("click", () => {
+        cinema.examSubmitted = true;
+        window.SRS.markMediaCompleted(m.id);
+        window.SRS.addXp(20);
+        updateChrome();
+        launchConfetti();
+        window.showToast("🏆 ایول! امتحان این سکانس ثبت شد (+80 XP)!");
+        refreshExamBox();
+      });
+    }
+
+    function refreshExamBox() {
+      const box = document.getElementById("cinemaExamBox");
+      if (!box) return;
+      const isZh = m.lang === "zh";
+      let examCorrect = 0;
+      m.quiz.forEach((q, idx) => { if (cinema.examAnswers[idx] === q.answer) examCorrect += 1; });
+      const examPct = m.quiz.length ? Math.round((examCorrect / m.quiz.length) * 100) : 100;
+      const examGrade = examPct === 100 ? "S+" : examPct >= 75 ? "A" : examPct >= 50 ? "B" : "C";
+      box.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div>
+            <span class="badge badge-b1">📝 امتحان نهایی این فیلم / سکانس</span>
+            <h3 style="margin-top:6px;">دیالوگ‌ها رو دیدی و شنیدی؟ الان خودت رو محک بزن! (+80 XP)</h3>
+          </div>
+          ${cinema.examSubmitted ? `<span class="badge badge-done" style="font-size:0.95rem; padding:6px 14px;">🏆 نمره: ${examGrade} (${examCorrect}/${m.quiz.length})</span>` : ""}
+        </div>
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          ${m.quiz.map((q, qIdx) => {
+            const refLine = typeof q.lineIdx === "number" ? m.lines[q.lineIdx] : null;
+            const chosen = cinema.examAnswers[qIdx];
+            const isListenQ = q.type === "listen";
+            return `
+              <div class="card-subtle">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                  <span class="badge ${isListenQ ? "badge-b1" : ""}">سوال ${qIdx + 1} • ${isListenQ ? "🎧 درک شنیداری سکانس" : "✍️ جای خالی دیالوگ"}</span>
+                  ${refLine ? `<button class="audio-btn" data-speak="${esc(refLine.text)}" data-speak-lang="${m.lang}">🔊 بشنو همین دیالوگ رو</button>` : ""}
+                </div>
+                ${isListenQ
+                  ? `<div style="font-size:1.02rem; font-weight:800; color:#fde68a; margin-bottom:10px;">${esc(q.question)}</div>`
+                  : `<div class="${isZh ? "zh-font" : "ltr"}" style="font-size:1.18rem; font-weight:900; margin-bottom:6px;">${esc(q.prompt)}</div><div style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;">راهنما: <strong>${esc(q.hint)}</strong></div>`
+                }
+                <div class="quiz-options" style="margin-top:8px;">
+                  ${q.options.map((opt) => {
+                    let cls = "";
+                    if (chosen) {
+                      if (opt === q.answer) cls = "correct";
+                      else if (opt === chosen && opt !== q.answer) cls = "wrong";
+                    }
+                    return `<button class="quiz-option ${!isListenQ && isZh ? "zh-font" : ""} ${!isListenQ && !isZh ? "ltr" : ""} ${cls}" data-mq-idx="${qIdx}" data-mq-val="${esc(opt)}">${esc(opt)}</button>`;
+                  }).join("")}
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+        <div style="margin-top:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <button class="btn btn-secondary btn-sm" id="retryExamBtn">🔄 شروع مجدد امتحان</button>
+          <button class="btn btn-success btn-lg" id="completeMediaBtn">🏆 ثبت نمره و دریافت +80 XP</button>
+        </div>
+      `;
+      bindExamButtons();
+    }
+
+    bindExamButtons();
   }
 
   // ==========================================================
