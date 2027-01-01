@@ -1524,6 +1524,87 @@ body.theme-zh .lyric-line.active-line {
   font-size: 0.82rem;
 }
 
+/* ==========================================================
+   Floating On-Video Persian Subtitle Overlay & Local Video Player
+   ========================================================== */
+
+.yt-player-host, .local-video-el {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: #000;
+}
+
+.video-sub-overlay {
+  position: absolute;
+  bottom: 54px;
+  inset-inline: 14px;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  text-align: center;
+  transition: opacity 0.2s ease;
+}
+
+.video-sub-pill {
+  background: rgba(5, 9, 20, 0.84);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  padding: 7px 16px;
+  max-width: 92%;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+}
+
+.video-sub-fa {
+  color: #fde68a;
+  font-size: clamp(0.95rem, 1.9vw, 1.24rem);
+  font-weight: 800;
+  line-height: 1.45;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+.video-sub-orig {
+  color: #ffffff;
+  font-size: clamp(0.84rem, 1.5vw, 1.04rem);
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.video-sub-pron {
+  color: #7dd3fc;
+  font-size: clamp(0.75rem, 1.25vw, 0.88rem);
+  font-weight: 600;
+}
+
+.video-sub-top-badge {
+  position: absolute;
+  top: 10px;
+  inset-inline-start: 12px;
+  z-index: 8;
+  pointer-events: none;
+  background: rgba(5, 9, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  color: #e2e8f0;
+  font-weight: 700;
+}
+
+.local-drop-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 16px;
+  background: rgba(34, 197, 94, 0.08);
+  border-top: 1px solid rgba(34, 197, 94, 0.22);
+}
+
 </style>
 </head>
 <body class="theme-dual">
@@ -6788,10 +6869,80 @@ window.SRS = (function () {
   // VIEW 5: INTERACTIVE CINEMA & MUSIC STUDIO
   // (Synced Live Subtitles, YouTube Embed, Shadowing, SRS Save & Exam!)
   // ==========================================================
+  let ytPlayerInstance = null;
+  let ytApiLoading = false;
+  let ytApiCallbacks = [];
+
+  function ensureYouTubeAPI(cb) {
+    if (window.YT && window.YT.Player) {
+      cb();
+      return;
+    }
+    ytApiCallbacks.push(cb);
+    if (ytApiLoading) return;
+    ytApiLoading = true;
+    const prev = window.onYouTubeIframeAPIReady;
+    window.onYouTubeIframeAPIReady = function () {
+      if (typeof prev === "function") prev();
+      ytApiCallbacks.forEach((fn) => {
+        try { fn(); } catch (e) {}
+      });
+      ytApiCallbacks = [];
+    };
+    const tag = document.createElement("script");
+    tag.src = "https://www.youtube.com/iframe_api";
+    tag.async = true;
+    document.head.appendChild(tag);
+  }
+
+  function destroyYtPlayer() {
+    if (ytSyncInterval) {
+      clearInterval(ytSyncInterval);
+      ytSyncInterval = null;
+    }
+    if (ytPlayerInstance) {
+      try { ytPlayerInstance.destroy(); } catch (e) {}
+      ytPlayerInstance = null;
+    }
+  }
+
+  function parseSrtTime(str) {
+    const m = str.trim().match(/(?:(\d+):)?(\d+):(\d+)[,.](\d+)/);
+    if (!m) return 0;
+    const h = Number(m[1] || 0);
+    const min = Number(m[2] || 0);
+    const sec = Number(m[3] || 0);
+    const ms = Number(m[4] || 0);
+    return h * 3600 + min * 60 + sec + ms / 1000;
+  }
+
+  function parseSubtitleFile(rawText) {
+    const text = String(rawText || "").replace(/\r\n/g, "\n").replace(/^WEBVTT[^\n]*\n+/, "");
+    const blocks = text.split(/\n{2,}/);
+    const cues = [];
+    blocks.forEach((b) => {
+      const lines = b.trim().split("\n");
+      const timeIdx = lines.findIndex((l) => l.includes("-->"));
+      if (timeIdx === -1) return;
+      const parts = lines[timeIdx].split("-->");
+      const start = parseSrtTime(parts[0]);
+      const end = parseSrtTime(parts[1]);
+      const body = lines.slice(timeIdx + 1).join("\n").replace(/<[^>]+>/g, "").trim();
+      if (body) cues.push({ start, end, fa: body });
+    });
+    return cues;
+  }
+
   let cinema = {
     mediaId: null,
-    mode: "theater", // "theater" (synced native studio) | "youtube" (embedded YT)
+    mode: "theater", // "youtube" | "theater" | "local"
     customYtId: "",
+    localVideoUrl: "",
+    localVideoName: "",
+    localSrtCues: [],
+    localSrtName: "",
+    videoOverlay: true,
+    subOffset: 0,
     playing: false,
     activeIdx: 0,
     passedSet: new Set(),
@@ -6809,12 +6960,19 @@ window.SRS = (function () {
 
   function resetCinemaFor(mediaId) {
     cleanupRunningTasks();
+    destroyYtPlayer();
     const m = window.MEDIA_LAB.find((x) => x.id === mediaId);
     const hasOriginalVideo = Boolean(m && (m.youtubeId || m.youtubePlaylist));
     cinema = {
       mediaId,
       mode: hasOriginalVideo ? "youtube" : "theater",
       customYtId: "",
+      localVideoUrl: "",
+      localVideoName: "",
+      localSrtCues: [],
+      localSrtName: "",
+      videoOverlay: true,
+      subOffset: 0,
       playing: false,
       activeIdx: 0,
       passedSet: new Set(),
@@ -6847,6 +7005,35 @@ window.SRS = (function () {
   function updateCinemaDOM(m) {
     const ln = m.lines[cinema.activeIdx] || m.lines[0];
     if (!ln) return;
+
+    // Update floating on-video Persian subtitle overlay (YouTube & Local modes)
+    const vOverlay = document.getElementById("videoSubOverlay");
+    const vOrig = document.getElementById("videoSubOrig");
+    const vPron = document.getElementById("videoSubPron");
+    const vFa = document.getElementById("videoSubFa");
+    const vBadge = document.getElementById("videoSubBadge");
+    if (vOverlay) {
+      vOverlay.style.display = cinema.videoOverlay ? "flex" : "none";
+    }
+    if (vBadge) {
+      vBadge.style.display = cinema.videoOverlay ? "block" : "none";
+      vBadge.textContent = `🇮🇷 زیرنویس روی فیلم • ${ln.speaker} (${cinema.activeIdx + 1}/${m.lines.length})`;
+    }
+    if (vOrig) {
+      vOrig.textContent = ln.text;
+      vOrig.style.display = cinema.showOrig ? "block" : "none";
+      vOrig.classList.toggle("blind-blur", cinema.blindMode);
+    }
+    if (vPron) {
+      vPron.textContent = ln.pron ? `${ln.tr}  •  ${ln.pron}` : ln.tr;
+      vPron.style.display = cinema.showPron ? "block" : "none";
+      vPron.classList.toggle("blind-blur", cinema.blindMode);
+    }
+    if (vFa) {
+      vFa.textContent = ln.fa;
+      vFa.style.display = cinema.showFa ? "block" : "none";
+      vFa.classList.toggle("blind-blur", cinema.blindMode);
+    }
 
     // Update theater overlay live without full rerender
     const spEl = document.getElementById("theaterSpeaker");
@@ -7066,15 +7253,16 @@ window.SRS = (function () {
     const isZh = m.lang === "zh";
     const curLine = m.lines[cinema.activeIdx] || m.lines[0];
 
-    // Build YouTube embed URL if in YouTube mode
+    // Build clean youtube-nocookie embed URL (privacy-enhanced + Persian CC preferred)
     let ytEmbedSrc = "";
     const customId = extractYouTubeId(cinema.customYtId);
-    if (customId) {
-      ytEmbedSrc = `https://www.youtube.com/embed/${customId}?rel=0&hl=fa`;
-    } else if (m.youtubeId) {
-      ytEmbedSrc = `https://www.youtube.com/embed/${m.youtubeId}?rel=0&hl=fa`;
-    } else if (m.youtubePlaylist) {
-      ytEmbedSrc = `https://www.youtube.com/embed/videoseries?list=${m.youtubePlaylist}&rel=0`;
+    const activeYtId = customId || m.youtubeId || "";
+    const activePlaylist = !customId && !m.youtubeId ? (m.youtubePlaylist || "") : "";
+    const ytParams = "enablejsapi=1&rel=0&modestbranding=1&hl=fa&cc_lang_pref=fa&cc_load_policy=1";
+    if (activeYtId) {
+      ytEmbedSrc = `https://www.youtube-nocookie.com/embed/${activeYtId}?${ytParams}`;
+    } else if (activePlaylist) {
+      ytEmbedSrc = `https://www.youtube-nocookie.com/embed/videoseries?list=${activePlaylist}&${ytParams}`;
     }
 
     // Exam score computation
@@ -7105,24 +7293,67 @@ window.SRS = (function () {
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="btn btn-sm ${cinema.mode === "youtube" ? "btn-primary" : "btn-secondary"}" id="modeYoutubeBtn">🎵▶️ ${m.type === "music" ? "آهنگ اصلی (خواننده اصلی)" : "ویدیوی اصلی یوتیوب"}</button>
             <button class="btn btn-sm ${cinema.mode === "theater" ? "btn-primary" : "btn-secondary"}" id="modeTheaterBtn">🗣️ تمرین تلفظ و زیرنویس زنده</button>
-            <a class="btn btn-secondary btn-sm" href="${esc(m.youtubeSearch)}" target="_blank" rel="noopener">📺 باز کردن در یوتیوب ↗</a>
+            <button class="btn btn-sm ${cinema.mode === "local" ? "btn-success" : "btn-secondary"}" id="modeLocalBtn">📁 فایل از سیستم (بی‌تبلیغ)</button>
+            <a class="btn btn-secondary btn-sm" href="${esc(m.youtubeSearch)}" target="_blank" rel="noopener">📺 یوتیوب ↗</a>
           </div>
         </div>
 
         <div class="cinema-screen ${isZh ? "zh-bg" : ""}">
           ${cinema.mode === "youtube" ? (
             ytEmbedSrc ? `
-              <iframe src="${esc(ytEmbedSrc)}" title="${esc(m.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+              <iframe id="ytCinemaIframe" class="yt-player-host" src="${esc(ytEmbedSrc)}" title="${esc(m.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+              <div class="video-sub-top-badge" id="videoSubBadge" style="display:${cinema.videoOverlay ? "block" : "none"};">
+                🇮🇷 زیرنویس روی فیلم • ${esc(curLine.speaker)} (${cinema.activeIdx + 1}/${m.lines.length})
+              </div>
+              <div class="video-sub-overlay" id="videoSubOverlay" style="display:${cinema.videoOverlay ? "flex" : "none"};">
+                <div class="video-sub-pill">
+                  <div class="video-sub-orig ${isZh ? "zh-font" : "ltr"} ${cinema.blindMode ? "blind-blur" : ""}" id="videoSubOrig" style="display:${cinema.showOrig ? "block" : "none"};">${esc(curLine.text)}</div>
+                  <div class="video-sub-pron ${cinema.blindMode ? "blind-blur" : ""}" id="videoSubPron" style="display:${cinema.showPron ? "block" : "none"};">${esc(curLine.tr)}${curLine.pron ? "  •  " + esc(curLine.pron) : ""}</div>
+                  <div class="video-sub-fa ${cinema.blindMode ? "blind-blur" : ""}" id="videoSubFa" style="display:${cinema.showFa ? "block" : "none"};">${esc(curLine.fa)}</div>
+                </div>
+              </div>
             ` : `
               <div class="theater-visual">
                 <div style="font-size:2.8rem; margin-bottom:8px;">📺</div>
                 <h3>لینک مستقیم ویدیوی یوتیوب برای این اثر در دسترسه!</h3>
                 <p class="section-sub" style="margin:8px 0 14px; max-width:520px;">
-                  می‌تونی دکمه زیر رو بزنی تا تو یوتیوب باز شه، یا لینک هر سکانس یوتیوب رو تو کادر پایین بچسبونی تا همینجا پخش بشه؛ یا برگردی به <strong>«🎭 سینمای زیرنویس زنده»</strong> که بدون فیلترشکن هم کار می‌کنه!
+                  می‌تونی دکمه زیر رو بزنی تا تو یوتیوب باز شه، یا لینک هر سکانس یوتیوب رو تو کادر پایین بچسبونی تا همینجا با <strong>زیرنویس فارسی روی ویدیو</strong> پخش بشه؛ یا بری روی <strong>«🗣️ تمرین تلفظ»</strong> / <strong>«📁 فایل از سیستم»</strong>!
                 </p>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
                   <a class="btn btn-primary" href="${esc(m.youtubeSearch)}" target="_blank" rel="noopener">📺 جستجو و تماشا در یوتیوب ↗</a>
-                  <button class="btn btn-secondary" id="switchBackTheaterBtn">🎭 برگشت به سینمای زیرنویس زنده</button>
+                  <button class="btn btn-secondary" id="switchBackTheaterBtn">🗣️ تمرین تلفظ و زیرنویس زنده</button>
+                </div>
+              </div>
+            `
+          ) : cinema.mode === "local" ? (
+            cinema.localVideoUrl ? `
+              <video id="localCinemaVideo" class="local-video-el" src="${esc(cinema.localVideoUrl)}" controls playsinline></video>
+              <div class="video-sub-top-badge" id="videoSubBadge" style="display:${cinema.videoOverlay ? "block" : "none"};">
+                🇮🇷 پخش بدون تبلیغ ${cinema.localSrtCues.length ? "• فایل زیرنویس SRT فعال" : "• زیرنویس هوشمند سکانس"}
+              </div>
+              <div class="video-sub-overlay" id="videoSubOverlay" style="display:${cinema.videoOverlay ? "flex" : "none"};">
+                <div class="video-sub-pill">
+                  <div class="video-sub-orig ${isZh ? "zh-font" : "ltr"} ${cinema.blindMode ? "blind-blur" : ""}" id="videoSubOrig" style="display:${cinema.showOrig && !cinema.localSrtCues.length ? "block" : "none"};">${esc(curLine.text)}</div>
+                  <div class="video-sub-pron ${cinema.blindMode ? "blind-blur" : ""}" id="videoSubPron" style="display:${cinema.showPron && !cinema.localSrtCues.length ? "block" : "none"};">${esc(curLine.tr)}${curLine.pron ? "  •  " + esc(curLine.pron) : ""}</div>
+                  <div class="video-sub-fa ${cinema.blindMode ? "blind-blur" : ""}" id="videoSubFa" style="display:${cinema.showFa ? "block" : "none"};">${esc(curLine.fa)}</div>
+                </div>
+              </div>
+            ` : `
+              <div class="theater-visual">
+                <div style="font-size:2.8rem; margin-bottom:8px;">📁🎬</div>
+                <h3>پخش فیلم یا آهنگ از کامپیوتر/گوشی (۱۰۰٪ بدون تبلیغ و فیلترشکن!)</h3>
+                <p class="section-sub" style="margin:8px 0 16px; max-width:540px;">
+                  فایل ویدیو (<code>.mp4 / .mkv / .webm</code>) یا آهنگ (<code>.mp3</code>) رو انتخاب کن و اگه فایل زیرنویس فارسی (<code>.srt / .vtt</code>) هم داری بنداز روش تا دقیقاً روی خود فیلم بیفته!
+                </p>
+                <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+                  <label class="btn btn-success btn-lg" style="cursor:pointer;">
+                    📁 انتخاب فایل فیلم یا آهنگ
+                    <input type="file" id="localVideoInput" accept="video/*,audio/*" style="display:none;" />
+                  </label>
+                  <label class="btn btn-secondary btn-lg" style="cursor:pointer;">
+                    💬 انتخاب فایل زیرنویس فارسی (.srt / .vtt)
+                    <input type="file" id="localSrtInput" accept=".srt,.vtt,text/plain" style="display:none;" />
+                  </label>
                 </div>
               </div>
             `
@@ -7150,11 +7381,35 @@ window.SRS = (function () {
 
         ${cinema.mode === "youtube" ? `
           <div class="yt-paste-bar">
-            <span style="font-size:0.78rem; color:var(--text-muted); width:100%;">
-              🎧 <strong>پخش با صدای خواننده / بازیگر اصلی از یوتیوب!</strong> همزمان متن زیر رو دنبال کن — اگر فیلترشکن خاموشه یا خواستی کلمه‌به‌کلمه آهسته تمرین کنی، بزن روی <strong>«🗣️ تمرین تلفظ و زیرنویس زنده»</strong>.
-            </span>
+            <div style="display:flex; justify-content:space-between; align-items:center; width:100%; flex-wrap:wrap; gap:8px;">
+              <span style="font-size:0.78rem; color:var(--text-muted);">
+                🎧 <strong>پلیر تمیز youtube-nocookie + زیرنویس فارسی روی خودِ ویدیو!</strong> با ⏮️/⏭️ می‌تونی زیرنویس روی فیلم رو جلو/عقب ببری یا با ±۲ ثانیه همگام کنی.
+              </span>
+              <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                <button class="chip-toggle ${cinema.videoOverlay ? "on" : ""}" id="toggleVideoOverlayBtn">🇮🇷 زیرنویس روی فیلم</button>
+                <button class="chip-toggle" id="subOffsetMinusBtn" title="زیرنویس ۲ ثانیه زودتر">-2s</button>
+                <span style="font-size:0.74rem; color:var(--accent); font-weight:700;" id="subOffsetLabel">${cinema.subOffset >= 0 ? "+" : ""}${cinema.subOffset}s</span>
+                <button class="chip-toggle" id="subOffsetPlusBtn" title="زیرنویس ۲ ثانیه دیرتر">+2s</button>
+              </div>
+            </div>
             <input type="text" class="yt-paste-input ltr" id="customYtInput" placeholder="یا لینک هر آهنگ/سکانس یوتیوب دیگه‌ای رو اینجا بچسبون (https://youtube.com/watch?v=...)" value="${esc(cinema.customYtId)}" />
             <button class="btn btn-primary btn-sm" id="loadCustomYtBtn">▶️ پخش همین لینک</button>
+          </div>
+        ` : ""}
+
+        ${cinema.mode === "local" && cinema.localVideoUrl ? `
+          <div class="local-drop-bar">
+            <span style="font-size:0.8rem; color:#86efac; font-weight:700;">🎬 ${esc(cinema.localVideoName)}</span>
+            ${cinema.localSrtName ? `<span class="badge badge-done">💬 ${esc(cinema.localSrtName)} (${cinema.localSrtCues.length} خط)</span>` : ""}
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer; margin-right:auto;">
+              📁 عوض کردن ویدیو
+              <input type="file" id="localVideoInput" accept="video/*,audio/*" style="display:none;" />
+            </label>
+            <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
+              💬 افزودن فایل زیرنویس SRT فارسی
+              <input type="file" id="localSrtInput" accept=".srt,.vtt,text/plain" style="display:none;" />
+            </label>
+            <button class="chip-toggle ${cinema.videoOverlay ? "on" : ""}" id="toggleVideoOverlayBtn">🇮🇷 زیرنویس روی فیلم</button>
           </div>
         ` : ""}
 
@@ -7335,18 +7590,28 @@ window.SRS = (function () {
     // Mode switchers
     document.getElementById("modeTheaterBtn")?.addEventListener("click", () => {
       cleanupRunningTasks();
+      destroyYtPlayer();
       cinema.playing = false;
       cinema.mode = "theater";
       render();
     });
     document.getElementById("switchBackTheaterBtn")?.addEventListener("click", () => {
+      destroyYtPlayer();
       cinema.mode = "theater";
       render();
     });
     document.getElementById("modeYoutubeBtn")?.addEventListener("click", () => {
       cleanupRunningTasks();
+      destroyYtPlayer();
       cinema.playing = false;
       cinema.mode = "youtube";
+      render();
+    });
+    document.getElementById("modeLocalBtn")?.addEventListener("click", () => {
+      cleanupRunningTasks();
+      destroyYtPlayer();
+      cinema.playing = false;
+      cinema.mode = "local";
       render();
     });
     document.getElementById("loadCustomYtBtn")?.addEventListener("click", () => {
@@ -7355,12 +7620,130 @@ window.SRS = (function () {
         window.showToast("لطفاً یک لینک معتبر یوتیوب وارد کن!");
         return;
       }
+      destroyYtPlayer();
       cinema.customYtId = val;
       render();
     });
 
-    // Play / Pause / Next / Prev
+    // Floating on-video subtitle toggle & timing offset
+    document.getElementById("toggleVideoOverlayBtn")?.addEventListener("click", () => {
+      cinema.videoOverlay = !cinema.videoOverlay;
+      updateCinemaDOM(m);
+      document.getElementById("toggleVideoOverlayBtn")?.classList.toggle("on", cinema.videoOverlay);
+    });
+    document.getElementById("subOffsetMinusBtn")?.addEventListener("click", () => {
+      cinema.subOffset -= 2;
+      const lbl = document.getElementById("subOffsetLabel");
+      if (lbl) lbl.textContent = `${cinema.subOffset >= 0 ? "+" : ""}${cinema.subOffset}s`;
+    });
+    document.getElementById("subOffsetPlusBtn")?.addEventListener("click", () => {
+      cinema.subOffset += 2;
+      const lbl = document.getElementById("subOffsetLabel");
+      if (lbl) lbl.textContent = `${cinema.subOffset >= 0 ? "+" : ""}${cinema.subOffset}s`;
+    });
+
+    // Attach YouTube IFrame API live sync when in YouTube mode!
+    if (cinema.mode === "youtube" && document.getElementById("ytCinemaIframe")) {
+      destroyYtPlayer();
+      ensureYouTubeAPI(() => {
+        if (currentView !== "media" || activeMediaId !== m.id || cinema.mode !== "youtube") return;
+        const iframeEl = document.getElementById("ytCinemaIframe");
+        if (!iframeEl) return;
+        try {
+          ytPlayerInstance = new window.YT.Player("ytCinemaIframe", {
+            events: {
+              onReady: () => {
+                if (cinema.slow && ytPlayerInstance.setPlaybackRate) {
+                  ytPlayerInstance.setPlaybackRate(0.75);
+                }
+              },
+              onStateChange: (ev) => {
+                if (ev.data === window.YT.PlayerState.PLAYING) {
+                  cinema.playing = true;
+                  if (ytSyncInterval) clearInterval(ytSyncInterval);
+                  ytSyncInterval = setInterval(() => {
+                    if (!ytPlayerInstance || typeof ytPlayerInstance.getCurrentTime !== "function") return;
+                    const t = ytPlayerInstance.getCurrentTime() + cinema.subOffset;
+                    const foundIdx = m.lines.findIndex((ln) => t >= ln.start && t < ln.end);
+                    if (foundIdx !== -1 && foundIdx !== cinema.activeIdx) {
+                      for (let k = 0; k < foundIdx; k++) cinema.passedSet.add(k);
+                      cinema.activeIdx = foundIdx;
+                      updateCinemaDOM(m);
+                    }
+                  }, 250);
+                } else {
+                  cinema.playing = false;
+                  if (ytSyncInterval) {
+                    clearInterval(ytSyncInterval);
+                    ytSyncInterval = null;
+                  }
+                }
+              }
+            }
+          });
+        } catch (e) {}
+      });
+    }
+
+    // Attach Local Video/Audio & SRT Persian Subtitle Sync!
+    document.getElementById("localVideoInput")?.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      if (cinema.localVideoUrl) URL.revokeObjectURL(cinema.localVideoUrl);
+      cinema.localVideoUrl = URL.createObjectURL(file);
+      cinema.localVideoName = file.name;
+      window.showToast(`🎬 «${file.name}» آماده پخشه (صفر تبلیغ)!`);
+      render();
+    });
+
+    document.getElementById("localSrtInput")?.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const cues = parseSubtitleFile(reader.result);
+        cinema.localSrtCues = cues;
+        cinema.localSrtName = file.name;
+        window.showToast(`💬 زیرنویس «${file.name}» بارگذاری شد (${cues.length} خط)!`);
+        render();
+      };
+      reader.readAsText(file, "utf-8");
+    });
+
+    const localVid = document.getElementById("localCinemaVideo");
+    if (localVid) {
+      localVid.playbackRate = cinema.slow ? 0.75 : 1.0;
+      localVid.addEventListener("timeupdate", () => {
+        const t = localVid.currentTime + cinema.subOffset;
+        if (cinema.localSrtCues.length) {
+          const cue = cinema.localSrtCues.find((c) => t >= c.start && t <= c.end);
+          const vFa = document.getElementById("videoSubFa");
+          const vOverlay = document.getElementById("videoSubOverlay");
+          if (vOverlay) vOverlay.style.display = cinema.videoOverlay && cue ? "flex" : "none";
+          if (vFa && cue) vFa.textContent = cue.fa;
+        } else {
+          const foundIdx = m.lines.findIndex((ln) => t >= ln.start && t < ln.end);
+          if (foundIdx !== -1 && foundIdx !== cinema.activeIdx) {
+            for (let k = 0; k < foundIdx; k++) cinema.passedSet.add(k);
+            cinema.activeIdx = foundIdx;
+            updateCinemaDOM(m);
+          }
+        }
+      });
+    }
+
+    // Play / Pause / Next / Prev (works seamlessly in BOTH YouTube, Local & Theater!)
     document.getElementById("cinemaPlayBtn")?.addEventListener("click", () => {
+      if (cinema.mode === "youtube" && ytPlayerInstance && typeof ytPlayerInstance.playVideo === "function") {
+        if (cinema.playing) ytPlayerInstance.pauseVideo();
+        else ytPlayerInstance.playVideo();
+        return;
+      }
+      if (cinema.mode === "local" && localVid) {
+        if (localVid.paused) localVid.play();
+        else localVid.pause();
+        return;
+      }
       if (cinema.playing) {
         cleanupRunningTasks();
         cinema.playing = false;
@@ -7375,19 +7758,29 @@ window.SRS = (function () {
       }
     });
 
-    document.getElementById("cinemaPrevBtn")?.addEventListener("click", () => {
-      const next = Math.max(0, cinema.activeIdx - 1);
-      playCinemaFrom(m, next);
-    });
+    function jumpToLine(idx) {
+      const clamped = Math.max(0, Math.min(idx, m.lines.length - 1));
+      for (let k = 0; k < clamped; k++) cinema.passedSet.add(k);
+      cinema.activeIdx = clamped;
+      if (cinema.mode === "youtube") {
+        updateCinemaDOM(m);
+        if (ytPlayerInstance && typeof ytPlayerInstance.seekTo === "function") {
+          ytPlayerInstance.seekTo(Math.max(0, m.lines[clamped].start - cinema.subOffset), true);
+        }
+      } else if (cinema.mode === "local" && localVid) {
+        localVid.currentTime = Math.max(0, m.lines[clamped].start - cinema.subOffset);
+        updateCinemaDOM(m);
+      } else {
+        playCinemaFrom(m, clamped);
+      }
+    }
 
-    document.getElementById("cinemaNextBtn")?.addEventListener("click", () => {
-      const next = Math.min(m.lines.length - 1, cinema.activeIdx + 1);
-      playCinemaFrom(m, next);
-    });
+    document.getElementById("cinemaPrevBtn")?.addEventListener("click", () => jumpToLine(cinema.activeIdx - 1));
+    document.getElementById("cinemaNextBtn")?.addEventListener("click", () => jumpToLine(cinema.activeIdx + 1));
 
     // Scrubber segments & direct line click
     document.querySelectorAll("[data-scrub-idx]").forEach((seg) => {
-      seg.addEventListener("click", () => playCinemaFrom(m, Number(seg.dataset.scrubIdx)));
+      seg.addEventListener("click", () => jumpToLine(Number(seg.dataset.scrubIdx)));
     });
     document.querySelectorAll("[data-play-from]").forEach((btn) => {
       btn.addEventListener("click", (e) => {
@@ -7400,13 +7793,17 @@ window.SRS = (function () {
         if (e.target.closest("button")) return;
         const idx = Number(card.dataset.lineIdx);
         if (cinema.blindMode) card.classList.toggle("revealed-blind");
-        playCinemaFrom(m, idx);
+        jumpToLine(idx);
       });
     });
 
     // Study superpower toggles
     document.getElementById("toggleSlowBtn")?.addEventListener("click", () => {
       cinema.slow = !cinema.slow;
+      if (ytPlayerInstance && typeof ytPlayerInstance.setPlaybackRate === "function") {
+        ytPlayerInstance.setPlaybackRate(cinema.slow ? 0.75 : 1);
+      }
+      if (localVid) localVid.playbackRate = cinema.slow ? 0.75 : 1;
       render();
     });
     document.getElementById("toggleLoopBtn")?.addEventListener("click", () => {

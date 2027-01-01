@@ -1513,3 +1513,84 @@ body.theme-zh .lyric-line.active-line {
   border: 1px solid var(--border-strong);
   font-size: 0.82rem;
 }
+
+/* ==========================================================
+   Floating On-Video Persian Subtitle Overlay & Local Video Player
+   ========================================================== */
+
+.yt-player-host, .local-video-el {
+  width: 100%;
+  height: 100%;
+  display: block;
+  background: #000;
+}
+
+.video-sub-overlay {
+  position: absolute;
+  bottom: 54px;
+  inset-inline: 14px;
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  pointer-events: none;
+  text-align: center;
+  transition: opacity 0.2s ease;
+}
+
+.video-sub-pill {
+  background: rgba(5, 9, 20, 0.84);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 12px;
+  padding: 7px 16px;
+  max-width: 92%;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
+}
+
+.video-sub-fa {
+  color: #fde68a;
+  font-size: clamp(0.95rem, 1.9vw, 1.24rem);
+  font-weight: 800;
+  line-height: 1.45;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.9);
+}
+
+.video-sub-orig {
+  color: #ffffff;
+  font-size: clamp(0.84rem, 1.5vw, 1.04rem);
+  font-weight: 700;
+  margin-bottom: 2px;
+}
+
+.video-sub-pron {
+  color: #7dd3fc;
+  font-size: clamp(0.75rem, 1.25vw, 0.88rem);
+  font-weight: 600;
+}
+
+.video-sub-top-badge {
+  position: absolute;
+  top: 10px;
+  inset-inline-start: 12px;
+  z-index: 8;
+  pointer-events: none;
+  background: rgba(5, 9, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  color: #e2e8f0;
+  font-weight: 700;
+}
+
+.local-drop-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 16px;
+  background: rgba(34, 197, 94, 0.08);
+  border-top: 1px solid rgba(34, 197, 94, 0.22);
+}
