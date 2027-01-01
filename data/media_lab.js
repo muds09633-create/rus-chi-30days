@@ -1057,7 +1057,8 @@ window.MEDIA_LAB = [
     artist: "МакSим (ماکسیم)",
     vibe: "پاپ احساسی نوستالژیک • فوق‌العاده برای تلفظ و پادژها",
     level: "A1–A2",
-    youtubeSearch: "https://www.youtube.com/results?search_query=МакSим+Мой+рай",
+    youtubeId: "MsvUscdzkAc",
+    youtubeSearch: "https://www.youtube.com/watch?v=MsvUscdzkAc",
     posterEmoji: "🎵✨",
     intro: "یکی از ماندگارترین آهنگ‌های پاپ روسی! تلفظ ماکسیم خیلی شفاف و شمره‌ست؛ لغت‌های «рай» (بهشت)، «голос» (صدا) و «сердце» (قلب) رو تو ۵ دقیقه تو ذهنت قفل می‌کنه.",
     lines: [
@@ -1128,7 +1129,8 @@ window.MEDIA_LAB = [
     artist: "JONY (جانی)",
     vibe: "پاپ مدرن احساسی • بیت گیرا و روسی امروزی",
     level: "A2–B1",
-    youtubeSearch: "https://www.youtube.com/results?search_query=JONY+Комета",
+    youtubeId: "FXdpkDlAF0M",
+    youtubeSearch: "https://www.youtube.com/watch?v=FXdpkDlAF0M",
     posterEmoji: "☄️🎧",
     intro: "جانی پادشاه پاپ احساسی روسیه است! تو این آهنگ، افعال حرکت و لغات عاشقانه واقعی رو با حس‌وحال محشر یاد می‌گیری.",
     lines: [
@@ -1199,7 +1201,8 @@ window.MEDIA_LAB = [
     artist: "ELMAN (ال‌من)",
     vibe: "پاپ دارک و مدرن • واژگان B1 و لحن گفتاری واقعی",
     level: "A2–B1",
-    youtubeSearch: "https://www.youtube.com/results?search_query=ELMAN+Антигерой",
+    youtubeId: "GV9q-xDD2jc",
+    youtubeSearch: "https://www.youtube.com/watch?v=GV9q-xDD2jc",
     posterEmoji: "🌙🎤",
     intro: "سبک ELMAN دقیقاً روسیِ واقعی و مدرن نسل جدید مسکوئه! اینجا با کلمات پرکاربردی مثل «правда»، «между нами» و «отпустить» آشنا می‌شی.",
     lines: [
@@ -1258,7 +1261,8 @@ window.MEDIA_LAB = [
     artist: "Сергей Лазарев (سرگی لازارف)",
     vibe: "پاپ پرانرژی و دراماتیک • تلفظ فوق‌العاده شفاف",
     level: "A2–B1",
-    youtubeSearch: "https://www.youtube.com/results?search_query=Сергей+Лазарев+В+самое+сердце",
+    youtubeId: "mpGLqiv6r90",
+    youtubeSearch: "https://www.youtube.com/watch?v=mpGLqiv6r90",
     posterEmoji: "❤️‍🔥🎶",
     intro: "سرگی لازارف یکی از شفاف‌ترین صداهای پاپ روسیه است و برای تقویت شنیداری و کلمات احساسی B1 عالیه!",
     lines: [
@@ -1317,7 +1321,8 @@ window.MEDIA_LAB = [
     artist: "邓丽君 (ترزا تنگ)",
     vibe: "آرام، شفاف و ماندگار • بهترین آهنگ برای یادگیری تن‌ها",
     level: "A1–A2",
-    youtubeSearch: "https://www.youtube.com/results?search_query=月亮代表我的心+邓丽君",
+    youtubeId: "bv_cEeDkv0k",
+    youtubeSearch: "https://www.youtube.com/watch?v=bv_cEeDkv0k",
     posterEmoji: "🌕🎶",
     intro: "هیچ چینی‌زبانی نیست که این آهنگ رو بلد نباشه! سرعت ملایم و تلفظ بلوریش ۱۰ تا از کلیدی‌ترین لغات احساسی چینی رو تو ذهنت هک می‌کنه.",
     lines: [
@@ -1377,7 +1382,8 @@ window.MEDIA_LAB = [
     artist: "薛之谦 (شوئه جی‌چیان)",
     vibe: "هم‌حس‌وحال JONY و ELMAN به زبان چینی! • عالی برای B1",
     level: "A2–B1",
-    youtubeSearch: "https://www.youtube.com/results?search_query=薛之谦+演员",
+    youtubeId: "XKuL5xaKZHM",
+    youtubeSearch: "https://www.youtube.com/watch?v=XKuL5xaKZHM",
     posterEmoji: "🎭🎧",
     intro: "اگه سبک احساسی JONY و ELMAN رو دوست داری، عاشق شوئه جی‌چیان می‌شی! پر از ساختارهای کاربردی B1.",
     lines: [
@@ -1436,7 +1442,8 @@ window.MEDIA_LAB = [
     artist: "周杰伦 (جی چو — Jay Chou)",
     vibe: "محبوب‌ترین آهنگ تاریخ پاپ مدرن چین • سرشار از خاطره",
     level: "A2–B1",
-    youtubeSearch: "https://www.youtube.com/results?search_query=周杰伦+晴天",
+    youtubeId: "DYptgVvkVLQ",
+    youtubeSearch: "https://www.youtube.com/watch?v=DYptgVvkVLQ",
     posterEmoji: "☀️🎸",
     intro: "جی چو افسانه‌ی موسیقی چینه! «晴天» (روز آفتابی) پر از حس نوستالژی و ساختارهای کلیدی 过، 把 و 得 هست.",
     lines: [

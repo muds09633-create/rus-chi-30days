@@ -1023,9 +1023,10 @@
   function resetCinemaFor(mediaId) {
     cleanupRunningTasks();
     const m = window.MEDIA_LAB.find((x) => x.id === mediaId);
+    const hasOriginalVideo = Boolean(m && (m.youtubeId || m.youtubePlaylist));
     cinema = {
       mediaId,
-      mode: "theater",
+      mode: hasOriginalVideo ? "youtube" : "theater",
       customYtId: "",
       playing: false,
       activeIdx: 0,
@@ -1315,8 +1316,8 @@
             <div style="font-size:0.82rem; color:var(--text-muted);">${esc(m.artist)} • ${esc(m.vibe)}</div>
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button class="btn btn-sm ${cinema.mode === "theater" ? "btn-primary" : "btn-secondary"}" id="modeTheaterBtn">🎭 سینمای زیرنویس زنده</button>
-            <button class="btn btn-sm ${cinema.mode === "youtube" ? "btn-primary" : "btn-secondary"}" id="modeYoutubeBtn">▶️ پخش ویدیو یوتیوب</button>
+            <button class="btn btn-sm ${cinema.mode === "youtube" ? "btn-primary" : "btn-secondary"}" id="modeYoutubeBtn">🎵▶️ ${m.type === "music" ? "آهنگ اصلی (خواننده اصلی)" : "ویدیوی اصلی یوتیوب"}</button>
+            <button class="btn btn-sm ${cinema.mode === "theater" ? "btn-primary" : "btn-secondary"}" id="modeTheaterBtn">🗣️ تمرین تلفظ و زیرنویس زنده</button>
             <a class="btn btn-secondary btn-sm" href="${esc(m.youtubeSearch)}" target="_blank" rel="noopener">📺 باز کردن در یوتیوب ↗</a>
           </div>
         </div>
@@ -1362,7 +1363,10 @@
 
         ${cinema.mode === "youtube" ? `
           <div class="yt-paste-bar">
-            <input type="text" class="yt-paste-input ltr" id="customYtInput" placeholder="لینک هر ویدیوی یوتیوب دلخواه رو اینجا بچسبون (https://youtube.com/watch?v=...)" value="${esc(cinema.customYtId)}" />
+            <span style="font-size:0.78rem; color:var(--text-muted); width:100%;">
+              🎧 <strong>پخش با صدای خواننده / بازیگر اصلی از یوتیوب!</strong> همزمان متن زیر رو دنبال کن — اگر فیلترشکن خاموشه یا خواستی کلمه‌به‌کلمه آهسته تمرین کنی، بزن روی <strong>«🗣️ تمرین تلفظ و زیرنویس زنده»</strong>.
+            </span>
+            <input type="text" class="yt-paste-input ltr" id="customYtInput" placeholder="یا لینک هر آهنگ/سکانس یوتیوب دیگه‌ای رو اینجا بچسبون (https://youtube.com/watch?v=...)" value="${esc(cinema.customYtId)}" />
             <button class="btn btn-primary btn-sm" id="loadCustomYtBtn">▶️ پخش همین لینک</button>
           </div>
         ` : ""}
@@ -1576,7 +1580,10 @@
         cinema.shadowWaiting = false;
         updateCinemaDOM(m);
       } else {
-        if (cinema.mode === "youtube") cinema.mode = "theater";
+        if (cinema.mode === "youtube") {
+          cinema.mode = "theater";
+          render();
+        }
         playCinemaFrom(m, cinema.activeIdx);
       }
     });
