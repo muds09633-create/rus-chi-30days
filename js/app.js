@@ -1541,7 +1541,7 @@
                 <div style="font-size:2.8rem; margin-bottom:8px;">🎬📁</div>
                 <h3 style="margin-bottom:6px;">فیلم و زیرنویس رو بکش و بنداز اینجا (یا انتخاب کن!)</h3>
                 <p class="section-sub" style="font-size:0.84rem; margin-bottom:16px;">
-                  می‌تونی فایل ویدیو (<code>MP4/MKV/WEBM</code>) و هر دو فایل زیرنویس (<strong>فارسی `.srt`</strong> + <strong>روسی/چینی `.srt`</strong>) رو با هم بندازی — برنامه خودش زبان و انکودینگ فارسی رو تشخیص می‌ده!
+                  می‌تونی فایل ویدیو (<code>MP4/MKV/WEBM</code>) و هر دو فایل زیرنویس (<strong>فارسی <code>.srt</code></strong> + <strong>روسی/چینی <code>.srt</code></strong>) رو با هم بندازی — برنامه خودش زبان و انکودینگ فارسی رو تشخیص می‌ده!
                 </p>
                 <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap; margin-bottom:14px;">
                   <label class="btn btn-primary" style="cursor:pointer;">
@@ -1700,7 +1700,7 @@
       <!-- Curated Trending 2023-2025 Russian & Chinese Watchlist -->
       <div class="card" style="margin-top:22px;">
         <h3 style="margin-bottom:4px;">🔥 پیشنهاد فیلم‌ها و سریال‌های جدید، ترند و پرریتینگ (۲۰۲۳–۲۰۲۵)</h3>
-        <p class="section-sub" style="font-size:0.85rem; margin-bottom:14px;">اسم هر کدوم رو با یک کلیک کپی کن، فیلم و زیرنویس فارسی `.srt`ش رو بگیر و بنداز تو همین سینمای هوشمند بالا (بدون تبلیغ و دو-زیرنویسه)!</p>
+        <p class="section-sub" style="font-size:0.85rem; margin-bottom:14px;">اسم هر کدوم رو با یک کلیک کپی کن، فیلم و زیرنویس فارسی <code>.srt</code>ش رو بگیر و بنداز تو همین سینمای هوشمند بالا (بدون تبلیغ و دو-زیرنویسه)!</p>
         <div class="grid-2">
           ${TRENDING_WATCHLIST.map((item, idx) => `
             <div class="card-subtle" style="display:flex; flex-direction:column; gap:6px;">
@@ -2023,9 +2023,9 @@
       <div class="private-cinema-banner">
         <div>
           <span class="badge badge-b1" style="margin-bottom:6px;">🔥 بدون یوتیوب • بدون تبلیغ • فیلم‌های جدید ۲۰۲۵/۲۰۲۶</span>
-          <h3 style="font-size:1.22rem; margin-bottom:4px;">🍿 سینمای هوشمند اختصاصی من (دو زیرنویس `.srt` همزمان روی فیلم + امتحان خودکار!)</h3>
+          <h3 style="font-size:1.22rem; margin-bottom:4px;">🍿 سینمای هوشمند اختصاصی من (دو زیرنویس <code>.srt</code> همزمان روی فیلم + امتحان خودکار!)</h3>
           <p class="section-sub" style="font-size:0.86rem; max-width:680px;">
-            هر فیلم یا سریال کامل روسی/چینی جدید رو از سیستم یا لینک مستقیم <code>MP4</code> بنداز تو این سالن + زیرنویس فارسی `.srt` (و روسی/چینی) — حتی تو <strong>تمام‌صفحه</strong> دو زیرنویس رو فیلم میفته، دیالوگ‌ها رنگی می‌شن و از خودِ فیلم امتحان می‌گیره!
+            هر فیلم یا سریال کامل روسی/چینی جدید رو از سیستم یا لینک مستقیم <code>MP4</code> بنداز تو این سالن + زیرنویس فارسی <code>.srt</code> (و روسی/چینی) — حتی تو <strong>تمام‌صفحه</strong> دو زیرنویس رو فیلم میفته، دیالوگ‌ها رنگی می‌شن و از خودِ فیلم امتحان می‌گیره!
           </p>
         </div>
         <button class="btn btn-primary btn-lg" id="openPrivateCinemaBtn">🍿 باز کردن سینمای اختصاصی من ←</button>
@@ -2986,17 +2986,6 @@
         </div>
       </div>
 
-      <div class="private-cinema-banner">
-        <div>
-          <span class="badge badge-b1" style="margin-bottom:6px;">🔥 بدون یوتیوب • بدون تبلیغ • فیلم‌های جدید ۲۰۲۵/۲۰۲۶</span>
-          <h3 style="font-size:1.22rem; margin-bottom:4px;">🍿 سینمای هوشمند اختصاصی من (دو زیرنویس `.srt` همزمان روی فیلم + امتحان خودکار!)</h3>
-          <p class="section-sub" style="font-size:0.86rem; max-width:680px;">
-            هر فیلم یا سریال کامل روسی/چینی جدید رو از سیستم یا لینک مستقیم <code>MP4</code> بنداز تو این سالن + زیرنویس فارسی `.srt` (و روسی/چینی) — حتی تو <strong>تمام‌صفحه</strong> دو زیرنویس رو فیلم میفته، دیالوگ‌ها رنگی می‌شن و از خودِ فیلم امتحان می‌گیره!
-          </p>
-        </div>
-        <button class="btn btn-primary btn-lg" id="openPrivateCinemaBtn">🍿 باز کردن سینمای اختصاصی من ←</button>
-      </div>
-
       <div class="tabs-bar">
         <button class="tab-btn ${arcadeTab === "match" ? "active" : ""}" data-atab="match">⚡ تطبیق سریع ۶۰ ثانیه‌ای</button>
         <button class="tab-btn ${arcadeTab === "listen" ? "active" : ""}" data-atab="listen">🎧 چالش شنیداری (بدون متن)</button>
@@ -3270,17 +3259,6 @@
           <h2 class="section-title">🔤 آزمایشگاه الفبا، تن‌ها و مرجع سریع B1</h2>
           <p class="section-sub">هر وقت کلمه‌ای برات گنگ بود یا خواستی الفبا و گرامر رو تو ۲ دقیقه مرور کنی، بیا اینجا!</p>
         </div>
-      </div>
-
-      <div class="private-cinema-banner">
-        <div>
-          <span class="badge badge-b1" style="margin-bottom:6px;">🔥 بدون یوتیوب • بدون تبلیغ • فیلم‌های جدید ۲۰۲۵/۲۰۲۶</span>
-          <h3 style="font-size:1.22rem; margin-bottom:4px;">🍿 سینمای هوشمند اختصاصی من (دو زیرنویس `.srt` همزمان روی فیلم + امتحان خودکار!)</h3>
-          <p class="section-sub" style="font-size:0.86rem; max-width:680px;">
-            هر فیلم یا سریال کامل روسی/چینی جدید رو از سیستم یا لینک مستقیم <code>MP4</code> بنداز تو این سالن + زیرنویس فارسی `.srt` (و روسی/چینی) — حتی تو <strong>تمام‌صفحه</strong> دو زیرنویس رو فیلم میفته، دیالوگ‌ها رنگی می‌شن و از خودِ فیلم امتحان می‌گیره!
-          </p>
-        </div>
-        <button class="btn btn-primary btn-lg" id="openPrivateCinemaBtn">🍿 باز کردن سینمای اختصاصی من ←</button>
       </div>
 
       <div class="tabs-bar">
