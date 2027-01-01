@@ -1108,7 +1108,8 @@
       localVideoName: "",
       localSrtCues: [],
       localSrtName: "",
-      videoOverlay: true,
+      videoOverlay: false,
+      ytErrorCode: 0,
       subOffset: 0,
       playing: false,
       activeIdx: 0,
@@ -2108,17 +2109,20 @@
     const isZh = m.lang === "zh";
     const curLine = m.lines[cinema.activeIdx] || m.lines[0];
 
-    // Build clean youtube-nocookie embed URL (supports multi-part full movies & full series playlists!)
+    // Build clean YouTube embed URL with origin & referrerpolicy (prevents Error 153/150!)
     let ytEmbedSrc = "";
     const customId = extractYouTubeId(cinema.customYtId);
     const activePart = (m.parts && m.parts[cinema.partIdx]) ? m.parts[cinema.partIdx] : null;
     const activeYtId = customId || (activePart ? activePart.youtubeId : "") || (!activePart ? (m.youtubeId || "") : "");
     const activePlaylist = !customId && !activeYtId ? ((activePart && activePart.youtubePlaylist) || m.youtubePlaylist || "") : "";
-    const ytParams = "enablejsapi=1&rel=0&modestbranding=1&hl=fa&cc_lang_pref=fa&cc_load_policy=1";
+    const originParam = (window.location.origin && window.location.origin.startsWith("http"))
+      ? `&origin=${encodeURIComponent(window.location.origin)}`
+      : "";
+    const ytParams = `enablejsapi=1&rel=0&modestbranding=1&hl=fa&cc_lang_pref=fa&cc_load_policy=1${originParam}`;
     if (activeYtId) {
-      ytEmbedSrc = `https://www.youtube-nocookie.com/embed/${activeYtId}?${ytParams}`;
+      ytEmbedSrc = `https://www.youtube.com/embed/${activeYtId}?${ytParams}`;
     } else if (activePlaylist) {
-      ytEmbedSrc = `https://www.youtube-nocookie.com/embed/videoseries?list=${activePlaylist}&${ytParams}`;
+      ytEmbedSrc = `https://www.youtube.com/embed/videoseries?list=${activePlaylist}&${ytParams}`;
     }
 
     // Exam score computation
@@ -2199,15 +2203,21 @@
         ` : `<div class="cinema-screen ${isZh ? "zh-bg" : ""}">` }
           ${cinema.mode === "audio" ? "" : cinema.mode === "youtube" ? (
             ytEmbedSrc ? `
-              <iframe id="ytCinemaIframe" class="yt-player-host" src="${esc(ytEmbedSrc)}" title="${esc(m.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
-              <div class="video-sub-top-badge" id="videoSubBadge" style="display:${cinema.videoOverlay ? "block" : "none"};">
-                🇮🇷 زیرنویس روی فیلم • ${esc(curLine.speaker)} (${cinema.activeIdx + 1}/${m.lines.length})
-              </div>
+              <iframe id="ytCinemaIframe" class="yt-player-host" src="${esc(ytEmbedSrc)}" title="${esc(m.title)}" referrerpolicy="strict-origin-when-cross-origin" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" allowfullscreen></iframe>
               <div class="video-sub-overlay" id="videoSubOverlay" style="display:${cinema.videoOverlay ? "flex" : "none"};">
                 <div class="video-sub-pill">
-                  <div class="video-sub-orig ${isZh ? "zh-font" : "ltr"} ${cinema.blindMode ? "blind-blur" : ""}" id="videoSubOrig" style="display:${cinema.showOrig ? "block" : "none"};">${esc(curLine.text)}</div>
-                  <div class="video-sub-pron ${cinema.blindMode ? "blind-blur" : ""}" id="videoSubPron" style="display:${cinema.showPron ? "block" : "none"};">${esc(curLine.tr)}${curLine.pron ? "  •  " + esc(curLine.pron) : ""}</div>
+                  <div class="video-sub-orig ${isZh ? "zh-font" : "ltr"} ${cinema.blindMode ? "blind-blur" : ""}" id="videoSubOrig" style="display:${cinema.showOrig && !cinema.localSrtCues.length ? "block" : "none"};">${esc(curLine.text)}</div>
+                  <div class="video-sub-pron ${cinema.blindMode ? "blind-blur" : ""}" id="videoSubPron" style="display:${cinema.showPron && !cinema.localSrtCues.length ? "block" : "none"};">${esc(curLine.tr)}${curLine.pron ? "  •  " + esc(curLine.pron) : ""}</div>
                   <div class="video-sub-fa ${cinema.blindMode ? "blind-blur" : ""}" id="videoSubFa" style="display:${cinema.showFa ? "block" : "none"};">${esc(curLine.fa)}</div>
+                </div>
+              </div>
+              <div id="ytErrorFallback" style="display:${cinema.ytErrorCode ? "flex" : "none"}; position:absolute; inset:0; background:rgba(7,11,22,0.94); z-index:12; flex-direction:column; align-items:center; justify-content:center; padding:24px; text-align:center; gap:10px;">
+                <div style="font-size:2.4rem;">📺⚠️</div>
+                <h4>پخش این ویدیو داخل فریم محدود شده (کد ${cinema.ytErrorCode})</h4>
+                <p class="section-sub" style="max-width:460px; font-size:0.86rem;">می‌تونی مستقیم تو یوتیوب بازش کنی یا همینجا با <strong>«🗣️ تمرین تلفظ دیالوگ‌ها»</strong> و <strong>«📁 فایل از سیستم»</strong> ادامه بدی!</p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+                  <a class="btn btn-primary btn-sm" href="${esc(m.youtubeSearch)}" target="_blank" rel="noopener">📺 باز کردن مستقیم در یوتیوب ↗</a>
+                  <button class="btn btn-secondary btn-sm" id="ytFallbackTheaterBtn">🗣️ تمرین تلفظ بدون یوتیوب</button>
                 </div>
               </div>
             ` : `
@@ -2532,6 +2542,12 @@
       cinema.mode = "theater";
       render();
     });
+    document.getElementById("ytFallbackTheaterBtn")?.addEventListener("click", () => {
+      destroyYtPlayer();
+      cinema.ytErrorCode = 0;
+      cinema.mode = "theater";
+      render();
+    });
     document.getElementById("modeYoutubeBtn")?.addEventListener("click", () => {
       cleanupRunningTasks();
       destroyYtPlayer();
@@ -2584,20 +2600,20 @@
       });
     });
 
-    // Load SRT directly onto YouTube video!
+    // Load SRT directly onto YouTube video (auto-detects UTF-8 & Windows-1256 Persian)!
     document.getElementById("ytSrtInput")?.addEventListener("change", (e) => {
       const file = e.target.files[0];
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
-        const cues = parseSubtitleFile(reader.result);
+        const cues = parseSubtitleFile(decodeSubtitleBuffer(reader.result));
         cinema.localSrtCues = cues;
         cinema.localSrtName = file.name;
         cinema.videoOverlay = true;
         window.showToast(`💬 زیرنویس «${file.name}» (${cues.length} خط) روی ویدیو فعال شد!`);
         render();
       };
-      reader.readAsText(file, "utf-8");
+      reader.readAsArrayBuffer(file);
     });
 
     // Live Movie Notebook (instant speak + save to SRS while watching!)
@@ -2631,6 +2647,11 @@
                 if (cinema.slow && ytPlayerInstance.setPlaybackRate) {
                   ytPlayerInstance.setPlaybackRate(0.75);
                 }
+              },
+              onError: (ev) => {
+                cinema.ytErrorCode = ev && ev.data ? ev.data : 150;
+                const fb = document.getElementById("ytErrorFallback");
+                if (fb) fb.style.display = "flex";
               },
               onStateChange: (ev) => {
                 if (ev.data === window.YT.PlayerState.PLAYING) {
