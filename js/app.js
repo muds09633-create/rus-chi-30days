@@ -1,0 +1,1867 @@
+/* ==========================================================
+   RusChi 30 — Main Application Controller & Interactive Views
+   ========================================================== */
+
+(function () {
+  let currentView = "dashboard";
+  let activeLang = window.SRS.getState().activeLang || "ru";
+  let currentLesson = null; // { lang, dayNum, step, quizState, stopSeq }
+  let activeMediaId = null;
+  let mediaFilter = "all";
+  let srsFilter = "all";
+  let srsQueue = [];
+  let srsRevealed = false;
+  let foundationsTab = "cyrillic";
+  let arcadeTab = "match";
+  let activeTimer = null;
+  let stopAudioSeq = null;
+
+  // Helpers
+  function esc(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  function getDays(lang) {
+    return lang === "ru" ? window.RUSSIAN_DAYS : window.CHINESE_DAYS;
+  }
+
+  function getDayObj(lang, dayNum) {
+    return getDays(lang).find((d) => d.day === Number(dayNum));
+  }
+
+  function lookupCardWord(card) {
+    const dayObj = getDayObj(card.lang, card.day);
+    if (!dayObj) return null;
+    const match = card.id.match(/_w(\d+)$/);
+    if (!match) return null;
+    return dayObj.words[Number(match[1])] || null;
+  }
+
+  function cleanupRunningTasks() {
+    if (activeTimer) {
+      clearInterval(activeTimer);
+      activeTimer = null;
+    }
+    if (stopAudioSeq) {
+      stopAudioSeq();
+      stopAudioSeq = null;
+    }
+    window.AudioEngine.stop();
+  }
+
+  // Toast
+  window.showToast = function (msg) {
+    const box = document.getElementById("toastContainer");
+    const el = document.createElement("div");
+    el.className = "toast";
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(() => {
+      el.style.opacity = "0";
+      el.style.transform = "translateY(8px)";
+      el.style.transition = "all 0.25s";
+      setTimeout(() => el.remove(), 260);
+    }, 2800);
+  };
+
+  // Confetti burst
+  function launchConfetti() {
+    const canvas = document.getElementById("confettiCanvas");
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    const colors = ["#38bdf8", "#f43f5e", "#f59e0b", "#10b981", "#a855f7", "#fde047"];
+    const parts = Array.from({ length: 85 }, () => ({
+      x: Math.random() * canvas.width,
+      y: -10 - Math.random() * 140,
+      r: 4 + Math.random() * 5,
+      dx: (Math.random() - 0.5) * 4,
+      dy: 3 + Math.random() * 5,
+      color: colors[Math.floor(Math.random() * colors.length)],
+      rot: Math.random() * 360,
+      dr: (Math.random() - 0.5) * 10
+    }));
+    let frames = 0;
+    function tick() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      parts.forEach((p) => {
+        p.x += p.dx;
+        p.y += p.dy;
+        p.rot += p.dr;
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate((p.rot * Math.PI) / 180);
+        ctx.fillStyle = p.color;
+        ctx.fillRect(-p.r, -p.r / 2, p.r * 2, p.r);
+        ctx.restore();
+      });
+      frames++;
+      if (frames < 110) requestAnimationFrame(tick);
+      else ctx.clearRect(0, 0, canvas.width, canvas.height);
+    }
+    tick();
+  }
+
+  // Global Audio Click Delegation (safe for quotes & special chars)
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-speak]");
+    if (!btn) return;
+    e.stopPropagation();
+    const text = btn.getAttribute("data-speak");
+    const lang = btn.getAttribute("data-speak-lang") || activeLang;
+    const slow = btn.getAttribute("data-speak-slow") === "1";
+    window.AudioEngine.speak(text, lang, { slow });
+  });
+
+  // Update Header & Sidebar Chrome
+  function updateChrome() {
+    const st = window.SRS.getState();
+    const rank = window.SRS.getRank();
+    const dueCount = window.SRS.getDueCards("all").length;
+    const mastered = window.SRS.getMasteredCount("all");
+
+    document.body.classList.remove("theme-ru", "theme-zh", "theme-dual");
+    document.body.classList.add(activeLang === "ru" ? "theme-ru" : "theme-zh");
+
+    document.getElementById("statStreak").textContent = st.streak;
+    document.getElementById("statXp").textContent = st.xp;
+    document.getElementById("statMastered").textContent = mastered;
+    document.getElementById("sidebarRankTitle").textContent = `سطح ${rank.lvl} • ${rank.title}`;
+    document.getElementById("sidebarXpText").textContent = `${st.xp} XP`;
+    document.getElementById("sidebarXpBar").style.width = `${rank.pct}%`;
+
+    const badge = document.getElementById("navSrsBadge");
+    badge.textContent = dueCount;
+    badge.style.display = dueCount > 0 ? "inline-block" : "none";
+
+    document.querySelectorAll(".lang-pill, .m-lang-btn").forEach((b) => {
+      b.classList.toggle("active", b.dataset.lang === activeLang);
+    });
+
+    const navView = currentView === "lesson" ? "roadmap" : currentView;
+    document.querySelectorAll(".nav-item, .m-nav-item").forEach((b) => {
+      b.classList.toggle("active", b.dataset.view === navView);
+    });
+  }
+
+  function setActiveLang(lang) {
+    activeLang = lang;
+    window.SRS.setActiveLang(lang);
+    updateChrome();
+    if (["roadmap", "arcade", "dashboard"].includes(currentView)) {
+      render();
+    }
+  }
+
+  function navigate(view, opts = {}) {
+    cleanupRunningTasks();
+    currentView = view;
+    if (view !== "media") activeMediaId = null;
+    if (opts.mediaId) activeMediaId = opts.mediaId;
+    if (opts.foundationsTab) foundationsTab = opts.foundationsTab;
+    if (opts.arcadeTab) arcadeTab = opts.arcadeTab;
+    updateChrome();
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  function openLesson(lang, dayNum, step = 0) {
+    cleanupRunningTasks();
+    activeLang = lang;
+    window.SRS.setActiveLang(lang);
+    const dayObj = getDayObj(lang, dayNum);
+    if (!dayObj) return;
+    window.SRS.enrollDayWords(lang, dayObj);
+    currentLesson = {
+      lang,
+      dayNum: Number(dayNum),
+      step,
+      quiz: buildLessonQuiz(lang, dayObj),
+      quizIdx: 0,
+      quizScore: 0,
+      quizAnswered: false,
+      builderSelected: [],
+      showDialogueFa: true
+    };
+    currentView = "lesson";
+    updateChrome();
+    render();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  // ==========================================================
+  // VIEW 1: DASHBOARD (Zero-Friction Daily Mission Hub)
+  // ==========================================================
+  function renderDashboard() {
+    const st = window.SRS.getState();
+    const nextRuDay = window.SRS.getNextDay("ru");
+    const nextZhDay = window.SRS.getNextDay("zh");
+    const ruObj = getDayObj("ru", nextRuDay);
+    const zhObj = getDayObj("zh", nextZhDay);
+    const ruDone = st.completedDays.ru.length;
+    const zhDone = st.completedDays.zh.length;
+    const dueAll = window.SRS.getDueCards("all").length;
+    const featuredMedia = window.MEDIA_LAB[0]; // Moy Ray!
+    const featuredZhMedia = window.MEDIA_LAB.find((m) => m.id === "zh_song_actor");
+
+    return `
+      <section class="hero-banner">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px;">
+          <div>
+            <span class="badge badge-b1" style="margin-bottom:8px;">🎯 برنامه فشرده ۳۰ روزه تا B1</span>
+            <h2 class="hero-title">بدون تنبلی! ماموریت امروزت آماده است 🚀</h2>
+            <p class="hero-sub">
+              لازم نیست فکر کنی چی بخونی؛ هر روز فقط ۱۰ دقیقه <strong>روسی</strong> (تم آبی) + ۱۰ دقیقه <strong>چینی</strong> (تم طلایی) با تلفظ بومی، بازی و موزیک!
+            </p>
+            <div class="hero-actions">
+              <button class="btn btn-ru btn-lg" id="dashStartRu">🇷🇺 شروع ماموریت روز ${nextRuDay} روسی</button>
+              <button class="btn btn-zh btn-lg" id="dashStartZh">🇨🇳 شروع ماموریت روز ${nextZhDay} چینی</button>
+              ${dueAll > 0 ? `<button class="btn btn-secondary btn-lg" id="dashGoSrs">🧠 مرور هوشمند (${dueAll} کلمه آماده)</button>` : ""}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Dual Mission Preview -->
+      <div class="grid-2" style="margin-bottom:22px;">
+        <div class="card mission-card ru">
+          <div class="mission-card-head">
+            <span class="badge badge-ru">🇷🇺 روسی • روز ${ruObj.day} از ۳۰ (${ruObj.level})</span>
+            <span class="badge">${ruDone}/30 تکمیل شده</span>
+          </div>
+          <div class="mission-day-title">${esc(ruObj.title)}</div>
+          <p class="section-sub">${esc(ruObj.desc)}</p>
+          <div class="mission-preview-words">
+            ${ruObj.words.slice(0, 5).map((w) => `
+              <button class="preview-chip ltr" data-speak="${esc(w.w)}" data-speak-lang="ru" title="کلیک کن تا تلفظش رو بشنوی">🔊 ${esc(w.w)}</button>
+            `).join("")}
+          </div>
+          <div class="progress-bar small"><div class="progress-fill" style="width:${Math.round((ruDone / 30) * 100)}%; background:linear-gradient(90deg,#0284c7,#38bdf8)"></div></div>
+          <button class="btn btn-ru" id="cardStartRu">ورود به ماموریت روز ${ruObj.day} روسی ←</button>
+        </div>
+
+        <div class="card mission-card zh">
+          <div class="mission-card-head">
+            <span class="badge badge-zh">🇨🇳 چینی • روز ${zhObj.day} از ۳۰ (${zhObj.level})</span>
+            <span class="badge">${zhDone}/30 تکمیل شده</span>
+          </div>
+          <div class="mission-day-title">${esc(zhObj.title)}</div>
+          <p class="section-sub">${esc(zhObj.desc)}</p>
+          <div class="mission-preview-words">
+            ${zhObj.words.slice(0, 5).map((w) => `
+              <button class="preview-chip zh-font" data-speak="${esc(w.w)}" data-speak-lang="zh" title="کلیک کن تا تلفظش رو بشنوی">🔊 ${esc(w.w)} (${esc(w.tr)})</button>
+            `).join("")}
+          </div>
+          <div class="progress-bar small"><div class="progress-fill" style="width:${Math.round((zhDone / 30) * 100)}%; background:linear-gradient(90deg,#d97706,#f59e0b)"></div></div>
+          <button class="btn btn-zh" id="cardStartZh">ورود به ماموریت روز ${zhObj.day} چینی ←</button>
+        </div>
+      </div>
+
+      <!-- Fun Shortcuts: Music, Cinema, Arcade, Foundations -->
+      <div class="section-header">
+        <div>
+          <h3 class="section-title">بخش‌های سرگرم‌کننده (وقتی حوصله درس خشک نداری!) 🎧</h3>
+          <p class="section-sub">با موزیک، فیلم و بازی‌های ۶۰ ثانیه‌ای یاد بگیر بدون اینکه بفهمی داری درس می‌خونی</p>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="card" style="cursor:pointer" id="dashMediaRu">
+          <div style="font-size:1.8rem; margin-bottom:6px;">🎵</div>
+          <span class="badge badge-ru">موزیک روسی</span>
+          <h4 style="margin:8px 0 4px;">${esc(featuredMedia.title)}</h4>
+          <p class="section-sub" style="font-size:0.83rem;">${esc(featuredMedia.artist)} + JONY، ELMAN، سرگی لازارف و فیلم Брат!</p>
+        </div>
+
+        <div class="card" style="cursor:pointer" id="dashMediaZh">
+          <div style="font-size:1.8rem; margin-bottom:6px;">🎬</div>
+          <span class="badge badge-zh">موزیک و سریال چینی</span>
+          <h4 style="margin:8px 0 4px;">${esc(featuredZhMedia.title)}</h4>
+          <p class="section-sub" style="font-size:0.83rem;">آهنگ‌های احساسی چینی + سریال Hidden Love و انیمیشن نِژا!</p>
+        </div>
+
+        <div class="card" style="cursor:pointer" id="dashArcade">
+          <div style="font-size:1.8rem; margin-bottom:6px;">🎮</div>
+          <span class="badge badge-b1">آرکِید و شنیداری</span>
+          <h4 style="margin:8px 0 4px;">بازی ۶۰ ثانیه‌ای + آزمون ۴ تن</h4>
+          <p class="section-sub" style="font-size:0.83rem;">رکوردت در تطبیق سریع: <strong>${st.highScores.speedMatch || 0}</strong> امتیاز — بیا بشکنش!</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:12px;">
+        <div>
+          <strong>🔤 اولین باره خط روسی یا ۴ تن چینی رو می‌بینی؟</strong>
+          <p class="section-sub" style="font-size:0.85rem;">توی ۵ دقیقه با جدول صوتی الفبای سیریلیک و آزمایشگاه ۴ تن چینی ترست کاملاً می‌ریزه!</p>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-secondary btn-sm" id="dashAlphaBtn">🇷🇺 الفبای سیریلیک صوتی</button>
+          <button class="btn btn-secondary btn-sm" id="dashTonesBtn">🇨🇳 آزمایشگاه ۴ تن چینی</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindDashboard() {
+    const nextRu = window.SRS.getNextDay("ru");
+    const nextZh = window.SRS.getNextDay("zh");
+    document.getElementById("dashStartRu")?.addEventListener("click", () => openLesson("ru", nextRu));
+    document.getElementById("cardStartRu")?.addEventListener("click", () => openLesson("ru", nextRu));
+    document.getElementById("dashStartZh")?.addEventListener("click", () => openLesson("zh", nextZh));
+    document.getElementById("cardStartZh")?.addEventListener("click", () => openLesson("zh", nextZh));
+    document.getElementById("dashGoSrs")?.addEventListener("click", () => navigate("srs"));
+    document.getElementById("dashMediaRu")?.addEventListener("click", () => navigate("media", { mediaId: "ru_song_moyray" }));
+    document.getElementById("dashMediaZh")?.addEventListener("click", () => navigate("media", { mediaId: "zh_song_actor" }));
+    document.getElementById("dashArcade")?.addEventListener("click", () => navigate("arcade"));
+    document.getElementById("dashAlphaBtn")?.addEventListener("click", () => navigate("foundations", { foundationsTab: "cyrillic" }));
+    document.getElementById("dashTonesBtn")?.addEventListener("click", () => navigate("foundations", { foundationsTab: "tones" }));
+  }
+
+  // ==========================================================
+  // VIEW 2: 30-DAY ROADMAP
+  // ==========================================================
+  function renderRoadmap() {
+    const days = getDays(activeLang);
+    const doneList = window.SRS.getState().completedDays[activeLang] || [];
+    const nextDay = window.SRS.getNextDay(activeLang);
+    const weeks = [
+      { w: 1, label: "هفته ۱ (روز ۱ تا ۷) — شکستن سد اولیه و مکالمه پایه", badge: "A1 → A1+" },
+      { w: 2, label: "هفته ۲ (روز ۸ تا ۱۴) — بقا، سفر، گذشته و زمان‌ها", badge: "A1+ → A2" },
+      { w: 3, label: "هفته ۳ (روز ۱۵ تا ۲۱) — کار، احساسات، استدلال و پرش به B1", badge: "A2+ → B1" },
+      { w: 4, label: "هفته ۴ (روز ۲۲ تا ۳۰) — اخبار، اسلنگ واقعی، مناظره و فینال B1", badge: "B1 کامل" }
+    ];
+
+    return `
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">🗺️ نقشه ۳۰ روزه ${activeLang === "ru" ? "روسی 🇷🇺" : "چینی 🇨🇳"} (A1 تا B1)</h2>
+          <p class="section-sub">روی هر روزی که می‌خوای کلیک کن — همه‌شون باز و آماده تمرین‌اند! (${doneList.length} از ۳۰ روز تکمیل شده)</p>
+        </div>
+        <div class="tabs-bar" style="margin:0;">
+          <button class="tab-btn ${activeLang === "ru" ? "active" : ""}" data-road-lang="ru">🇷🇺 نقشه روسی</button>
+          <button class="tab-btn ${activeLang === "zh" ? "active" : ""}" data-road-lang="zh">🇨🇳 نقشه چینی</button>
+        </div>
+      </div>
+
+      ${weeks.map((wk) => {
+        const wkDays = days.filter((d) => d.week === wk.w);
+        return `
+          <div class="week-block">
+            <div class="week-header">
+              <strong>${wk.label}</strong>
+              <span class="badge badge-b1">${wk.badge}</span>
+            </div>
+            <div class="days-grid">
+              ${wkDays.map((d) => {
+                const isDone = doneList.includes(d.day);
+                const isCurr = d.day === nextDay;
+                return `
+                  <div class="day-tile ${isDone ? "done" : ""} ${isCurr ? "current" : ""}" data-open-day="${d.day}">
+                    <div class="day-tile-top">
+                      <span class="day-num">روز ${d.day}</span>
+                      <span class="badge ${isDone ? "badge-done" : ""}">${isDone ? "✓ تکمیل شد" : d.level}</span>
+                    </div>
+                    <div class="day-tile-title">${esc(d.title)}</div>
+                    <div class="day-tile-meta">${esc(d.desc)}</div>
+                    <div class="day-tile-meta" style="margin-top:auto; padding-top:6px; color:var(--accent);">
+                      ${d.words.length} لغت + گرامر + مکالمه ←
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          </div>
+        `;
+      }).join("")}
+    `;
+  }
+
+  function bindRoadmap() {
+    document.querySelectorAll("[data-road-lang]").forEach((b) => {
+      b.addEventListener("click", () => setActiveLang(b.dataset.roadLang));
+    });
+    document.querySelectorAll("[data-open-day]").forEach((tile) => {
+      tile.addEventListener("click", () => openLesson(activeLang, Number(tile.dataset.openDay)));
+    });
+  }
+
+  // ==========================================================
+  // VIEW 3: INTERACTIVE DAILY LESSON / MISSION RUNNER
+  // ==========================================================
+  function buildLessonQuiz(lang, dayObj) {
+    const words = dayObj.words;
+    const questions = [];
+
+    // Q1 & Q2: Word -> Meaning
+    shuffle(words).slice(0, 2).forEach((w) => {
+      const distractors = shuffle(words.filter((x) => x.w !== w.w)).slice(0, 3).map((x) => x.fa);
+      questions.push({
+        type: "meaning",
+        label: "معنی این کلمه چیه؟",
+        word: w.w,
+        tr: w.tr,
+        speakText: w.w,
+        answer: w.fa,
+        options: shuffle([w.fa, ...distractors])
+      });
+    });
+
+    // Q3 & Q4: Listening Quiz (Audio -> Meaning!)
+    shuffle(words).slice(0, 2).forEach((w) => {
+      const distractors = shuffle(words.filter((x) => x.w !== w.w)).slice(0, 3).map((x) => x.fa);
+      questions.push({
+        type: "listen",
+        label: "🎧 گوش بده و بگو چه کلمه‌ای گفته شد!",
+        word: w.w,
+        tr: w.tr,
+        speakText: w.w,
+        answer: w.fa,
+        options: shuffle([w.fa, ...distractors])
+      });
+    });
+
+    // Q5: Sentence Builder (tap tiles in order!)
+    const exWord = words.find((w) => w.ex && w.ex.length > 6) || words[0];
+    let tokens = [];
+    if (lang === "ru") {
+      tokens = exWord.ex.replace(/[.,!?«»—]/g, "").split(/\s+/).filter(Boolean);
+    } else {
+      // Split Chinese sentence into readable 1-2 char chunks
+      const clean = exWord.ex.replace(/[，。！？、«»「」]/g, "");
+      for (let i = 0; i < clean.length; ) {
+        const take = clean.length - i >= 4 && Math.random() > 0.35 ? 2 : 1;
+        tokens.push(clean.slice(i, i + take));
+        i += take;
+      }
+    }
+    if (tokens.length >= 2) {
+      questions.push({
+        type: "builder",
+        label: "🧩 جمله زیر را با چیدن کارت‌ها به ترتیب درست بساز:",
+        faPrompt: exWord.exFa,
+        speakText: exWord.ex,
+        answerTokens: tokens,
+        scrambled: shuffle(tokens.map((t, idx) => ({ t, id: idx })))
+      });
+    }
+
+    return questions;
+  }
+
+  function renderLesson() {
+    const L = currentLesson;
+    const dayObj = getDayObj(L.lang, L.dayNum);
+    const isZh = L.lang === "zh";
+    const stepNames = [
+      "۱. کلمات با صوت",
+      "۲. گرامر لقمه",
+      "۳. تمرین و بازی",
+      "۴. باس‌فایت مکالمه"
+    ];
+
+    let bodyHtml = "";
+
+    // STEP 0: Vocabulary Cards
+    if (L.step === 0) {
+      bodyHtml = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <p class="section-sub">روی دکمه <strong>🔊 عادی</strong> یا <strong>🐢 آهسته</strong> کلیک کن و همراهش بلند تکرار کن!</p>
+          <button class="btn btn-secondary btn-sm" id="playAllWordsBtn">▶️ پخش خودکار همه کلمات روز</button>
+        </div>
+        <div class="grid-2">
+          ${dayObj.words.map((w) => `
+            <div class="vocab-card">
+              <div class="vocab-main-row">
+                <div>
+                  <div class="vocab-word ${isZh ? "zh-font" : "ltr"}">${esc(w.w)}</div>
+                  <div class="vocab-translit ltr">${esc(w.tr)}</div>
+                  <div class="vocab-fa-pron">تلفظ فارسی: <strong>${esc(w.pron)}</strong></div>
+                </div>
+                <div style="display:flex; gap:6px; flex-shrink:0;">
+                  <button class="audio-btn" data-speak="${esc(w.w)}" data-speak-lang="${L.lang}">🔊 بشنو</button>
+                  <button class="audio-btn slow" data-speak="${esc(w.w)}" data-speak-lang="${L.lang}" data-speak-slow="1" title="سرعت آهسته">🐢</button>
+                </div>
+              </div>
+              <div class="vocab-meaning">✨ ${esc(w.fa)}</div>
+              <div class="vocab-mnemonic">💡 <strong>رمز حافظه:</strong> ${esc(w.hook)}</div>
+              <div class="vocab-example">
+                <div>
+                  <div class="${isZh ? "zh-font" : "ltr"}" style="font-weight:700; font-size:0.94rem;">${esc(w.ex)}</div>
+                  <div style="font-size:0.82rem; color:var(--text-muted);">${esc(w.exFa)}</div>
+                </div>
+                <button class="audio-btn" data-speak="${esc(w.ex)}" data-speak-lang="${L.lang}" title="پخش مثال">🔊</button>
+              </div>
+            </div>
+          `).join("")}
+        </div>
+        <div style="margin-top:22px; display:flex; justify-content:flex-end;">
+          <button class="btn btn-primary btn-lg" id="nextStepBtn">عالی بود! بریم سراغ گرامر لقمه ←</button>
+        </div>
+      `;
+    }
+
+    // STEP 1: Grammar Pill
+    else if (L.step === 1) {
+      const g = dayObj.grammar;
+      bodyHtml = `
+        <div class="grammar-box">
+          <span class="badge badge-b1" style="margin-bottom:10px;">⚡ گرامر ۱ دقیقه‌ای روز ${dayObj.day}</span>
+          <h3 style="font-size:1.3rem; margin-bottom:10px;">${esc(g.title)}</h3>
+          <p style="color:#e2e8f0; margin-bottom:16px; font-size:0.98rem;">${esc(g.summary)}</p>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            ${g.points.map((pt, i) => `
+              <div class="card-subtle" style="display:flex; gap:10px; align-items:flex-start;">
+                <span class="badge badge-b1">${i + 1}</span>
+                <span>${esc(pt)}</span>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+        <div style="margin-top:22px; display:flex; justify-content:space-between;">
+          <button class="btn btn-secondary" id="prevStepBtn">→ برگشت به کلمات</button>
+          <button class="btn btn-primary btn-lg" id="nextStepBtn">گرفتم! بریم برای تمرین و بازی ←</button>
+        </div>
+      `;
+    }
+
+    // STEP 2: Active Quiz & Sentence Builder
+    else if (L.step === 2) {
+      const q = L.quiz[L.quizIdx];
+      if (!q) {
+        bodyHtml = `
+          <div class="card quiz-box" style="text-align:center; padding:34px;">
+            <div style="font-size:3rem;">🔥</div>
+            <h3 style="margin:10px 0;">آفرین! مرحله تمرین رو رد کردی!</h3>
+            <p class="section-sub">امتیازت: <strong>${L.quizScore} از ${L.quiz.length}</strong> (+${L.quizScore * 10} XP)</p>
+            <div style="margin-top:20px; display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+              <button class="btn btn-secondary" id="retryQuizBtn">🔄 تمرین مجدد</button>
+              <button class="btn btn-primary btn-lg" id="nextStepBtn">ورود به باس‌فایت مکالمه ⚔️ ←</button>
+            </div>
+          </div>
+        `;
+      } else {
+        const progressPct = Math.round(((L.quizIdx) / L.quiz.length) * 100);
+        bodyHtml = `
+          <div class="card quiz-box">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <span class="badge badge-b1">سوال ${L.quizIdx + 1} از ${L.quiz.length}</span>
+              <span class="badge">امتیاز: ${L.quizScore}</span>
+            </div>
+            <div class="progress-bar small" style="margin-bottom:16px;"><div class="progress-fill" style="width:${progressPct}%"></div></div>
+            <p style="text-align:center; color:var(--text-muted); font-weight:700;">${esc(q.label)}</p>
+
+            ${q.type === "meaning" ? `
+              <div class="quiz-prompt ${isZh ? "zh-font" : "ltr"}">${esc(q.word)}</div>
+              <div style="text-align:center; margin-bottom:10px;">
+                <span style="color:var(--accent); font-size:0.9rem; margin-left:8px;" class="ltr">${esc(q.tr)}</span>
+                <button class="audio-btn" data-speak="${esc(q.speakText)}" data-speak-lang="${L.lang}">🔊 بشنو</button>
+              </div>
+              <div class="quiz-options">
+                ${q.options.map((opt, idx) => `<button class="quiz-option" data-quiz-opt="${idx}">${esc(opt)}</button>`).join("")}
+              </div>
+            ` : ""}
+
+            ${q.type === "listen" ? `
+              <div style="text-align:center; margin:22px 0;">
+                <button class="btn btn-primary btn-lg" id="listenPlayMain" data-speak="${esc(q.speakText)}" data-speak-lang="${L.lang}">🔊 پخش صدا (کلیک کن)</button>
+                <button class="btn btn-secondary" style="margin-right:8px;" data-speak="${esc(q.speakText)}" data-speak-lang="${L.lang}" data-speak-slow="1">🐢 آهسته</button>
+                <div id="listenRevealWord" style="margin-top:10px; font-size:1.1rem; font-weight:800; color:var(--accent); min-height:26px;"></div>
+              </div>
+              <div class="quiz-options">
+                ${q.options.map((opt, idx) => `<button class="quiz-option" data-quiz-opt="${idx}">${esc(opt)}</button>`).join("")}
+              </div>
+            ` : ""}
+
+            ${q.type === "builder" ? `
+              <div class="quiz-prompt" style="font-size:1.2rem; color:#fde68a;">«${esc(q.faPrompt)}»</div>
+              <div style="text-align:center; margin-bottom:8px;">
+                <button class="audio-btn" data-speak="${esc(q.speakText)}" data-speak-lang="${L.lang}">🔊 تقلب صوتی (بشنو)</button>
+              </div>
+              <div class="builder-zone ltr" id="builderAnswerZone">
+                ${L.builderSelected.length === 0 ? `<span style="color:var(--text-dim); font-size:0.85rem;">کلمات زیر را به ترتیب کلیک کن تا جمله ساخته شود...</span>` :
+                  L.builderSelected.map((item, pos) => `<button class="word-tile ${isZh ? "zh-font" : ""}" data-remove-tile="${pos}">${esc(item.t)}</button>`).join("")}
+              </div>
+              <div class="builder-zone ltr" style="border-style:solid; background:transparent;">
+                ${q.scrambled.map((item) => {
+                  const used = L.builderSelected.some((s) => s.id === item.id);
+                  return `<button class="word-tile ${isZh ? "zh-font" : ""} ${used ? "used" : ""}" data-pick-tile="${item.id}">${esc(item.t)}</button>`;
+                }).join("")}
+              </div>
+              <div id="builderFeedback" style="text-align:center; min-height:24px; font-weight:700; margin-bottom:10px;"></div>
+              <div style="display:flex; justify-content:center; gap:10px;">
+                <button class="btn btn-secondary btn-sm" id="builderClearBtn">پاک کردن</button>
+                <button class="btn btn-primary" id="builderCheckBtn">بررسی جمله ✓</button>
+              </div>
+            ` : ""}
+
+            <div id="quizNextRow" style="display:none; margin-top:18px; text-align:center;">
+              <button class="btn btn-primary" id="quizNextBtn">سوال بعدی ←</button>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    // STEP 3: Boss Fight Dialogue
+    else if (L.step === 3) {
+      const dlg = dayObj.dialogue;
+      bodyHtml = `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <span class="badge badge-b1">⚔️ باس‌فایت روز ${dayObj.day}</span>
+              <h3 style="margin-top:6px;">${esc(dlg.title)}</h3>
+              <p class="section-sub" style="font-size:0.86rem;">${esc(dlg.context)}</p>
+            </div>
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" id="playFullDlgBtn">▶️ پخش کل مکالمه</button>
+              <button class="btn btn-secondary btn-sm" id="toggleDlgFaBtn">${L.showDialogueFa ? "🙈 مخفی کردن ترجمه (تست گوش)" : "👁️ نمایش ترجمه فارسی"}</button>
+            </div>
+          </div>
+
+          <div class="dialogue-list">
+            ${dlg.lines.map((ln, idx) => {
+              const txt = ln.ru || ln.zh;
+              const isMe = idx % 2 === 1;
+              return `
+                <div class="dialogue-line ${isMe ? "speaker-b" : ""}" id="dlgLine_${idx}">
+                  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+                    <strong style="font-size:0.8rem; color:var(--accent);">${esc(ln.speaker)}</strong>
+                    <div style="display:flex; gap:5px;">
+                      <button class="audio-btn" data-speak="${esc(txt)}" data-speak-lang="${L.lang}">🔊</button>
+                      <button class="audio-btn slow" data-speak="${esc(txt)}" data-speak-lang="${L.lang}" data-speak-slow="1">🐢</button>
+                    </div>
+                  </div>
+                  <div class="${isZh ? "zh-font" : "ltr"}" style="font-size:1.12rem; font-weight:800;">${esc(txt)}</div>
+                  <div class="ltr" style="font-size:0.84rem; color:var(--text-muted);">${esc(ln.tr)}</div>
+                  ${L.showDialogueFa ? `<div style="font-size:0.9rem; color:#fde68a; margin-top:2px;">${esc(ln.fa)}</div>` : ""}
+                </div>
+              `;
+            }).join("")}
+          </div>
+
+          <div style="margin-top:24px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:10px;">
+            <button class="btn btn-secondary" id="prevStepBtn">→ برگشت به تمرین</button>
+            <button class="btn btn-success btn-lg" id="finishDayBtn">🏆 تکمیل ماموریت روز ${dayObj.day} (+100 XP)</button>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="section-header">
+        <div>
+          <button class="btn btn-secondary btn-sm" id="backToRoadBtn" style="margin-bottom:8px;">→ برگشت به نقشه ۳۰ روزه</button>
+          <h2 class="section-title">${L.lang === "ru" ? "🇷🇺 روسی" : "🇨🇳 چینی"} • روز ${dayObj.day}: ${esc(dayObj.title)}</h2>
+        </div>
+        <span class="badge badge-b1">${dayObj.level}</span>
+      </div>
+
+      <div class="lesson-steps-bar">
+        ${stepNames.map((name, idx) => `
+          <button class="step-pill ${L.step === idx ? "active" : ""} ${L.step > idx ? "completed" : ""}" data-jump-step="${idx}">${name}</button>
+        `).join("")}
+      </div>
+
+      ${bodyHtml}
+    `;
+  }
+
+  function bindLesson() {
+    const L = currentLesson;
+    const dayObj = getDayObj(L.lang, L.dayNum);
+
+    document.getElementById("backToRoadBtn")?.addEventListener("click", () => navigate("roadmap"));
+    document.querySelectorAll("[data-jump-step]").forEach((b) => {
+      b.addEventListener("click", () => {
+        cleanupRunningTasks();
+        L.step = Number(b.dataset.jumpStep);
+        render();
+      });
+    });
+
+    document.getElementById("nextStepBtn")?.addEventListener("click", () => {
+      cleanupRunningTasks();
+      L.step += 1;
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    });
+
+    document.getElementById("prevStepBtn")?.addEventListener("click", () => {
+      cleanupRunningTasks();
+      L.step -= 1;
+      render();
+    });
+
+    // Play all words sequentially
+    document.getElementById("playAllWordsBtn")?.addEventListener("click", () => {
+      cleanupRunningTasks();
+      window.showToast("در حال پخش خودکار همه کلمات روز...");
+      stopAudioSeq = window.AudioEngine.speakSequence(dayObj.words.map((w) => w.w), L.lang, {
+        onFinish: () => window.showToast("پخش همه کلمات تموم شد! ✨")
+      });
+    });
+
+    // Quiz bindings
+    if (L.step === 2) {
+      const q = L.quiz[L.quizIdx];
+      document.getElementById("retryQuizBtn")?.addEventListener("click", () => {
+        L.quiz = buildLessonQuiz(L.lang, dayObj);
+        L.quizIdx = 0;
+        L.quizScore = 0;
+        L.quizAnswered = false;
+        L.builderSelected = [];
+        render();
+      });
+
+      if (q && q.type === "listen" && !L.quizAnswered) {
+        setTimeout(() => window.AudioEngine.speak(q.speakText, L.lang), 220);
+      }
+
+      document.querySelectorAll("[data-quiz-opt]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (L.quizAnswered) return;
+          L.quizAnswered = true;
+          const picked = q.options[Number(btn.dataset.quizOpt)];
+          const isCorrect = picked === q.answer;
+          if (isCorrect) {
+            btn.classList.add("correct");
+            L.quizScore += 1;
+            window.SRS.addXp(10);
+            updateChrome();
+          } else {
+            btn.classList.add("wrong");
+            document.querySelectorAll("[data-quiz-opt]").forEach((b) => {
+              if (q.options[Number(b.dataset.quizOpt)] === q.answer) b.classList.add("correct");
+            });
+          }
+          if (q.type === "listen") {
+            const rev = document.getElementById("listenRevealWord");
+            if (rev) rev.textContent = `${q.word} (${q.tr})`;
+          }
+          document.querySelectorAll("[data-quiz-opt]").forEach((b) => (b.disabled = true));
+          document.getElementById("quizNextRow").style.display = "block";
+        });
+      });
+
+      // Sentence builder
+      document.querySelectorAll("[data-pick-tile]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.dataset.pickTile);
+          const item = q.scrambled.find((x) => x.id === id);
+          if (item) {
+            L.builderSelected.push(item);
+            window.AudioEngine.speak(item.t, L.lang);
+            render();
+          }
+        });
+      });
+
+      document.querySelectorAll("[data-remove-tile]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          L.builderSelected.splice(Number(btn.dataset.removeTile), 1);
+          render();
+        });
+      });
+
+      document.getElementById("builderClearBtn")?.addEventListener("click", () => {
+        L.builderSelected = [];
+        render();
+      });
+
+      document.getElementById("builderCheckBtn")?.addEventListener("click", () => {
+        if (L.quizAnswered) return;
+        const built = L.builderSelected.map((x) => x.t).join("");
+        const expected = q.answerTokens.join("");
+        const fb = document.getElementById("builderFeedback");
+        L.quizAnswered = true;
+        if (built === expected) {
+          L.quizScore += 1;
+          window.SRS.addXp(15);
+          updateChrome();
+          fb.style.color = "#86efac";
+          fb.textContent = "🎉 فوق‌العاده! دقیقاً درست ساختیش!";
+          window.AudioEngine.speak(q.speakText, L.lang);
+        } else {
+          fb.style.color = "#fca5a5";
+          fb.textContent = `جمله درست: ${q.answerTokens.join(L.lang === "ru" ? " " : "")}`;
+        }
+        document.getElementById("quizNextRow").style.display = "block";
+      });
+
+      document.getElementById("quizNextBtn")?.addEventListener("click", () => {
+        L.quizIdx += 1;
+        L.quizAnswered = false;
+        L.builderSelected = [];
+        render();
+      });
+    }
+
+    // Dialogue bindings
+    if (L.step === 3) {
+      document.getElementById("toggleDlgFaBtn")?.addEventListener("click", () => {
+        L.showDialogueFa = !L.showDialogueFa;
+        render();
+      });
+
+      document.getElementById("playFullDlgBtn")?.addEventListener("click", () => {
+        cleanupRunningTasks();
+        const texts = dayObj.dialogue.lines.map((ln) => ln.ru || ln.zh);
+        stopAudioSeq = window.AudioEngine.speakSequence(texts, L.lang, {
+          onItemStart: (i) => {
+            document.querySelectorAll(".dialogue-line").forEach((el) => el.classList.remove("speaking"));
+            document.getElementById(`dlgLine_${i}`)?.classList.add("speaking");
+          },
+          onFinish: () => {
+            document.querySelectorAll(".dialogue-line").forEach((el) => el.classList.remove("speaking"));
+          }
+        });
+      });
+
+      document.getElementById("finishDayBtn")?.addEventListener("click", () => {
+        window.SRS.markDayCompleted(L.lang, L.dayNum);
+        updateChrome();
+        launchConfetti();
+        window.showToast(`🏆 ایول! ماموریت روز ${L.dayNum} تکمیل شد (+100 XP) و همه کلمات رفتن تو مرور هوشمند!`);
+        setTimeout(() => navigate("dashboard"), 1300);
+      });
+    }
+  }
+
+  // ==========================================================
+  // VIEW 4: SMART SRS REVIEW (Anti-Forgetting Engine)
+  // ==========================================================
+  function renderSrs() {
+    srsQueue = window.SRS.getDueCards(srsFilter);
+    const totalCards = Object.keys(window.SRS.getState().cards).length;
+    const current = srsQueue[0];
+
+    let stageHtml = "";
+    if (totalCards === 0) {
+      stageHtml = `
+        <div class="card flashcard-stage" style="text-align:center; padding:34px;">
+          <div style="font-size:3rem;">🧠</div>
+          <h3 style="margin:10px 0;">هنوز کلمه‌ای وارد مغز هوشمند نشده!</h3>
+          <p class="section-sub" style="margin-bottom:18px;">هر روزی رو که شروع کنی، کلماتش خودکار وارد سیستم ضد فراموشی می‌شن. یا همین الان کلمات روز ۱ روسی و چینی رو وارد کن:</p>
+          <button class="btn btn-primary btn-lg" id="srsSeedBtn">⚡ وارد کردن کلمات روز ۱ (روسی + چینی) و شروع مرور</button>
+        </div>
+      `;
+    } else if (!current) {
+      stageHtml = `
+        <div class="card flashcard-stage" style="text-align:center; padding:34px;">
+          <div style="font-size:3rem;">🎉</div>
+          <h3 style="margin:10px 0;">همه کلمات موعددار مرور شدن!</h3>
+          <p class="section-sub" style="margin-bottom:18px;">مغزت الان همه لغات این بخش رو تثبیت کرده. می‌تونی بری روز بعدی رو باز کنی یا تو بخش بازی‌ها تمرین کنی!</p>
+          <div style="display:flex; justify-content:center; gap:10px; flex-wrap:wrap;">
+            <button class="btn btn-primary" id="srsGoDashBtn">🎯 رفتن به ماموریت امروز</button>
+            <button class="btn btn-secondary" id="srsPracticeAllBtn">🔄 مرور آزاد کل کلمات ذخیره شده (${totalCards})</button>
+          </div>
+        </div>
+      `;
+    } else {
+      const w = lookupCardWord(current);
+      const isZh = current.lang === "zh";
+      stageHtml = `
+        <div class="flashcard-stage">
+          <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
+            <span class="badge ${isZh ? "badge-zh" : "badge-ru"}">${isZh ? "🇨🇳 چینی" : "🇷🇺 روسی"} • روز ${current.day}</span>
+            <span class="badge">باقی‌مانده در این راند: ${srsQueue.length}</span>
+          </div>
+
+          <div class="flashcard">
+            <div class="vocab-word ${isZh ? "zh-font" : "ltr"}" style="font-size:2.2rem;">${esc(w.w)}</div>
+            <div style="display:flex; gap:8px;">
+              <button class="audio-btn" data-speak="${esc(w.w)}" data-speak-lang="${current.lang}">🔊 پخش صدا</button>
+              <button class="audio-btn slow" data-speak="${esc(w.w)}" data-speak-lang="${current.lang}" data-speak-slow="1">🐢 آهسته</button>
+            </div>
+
+            ${!srsRevealed ? `
+              <p class="section-sub" style="margin-top:10px;">اول تو ذهنت معنی و تلفظش رو بیار، بعد دکمه زیر رو بزن:</p>
+              <button class="btn btn-primary btn-lg" id="srsRevealBtn">👁️ نمایش معنی و رمز حافظه</button>
+            ` : `
+              <div style="width:100%; border-top:1px solid var(--border); padding-top:14px; margin-top:6px;">
+                <div class="vocab-translit ltr" style="font-size:1.05rem;">${esc(w.tr)} • <span style="color:var(--text-muted)">${esc(w.pron)}</span></div>
+                <div class="vocab-meaning" style="font-size:1.35rem; margin:8px 0;">✨ ${esc(w.fa)}</div>
+                <div class="vocab-mnemonic" style="text-align:right; margin-bottom:10px;">💡 ${esc(w.hook)}</div>
+                <div class="vocab-example" style="text-align:right;">
+                  <div>
+                    <div class="${isZh ? "zh-font" : "ltr"}" style="font-weight:700;">${esc(w.ex)}</div>
+                    <div style="font-size:0.82rem; color:var(--text-muted);">${esc(w.exFa)}</div>
+                  </div>
+                  <button class="audio-btn" data-speak="${esc(w.ex)}" data-speak-lang="${current.lang}">🔊</button>
+                </div>
+              </div>
+            `}
+          </div>
+
+          ${srsRevealed ? `
+            <p style="text-align:center; font-size:0.82rem; color:var(--text-muted); margin-top:14px;">چقدر راحت یادت اومد؟ (زمان تکرار بعدی هوشمندانه تنظیم می‌شه)</p>
+            <div class="srs-rating-grid">
+              <button class="srs-btn srs-again" data-srs-rate="1">اصلاً یادم نبود<small>۱ دقیقه بعد</small></button>
+              <button class="srs-btn srs-hard" data-srs-rate="2">سخت بود<small>۱۲ ساعت بعد</small></button>
+              <button class="srs-btn srs-good" data-srs-rate="3">خوب بود<small>${current.reps === 0 ? "۱ روز بعد" : "۳+ روز بعد"}</small></button>
+              <button class="srs-btn srs-easy" data-srs-rate="4">خیلی آسون!<small>${current.reps === 0 ? "۳ روز بعد" : "۶+ روز بعد"}</small></button>
+            </div>
+          ` : ""}
+        </div>
+      `;
+    }
+
+    return `
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">🧠 مرور هوشمند (الگوریتم ضد فراموشی SM-2)</h2>
+          <p class="section-sub">دقیقاً قبل از اینکه کلمه‌ای از حافظه‌ات بپره، دوباره میارتش جلوت تا بره تو حافظه بلندمدت!</p>
+        </div>
+        <div class="tabs-bar" style="margin:0;">
+          <button class="tab-btn ${srsFilter === "all" ? "active" : ""}" data-srs-filter="all">همه</button>
+          <button class="tab-btn ${srsFilter === "ru" ? "active" : ""}" data-srs-filter="ru">🇷🇺 روسی</button>
+          <button class="tab-btn ${srsFilter === "zh" ? "active" : ""}" data-srs-filter="zh">🇨🇳 چینی</button>
+        </div>
+      </div>
+      ${stageHtml}
+    `;
+  }
+
+  function bindSrs() {
+    document.querySelectorAll("[data-srs-filter]").forEach((b) => {
+      b.addEventListener("click", () => {
+        srsFilter = b.dataset.srsFilter;
+        srsRevealed = false;
+        render();
+      });
+    });
+
+    document.getElementById("srsSeedBtn")?.addEventListener("click", () => {
+      window.SRS.enrollDayWords("ru", getDayObj("ru", 1));
+      window.SRS.enrollDayWords("zh", getDayObj("zh", 1));
+      srsRevealed = false;
+      updateChrome();
+      render();
+    });
+
+    document.getElementById("srsGoDashBtn")?.addEventListener("click", () => navigate("dashboard"));
+
+    document.getElementById("srsPracticeAllBtn")?.addEventListener("click", () => {
+      const cards = window.SRS.getState().cards;
+      Object.values(cards).forEach((c) => (c.due = Date.now() - 1000));
+      srsRevealed = false;
+      render();
+    });
+
+    document.getElementById("srsRevealBtn")?.addEventListener("click", () => {
+      srsRevealed = true;
+      render();
+    });
+
+    document.querySelectorAll("[data-srs-rate]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const card = srsQueue[0];
+        if (!card) return;
+        window.SRS.reviewCard(card.id, Number(btn.dataset.srsRate));
+        srsRevealed = false;
+        updateChrome();
+        render();
+      });
+    });
+
+    // Auto-speak front of card if user prefers
+    if (srsQueue[0] && !srsRevealed && window.AudioEngine.getPrefs().autoPlay) {
+      const w = lookupCardWord(srsQueue[0]);
+      if (w) setTimeout(() => window.AudioEngine.speak(w.w, srsQueue[0].lang), 180);
+    }
+  }
+
+  // ==========================================================
+  // VIEW 5: CINEMA & MUSIC LAB (MakSim, JONY, ELMAN, Lazarev, C-Pop & Movies!)
+  // ==========================================================
+  function renderMedia() {
+    if (activeMediaId) {
+      return renderMediaDetail(activeMediaId);
+    }
+
+    const doneIds = window.SRS.getState().mediaCompleted || [];
+    const list = window.MEDIA_LAB.filter((item) => {
+      if (mediaFilter === "all") return true;
+      if (mediaFilter === "ru_music") return item.lang === "ru" && item.type === "music";
+      if (mediaFilter === "ru_movie") return item.lang === "ru" && item.type === "movie";
+      if (mediaFilter === "zh_music") return item.lang === "zh" && item.type === "music";
+      if (mediaFilter === "zh_movie") return item.lang === "zh" && item.type === "movie";
+      return true;
+    });
+
+    return `
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">🎵 سینما و موزیک لب (یادگیری با عشق و هیجان!)</h2>
+          <p class="section-sub">از «Мой рай»، JONY، ELMAN و سرگی لازارف تا فیلم «Брат»، «Кухня» و آهنگ‌ها و سریال‌های محبوب چینی — خط‌به‌خط با صوت و بازی جای‌خالی!</p>
+        </div>
+      </div>
+
+      <div class="tabs-bar">
+        <button class="tab-btn ${mediaFilter === "all" ? "active" : ""}" data-mfilter="all">همه (${window.MEDIA_LAB.length})</button>
+        <button class="tab-btn ${mediaFilter === "ru_music" ? "active" : ""}" data-mfilter="ru_music">🇷🇺🎵 موزیک روسی</button>
+        <button class="tab-btn ${mediaFilter === "ru_movie" ? "active" : ""}" data-mfilter="ru_movie">🇷🇺🎬 فیلم و سریال روسی</button>
+        <button class="tab-btn ${mediaFilter === "zh_music" ? "active" : ""}" data-mfilter="zh_music">🇨🇳🎵 موزیک چینی</button>
+        <button class="tab-btn ${mediaFilter === "zh_movie" ? "active" : ""}" data-mfilter="zh_movie">🇨🇳🎬 فیلم و سریال چینی</button>
+      </div>
+
+      <div class="grid-2">
+        ${list.map((m) => {
+          const isDone = doneIds.includes(m.id);
+          return `
+            <div class="media-card" data-open-media="${m.id}">
+              <div class="media-cover ${m.type}-${m.lang}">
+                <div>
+                  <span class="badge" style="background:rgba(0,0,0,0.35); color:#fff; margin-bottom:6px;">
+                    ${m.lang === "ru" ? "🇷🇺 روسی" : "🇨🇳 چینی"} • ${m.type === "music" ? "🎵 موزیک" : "🎬 سینما/سریال"}
+                  </span>
+                  <h3 style="color:#fff; font-size:1.15rem;">${esc(m.title)}</h3>
+                  <div style="color:rgba(255,255,255,0.85); font-size:0.86rem;">${esc(m.artist)}</div>
+                </div>
+                <div style="font-size:2.3rem;">${m.type === "music" ? "🎧" : "🍿"}</div>
+              </div>
+              <div class="media-body">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="badge badge-b1">${m.level}</span>
+                  ${isDone ? `<span class="badge badge-done">✓ تکمیل شد</span>` : `<span style="font-size:0.78rem; color:var(--accent);">+60 XP</span>`}
+                </div>
+                <p style="font-size:0.84rem; color:var(--text-muted);">${esc(m.vibe)}</p>
+                <p style="font-size:0.85rem;">${esc(m.intro.slice(0, 120))}...</p>
+                <div style="margin-top:auto; padding-top:8px; font-weight:800; color:var(--accent); font-size:0.88rem;">
+                  شروع یادگیری خط‌به‌خط + بازی جای‌خالی ←
+                </div>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+    `;
+  }
+
+  function renderMediaDetail(id) {
+    const m = window.MEDIA_LAB.find((x) => x.id === id);
+    if (!m) return "";
+    const isZh = m.lang === "zh";
+
+    return `
+      <button class="btn btn-secondary btn-sm" id="backMediaBtn" style="margin-bottom:14px;">→ برگشت به لیست سینما و موزیک</button>
+
+      <div class="card" style="padding:0; overflow:hidden; margin-bottom:20px;">
+        <div class="media-cover ${m.type}-${m.lang}" style="padding:24px;">
+          <div>
+            <span class="badge" style="background:rgba(0,0,0,0.35); color:#fff; margin-bottom:8px;">
+              ${m.lang === "ru" ? "🇷🇺 روسی" : "🇨🇳 چینی"} • ${m.type === "music" ? "🎵 موزیک" : "🎬 سینما و سریال"} • ${m.level}
+            </span>
+            <h2 style="color:#fff; font-size:1.5rem;">${esc(m.title)}</h2>
+            <p style="color:rgba(255,255,255,0.9);">${esc(m.artist)} — ${esc(m.vibe)}</p>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="btn btn-secondary" id="playAllMediaBtn" style="background:rgba(0,0,0,0.35); color:#fff;">▶️ پخش صوتی کل متن</button>
+            <a class="btn btn-primary" href="${esc(m.youtubeSearch)}" target="_blank" rel="noopener">📺 گوش دادن نسخه اصلی در یوتیوب ↗</a>
+          </div>
+        </div>
+        <div style="padding:18px 22px;">
+          <p style="color:var(--text-muted); font-size:0.94rem;">${esc(m.intro)}</p>
+        </div>
+      </div>
+
+      <h3 style="margin-bottom:12px;">📖 تحلیل خط‌به‌خط (روی هر کلمه یا دکمه صوت کلیک کن تا بشنوی)</h3>
+      <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:24px;">
+        ${m.lines.map((ln, idx) => `
+          <div class="lyric-line" id="mediaLine_${idx}">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
+              <div>
+                <div class="${isZh ? "zh-font" : "ltr"}" style="font-size:1.18rem; font-weight:800; color:#fff;">${esc(ln.text)}</div>
+                <div class="ltr" style="font-size:0.86rem; color:var(--accent);">${esc(ln.tr)}</div>
+              </div>
+              <div style="display:flex; gap:6px; flex-shrink:0;">
+                <button class="audio-btn" data-speak="${esc(ln.text)}" data-speak-lang="${m.lang}">🔊 عادی</button>
+                <button class="audio-btn slow" data-speak="${esc(ln.text)}" data-speak-lang="${m.lang}" data-speak-slow="1">🐢 آهسته</button>
+              </div>
+            </div>
+            <div style="color:#fde68a; font-weight:700; font-size:0.95rem;">${esc(ln.fa)}</div>
+            <div style="font-size:0.83rem; color:#d8b4fe;">💡 ${esc(ln.note)}</div>
+            <div class="lyric-vocab-chips">
+              ${ln.vocab.map((v) => `
+                <button class="preview-chip" data-speak="${esc(v.w)}" data-speak-lang="${m.lang}">
+                  🔊 <strong class="${isZh ? "zh-font" : "ltr"}">${esc(v.w)}</strong> = ${esc(v.fa)}
+                </button>
+              `).join("")}
+            </div>
+          </div>
+        `).join("")}
+      </div>
+
+      <!-- Interactive Fill-in-the-Blank Lyric/Quote Game -->
+      <div class="card">
+        <span class="badge badge-b1" style="margin-bottom:8px;">🎮 چالش جای خالی (تثبیت لغت‌های همین اثر!)</span>
+        <h3 style="margin-bottom:14px;">جاهای خالی رو پر کن و ۶۰ XP بگیر!</h3>
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          ${m.quiz.map((q, qIdx) => `
+            <div class="card-subtle" data-mq="${qIdx}">
+              <div class="${isZh ? "zh-font" : "ltr"}" style="font-size:1.15rem; font-weight:800; margin-bottom:6px;">${esc(q.prompt)}</div>
+              <div style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;">راهنما: <strong>${esc(q.hint)}</strong></div>
+              <div class="quiz-options" style="margin-top:8px;">
+                ${q.options.map((opt) => `
+                  <button class="quiz-option ${isZh ? "zh-font" : "ltr"}" data-mq-idx="${qIdx}" data-mq-val="${esc(opt)}">${esc(opt)}</button>
+                `).join("")}
+              </div>
+            </div>
+          `).join("")}
+        </div>
+        <div style="margin-top:18px; text-align:left;">
+          <button class="btn btn-success" id="completeMediaBtn">✓ ثبت تکمیل این آهنگ/فیلم (+60 XP)</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindMedia() {
+    if (!activeMediaId) {
+      document.querySelectorAll("[data-mfilter]").forEach((b) => {
+        b.addEventListener("click", () => {
+          mediaFilter = b.dataset.mfilter;
+          render();
+        });
+      });
+      document.querySelectorAll("[data-open-media]").forEach((card) => {
+        card.addEventListener("click", () => {
+          activeMediaId = card.dataset.openMedia;
+          render();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+      });
+      return;
+    }
+
+    const m = window.MEDIA_LAB.find((x) => x.id === activeMediaId);
+    document.getElementById("backMediaBtn")?.addEventListener("click", () => {
+      cleanupRunningTasks();
+      activeMediaId = null;
+      render();
+    });
+
+    document.getElementById("playAllMediaBtn")?.addEventListener("click", () => {
+      cleanupRunningTasks();
+      stopAudioSeq = window.AudioEngine.speakSequence(m.lines.map((l) => l.text), m.lang, {
+        onItemStart: (i) => {
+          document.querySelectorAll(".lyric-line").forEach((el) => (el.style.borderColor = ""));
+          const el = document.getElementById(`mediaLine_${i}`);
+          if (el) el.style.borderColor = "var(--accent)";
+        },
+        onFinish: () => document.querySelectorAll(".lyric-line").forEach((el) => (el.style.borderColor = ""))
+      });
+    });
+
+    document.querySelectorAll("[data-mq-idx]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const qIdx = Number(btn.dataset.mqIdx);
+        const val = btn.dataset.mqVal;
+        const q = m.quiz[qIdx];
+        if (val === q.answer) {
+          btn.classList.add("correct");
+          window.AudioEngine.speak(val, m.lang);
+          window.SRS.addXp(10);
+          updateChrome();
+          window.showToast("🎯 دقیقاً درسته! (+10 XP)");
+        } else {
+          btn.classList.add("wrong");
+          window.showToast("یه بار دیگه امتحان کن!");
+        }
+      });
+    });
+
+    document.getElementById("completeMediaBtn")?.addEventListener("click", () => {
+      window.SRS.markMediaCompleted(m.id);
+      updateChrome();
+      launchConfetti();
+      window.showToast("🎵 ایول! این اثر تکمیل شد (+60 XP)!");
+    });
+  }
+
+  // ==========================================================
+  // VIEW 6: ARCADE & LISTENING GAMES
+  // ==========================================================
+  let matchState = null;
+  let listenState = null;
+  let toneState = null;
+
+  function initSpeedMatch() {
+    const days = getDays(activeLang);
+    const pool = [];
+    days.forEach((d) => d.words.forEach((w) => pool.push(w)));
+    matchState = {
+      running: false,
+      timeLeft: 60,
+      score: 0,
+      combo: 0,
+      pool: shuffle(pool),
+      roundItems: [],
+      leftSel: null,
+      rightSel: null,
+      matchedIds: []
+    };
+    nextMatchRound();
+  }
+
+  function nextMatchRound() {
+    const items = shuffle(matchState.pool).slice(0, 5).map((w, idx) => ({ id: idx, w: w.w, tr: w.tr, fa: w.fa }));
+    matchState.roundItems = items;
+    matchState.leftList = shuffle(items);
+    matchState.rightList = shuffle(items);
+    matchState.matchedIds = [];
+    matchState.leftSel = null;
+    matchState.rightSel = null;
+  }
+
+  function initListeningGame() {
+    const pool = [];
+    getDays(activeLang).forEach((d) => d.words.forEach((w) => pool.push(w)));
+    const target = pool[Math.floor(Math.random() * pool.length)];
+    const distractors = shuffle(pool.filter((x) => x.w !== target.w)).slice(0, 3);
+    listenState = {
+      score: listenState ? listenState.score : 0,
+      streak: listenState ? listenState.streak : 0,
+      target,
+      options: shuffle([target, ...distractors]),
+      answered: false
+    };
+  }
+
+  function initToneGame() {
+    const all = [];
+    window.REFERENCE_DATA.toneMinimalPairs.forEach((g) => g.items.forEach((it) => all.push(it)));
+    const target = all[Math.floor(Math.random() * all.length)];
+    toneState = {
+      score: toneState ? toneState.score : 0,
+      target,
+      answered: false
+    };
+  }
+
+  function renderArcade() {
+    const isZh = activeLang === "zh";
+    const st = window.SRS.getState();
+
+    let gameHtml = "";
+    if (arcadeTab === "match") {
+      if (!matchState) initSpeedMatch();
+      gameHtml = `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+            <div>
+              <h3>⚡ بازی تطبیق سریع ۶۰ ثانیه‌ای (${activeLang === "ru" ? "روسی 🇷🇺" : "چینی 🇨🇳"})</h3>
+              <p class="section-sub" style="font-size:0.84rem;">هر کلمه رو با معنی فارسیش جفت کن — روی هر کلمه بزنی تلفظش هم پخش می‌شه!</p>
+            </div>
+            <div style="display:flex; gap:10px; align-items:center;">
+              <span class="badge">⏱️ <strong id="matchTimer">${matchState.timeLeft}</strong> ثانیه</span>
+              <span class="badge badge-b1">امتیاز: <strong id="matchScore">${matchState.score}</strong></span>
+              <span class="badge badge-done">کمبو: x${Math.max(1, matchState.combo)}</span>
+            </div>
+          </div>
+
+          ${!matchState.running ? `
+            <div style="text-align:center; padding:30px 10px;">
+              <div style="font-size:2.6rem; margin-bottom:8px;">⚡</div>
+              <p class="section-sub" style="margin-bottom:16px;">رکورد فعلی تو: <strong>${st.highScores.speedMatch || 0}</strong> امتیاز — آماده‌ای ۶۰ ثانیه بترکونی؟</p>
+              <button class="btn btn-primary btn-lg" id="startMatchBtn">🚀 شروع راند ۶۰ ثانیه‌ای</button>
+            </div>
+          ` : `
+            <div class="match-grid">
+              <div class="match-col">
+                ${matchState.leftList.map((it) => `
+                  <button class="match-tile ${isZh ? "zh-font" : "ltr"} ${matchState.leftSel === it.id ? "selected" : ""} ${matchState.matchedIds.includes(it.id) ? "matched" : ""}" data-mleft="${it.id}">
+                    ${esc(it.w)} <small style="display:block; color:var(--accent); font-weight:500;">${esc(it.tr)}</small>
+                  </button>
+                `).join("")}
+              </div>
+              <div class="match-col">
+                ${matchState.rightList.map((it) => `
+                  <button class="match-tile ${matchState.rightSel === it.id ? "selected" : ""} ${matchState.matchedIds.includes(it.id) ? "matched" : ""}" data-mright="${it.id}">
+                    ${esc(it.fa)}
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+          `}
+        </div>
+      `;
+    } else if (arcadeTab === "listen") {
+      if (!listenState) initListeningGame();
+      const t = listenState.target;
+      gameHtml = `
+        <div class="card quiz-box">
+          <div style="display:flex; justify-content:space-between; margin-bottom:14px;">
+            <span class="badge badge-b1">🎧 چالش شنیداری (${activeLang === "ru" ? "روسی 🇷🇺" : "چینی 🇨🇳"})</span>
+            <span class="badge badge-done">امتیاز: ${listenState.score} | زنجیره: 🔥 ${listenState.streak}</span>
+          </div>
+          <div style="text-align:center; padding:18px 0;">
+            <p class="section-sub" style="margin-bottom:14px;">فقط گوش بده (نوشته مخفیه!) و بگو معنی چی بود:</p>
+            <button class="btn btn-primary btn-lg" data-speak="${esc(t.w)}" data-speak-lang="${activeLang}">🔊 پخش صدا</button>
+            <button class="btn btn-secondary" style="margin-right:8px;" data-speak="${esc(t.w)}" data-speak-lang="${activeLang}" data-speak-slow="1">🐢 آهسته</button>
+            ${listenState.answered ? `
+              <div style="margin-top:14px; font-size:1.3rem; font-weight:900; color:var(--accent);" class="${isZh ? "zh-font" : "ltr"}">
+                ${esc(t.w)} <span style="font-size:0.9rem; color:var(--text-muted);">(${esc(t.tr)})</span>
+              </div>
+            ` : ""}
+          </div>
+          <div class="quiz-options">
+            ${listenState.options.map((opt, idx) => `
+              <button class="quiz-option ${listenState.answered && opt.w === t.w ? "correct" : ""}" data-lopt="${idx}" ${listenState.answered ? "disabled" : ""}>${esc(opt.fa)}</button>
+            `).join("")}
+          </div>
+          ${listenState.answered ? `<div style="text-align:center; margin-top:16px;"><button class="btn btn-primary" id="nextListenBtn">کلمه بعدی ←</button></div>` : ""}
+        </div>
+      `;
+    } else if (arcadeTab === "tones") {
+      if (!toneState) initToneGame();
+      const t = toneState.target;
+      gameHtml = `
+        <div class="card quiz-box">
+          <div style="display:flex; justify-content:space-between; margin-bottom:14px;">
+            <span class="badge badge-zh">🇨🇳 آزمون گوش برای ۴ تن چینی</span>
+            <span class="badge badge-done">امتیاز: ${toneState.score}</span>
+          </div>
+          <div style="text-align:center; padding:16px 0;">
+            <p class="section-sub" style="margin-bottom:12px;">به لحن کلمه گوش بده و بگو تنِ چندمه (۱ صاف، ۲ بالارونده، ۳ پایین‌بالا، ۴ تیز پایین)!</p>
+            <button class="btn btn-zh btn-lg" data-speak="${esc(t.w)}" data-speak-lang="zh">🔊 پخش کلمه چینی</button>
+            <button class="btn btn-secondary" style="margin-right:8px;" data-speak="${esc(t.w)}" data-speak-lang="zh" data-speak-slow="1">🐢 آهسته</button>
+            ${toneState.answered ? `
+              <div style="margin-top:14px; font-size:1.35rem; font-weight:900; color:var(--zh-primary);">
+                <span class="zh-font">${esc(t.w)}</span> (${esc(t.p)}) = ${esc(t.fa)} — تن ${t.tone}
+              </div>
+            ` : ""}
+          </div>
+          <div class="quiz-options">
+            ${window.REFERENCE_DATA.chineseTones.map((tn) => `
+              <button class="quiz-option ${toneState.answered && tn.num === t.tone ? "correct" : ""}" data-tone-pick="${tn.num}" ${toneState.answered ? "disabled" : ""}>
+                ${tn.name} <div style="color:var(--zh-primary); font-size:0.85rem;">${tn.curve} (${tn.mark})</div>
+              </button>
+            `).join("")}
+          </div>
+          ${toneState.answered ? `<div style="text-align:center; margin-top:16px;"><button class="btn btn-zh" id="nextToneBtn">چالش بعدی ←</button></div>` : ""}
+        </div>
+      `;
+    }
+
+    return `
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">🎮 آرکِید بازی‌ها و تمرین شنیداری</h2>
+          <p class="section-sub">تثبیت لغات و تقویت گوش بدون ذره‌ای حس خستگی!</p>
+        </div>
+        <div class="tabs-bar" style="margin:0;">
+          <button class="tab-btn ${activeLang === "ru" ? "active" : ""}" data-arc-lang="ru">🇷🇺 روسی</button>
+          <button class="tab-btn ${activeLang === "zh" ? "active" : ""}" data-arc-lang="zh">🇨🇳 چینی</button>
+        </div>
+      </div>
+
+      <div class="tabs-bar">
+        <button class="tab-btn ${arcadeTab === "match" ? "active" : ""}" data-atab="match">⚡ تطبیق سریع ۶۰ ثانیه‌ای</button>
+        <button class="tab-btn ${arcadeTab === "listen" ? "active" : ""}" data-atab="listen">🎧 چالش شنیداری (بدون متن)</button>
+        <button class="tab-btn ${arcadeTab === "tones" ? "active" : ""}" data-atab="tones">🎼 آزمون ۴ تن چینی</button>
+      </div>
+
+      ${gameHtml}
+    `;
+  }
+
+  function bindArcade() {
+    document.querySelectorAll("[data-arc-lang]").forEach((b) => {
+      b.addEventListener("click", () => {
+        cleanupRunningTasks();
+        matchState = null;
+        listenState = null;
+        setActiveLang(b.dataset.arcLang);
+      });
+    });
+
+    document.querySelectorAll("[data-atab]").forEach((b) => {
+      b.addEventListener("click", () => {
+        cleanupRunningTasks();
+        arcadeTab = b.dataset.atab;
+        matchState = null;
+        listenState = null;
+        toneState = null;
+        render();
+      });
+    });
+
+    if (arcadeTab === "match" && matchState) {
+      document.getElementById("startMatchBtn")?.addEventListener("click", () => {
+        initSpeedMatch();
+        matchState.running = true;
+        render();
+        activeTimer = setInterval(() => {
+          matchState.timeLeft -= 1;
+          const tEl = document.getElementById("matchTimer");
+          if (tEl) tEl.textContent = matchState.timeLeft;
+          if (matchState.timeLeft <= 0) {
+            cleanupRunningTasks();
+            matchState.running = false;
+            const isRecord = window.SRS.updateHighScore("speedMatch", matchState.score);
+            window.SRS.addXp(Math.max(10, Math.round(matchState.score / 5)));
+            updateChrome();
+            if (isRecord) launchConfetti();
+            window.showToast(`⏱️ وقت تموم شد! امتیازت: ${matchState.score}${isRecord ? " 🏆 رکورد جدید!" : ""}`);
+            render();
+          }
+        }, 1000);
+      });
+
+      function tryPair() {
+        if (matchState.leftSel === null || matchState.rightSel === null) return;
+        if (matchState.leftSel === matchState.rightSel) {
+          matchState.matchedIds.push(matchState.leftSel);
+          matchState.combo += 1;
+          matchState.score += 10 * Math.min(5, matchState.combo);
+          matchState.leftSel = null;
+          matchState.rightSel = null;
+          if (matchState.matchedIds.length === matchState.roundItems.length) {
+            nextMatchRound();
+          }
+          render();
+        } else {
+          matchState.combo = 0;
+          matchState.leftSel = null;
+          matchState.rightSel = null;
+          window.showToast("اشتباه شد! دوباره امتحان کن");
+          render();
+        }
+      }
+
+      document.querySelectorAll("[data-mleft]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const id = Number(b.dataset.mleft);
+          const item = matchState.roundItems.find((x) => x.id === id);
+          if (item) window.AudioEngine.speak(item.w, activeLang);
+          matchState.leftSel = id;
+          if (matchState.rightSel !== null) tryPair();
+          else render();
+        });
+      });
+
+      document.querySelectorAll("[data-mright]").forEach((b) => {
+        b.addEventListener("click", () => {
+          matchState.rightSel = Number(b.dataset.mright);
+          if (matchState.leftSel !== null) tryPair();
+          else render();
+        });
+      });
+    }
+
+    if (arcadeTab === "listen" && listenState) {
+      if (!listenState.answered) {
+        setTimeout(() => window.AudioEngine.speak(listenState.target.w, activeLang), 200);
+      }
+      document.querySelectorAll("[data-lopt]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const opt = listenState.options[Number(b.dataset.lopt)];
+          listenState.answered = true;
+          if (opt.w === listenState.target.w) {
+            listenState.score += 10;
+            listenState.streak += 1;
+            window.SRS.addXp(8);
+            updateChrome();
+            window.showToast("🎧 آفرین! گوشت داره تیز می‌شه (+8 XP)");
+          } else {
+            listenState.streak = 0;
+            b.classList.add("wrong");
+          }
+          render();
+        });
+      });
+      document.getElementById("nextListenBtn")?.addEventListener("click", () => {
+        initListeningGame();
+        render();
+      });
+    }
+
+    if (arcadeTab === "tones" && toneState) {
+      if (!toneState.answered) {
+        setTimeout(() => window.AudioEngine.speak(toneState.target.w, "zh"), 200);
+      }
+      document.querySelectorAll("[data-tone-pick]").forEach((b) => {
+        b.addEventListener("click", () => {
+          const picked = Number(b.dataset.tonePick);
+          toneState.answered = true;
+          if (picked === toneState.target.tone) {
+            toneState.score += 10;
+            window.SRS.addXp(8);
+            updateChrome();
+            window.showToast("🎼 دقیقاً درست تشخیص دادی! (+8 XP)");
+          } else {
+            b.classList.add("wrong");
+          }
+          render();
+        });
+      });
+      document.getElementById("nextToneBtn")?.addEventListener("click", () => {
+        initToneGame();
+        render();
+      });
+    }
+  }
+
+  // ==========================================================
+  // VIEW 7: FOUNDATIONS (Cyrillic Soundboard, 4 Tones, Cheat-Sheets)
+  // ==========================================================
+  function renderFoundations() {
+    const R = window.REFERENCE_DATA;
+    let content = "";
+
+    if (foundationsTab === "cyrillic") {
+      const groups = [R.cyrillic.easy, R.cyrillic.traps, R.cyrillic.cool];
+      content = groups.map((g) => `
+        <div class="card" style="margin-bottom:18px;">
+          <h3 style="margin-bottom:4px;">${esc(g.title)}</h3>
+          <p class="section-sub" style="margin-bottom:14px; font-size:0.86rem;">${esc(g.desc)}</p>
+          <div class="alpha-grid">
+            ${g.letters.map((l) => `
+              <div class="alpha-tile" data-speak="${esc(l.ex)}" data-speak-lang="ru" title="کلیک کن تا مثال روسیش پخش بشه!">
+                <div class="alpha-big ltr">${esc(l.ch)}</div>
+                <div class="alpha-sound">${esc(l.sound)}</div>
+                <div class="ltr" style="font-size:0.82rem; font-weight:700; margin:3px 0;">🔊 ${esc(l.ex)}</div>
+                <div class="alpha-hint">${esc(l.hint)}</div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `).join("");
+    } else if (foundationsTab === "tones") {
+      content = `
+        <div class="card" style="margin-bottom:18px;">
+          <h3 style="margin-bottom:6px;">🎼 ۴ تن صوتی چینی (روی هر کارت کلیک کن تا بشنوی!)</h3>
+          <p class="section-sub" style="margin-bottom:14px; font-size:0.86rem;">در چینی لحن صدا معنی کلمه رو عوض می‌کنه — این ۴ تا رو گوش بده، خیلی باحاله!</p>
+          <div class="grid-2">
+            ${R.chineseTones.map((t) => `
+              <div class="tone-card" data-speak="${esc(t.sample)}" data-speak-lang="zh">
+                <div style="font-size:1.3rem; color:var(--zh-primary); letter-spacing:2px;">${t.curve}</div>
+                <h4 style="margin:6px 0;">${esc(t.name)}</h4>
+                <div class="zh-font" style="font-size:2rem; font-weight:900;">${esc(t.sample)} <span style="font-size:1.1rem; color:var(--zh-primary);">(${esc(t.pinyin)})</span></div>
+                <div style="color:#fde68a; font-weight:700; margin:4px 0;">معنی: ${esc(t.fa)} 🔊</div>
+                <p style="font-size:0.82rem; color:var(--text-muted);">${esc(t.desc)}</p>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:18px;">
+          <h3 style="margin-bottom:10px;">🎧 مقایسه شنیداری کلمات هم‌آوا (کلیک کن و فرقشونو بشنو)</h3>
+          <div style="display:flex; flex-direction:column; gap:12px;">
+            ${R.toneMinimalPairs.map((grp) => `
+              <div class="card-subtle">
+                <strong style="display:block; margin-bottom:8px; color:var(--zh-primary);">${esc(grp.group)}</strong>
+                <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                  ${grp.items.map((it) => `
+                    <button class="btn btn-secondary btn-sm" data-speak="${esc(it.w)}" data-speak-lang="zh">
+                      🔊 <span class="zh-font" style="font-size:1.1rem;">${esc(it.w)}</span> (${esc(it.p)}) = ${esc(it.fa)} [تن ${it.tone}]
+                    </button>
+                  `).join("")}
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:6px;">🧩 ۱۲ رادیکال طلایی کاراکترهای چینی (کدگشایی حروف!)</h3>
+          <p class="section-sub" style="margin-bottom:14px; font-size:0.86rem;">کاراکترهای چینی نقاشی‌های منطقی هستن! این ۱۲ تکه رو بشناسی، معنی صدها کلمه رو حدس می‌زنی:</p>
+          <div class="grid-3">
+            ${R.radicals.map((rad) => `
+              <div class="card-subtle">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                  <span class="zh-font" style="font-size:1.5rem; font-weight:900; color:var(--zh-primary);">${esc(rad.ch)}</span>
+                  <span class="badge badge-zh">${esc(rad.fa)} (${esc(rad.p)})</span>
+                </div>
+                <p style="font-size:0.82rem; color:var(--text-muted); margin-top:6px;">${esc(rad.story)}</p>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    } else if (foundationsTab === "grammar") {
+      content = `
+        <div class="card" style="margin-bottom:18px;">
+          <h3 style="margin-bottom:6px;">🇷🇺 تقلب‌نامه یک‌صفحه‌ای ۶ پادژ (حالت) روسی</h3>
+          <p class="section-sub" style="font-size:0.85rem; margin-bottom:10px;">کل کابوس گرامر روسی رو تو همین یک جدول ساده خلاصه کردیم!</p>
+          <div style="overflow-x:auto;">
+            <table class="grammar-table">
+              <thead><tr><th>پادژ</th><th>سوالش</th><th>کاربرد اصلی</th><th>مثال صوتی</th></tr></thead>
+              <tbody>
+                ${R.russianCases.map((c) => `
+                  <tr>
+                    <td><strong>${esc(c.name)}</strong></td>
+                    <td>${esc(c.q)}</td>
+                    <td>${esc(c.use)}</td>
+                    <td><button class="audio-btn" data-speak="${esc(c.ex.split("(")[0].trim())}" data-speak-lang="ru">🔊 ${esc(c.ex)}</button></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:6px;">🇨🇳 تقلب‌نامه یک‌صفحه‌ای گرامر B1 چینی</h3>
+          <p class="section-sub" style="font-size:0.85rem; margin-bottom:10px;">کل ساختارهای HSK 1 تا B1 بدون هیچ صرف فعلی!</p>
+          <div style="overflow-x:auto;">
+            <table class="grammar-table">
+              <thead><tr><th>قانون</th><th>فرمول طلایی</th><th>مثال صوتی</th></tr></thead>
+              <tbody>
+                ${R.chineseCheatSheet.map((c) => `
+                  <tr>
+                    <td><strong>${esc(c.rule)}</strong></td>
+                    <td style="color:var(--zh-primary); font-weight:700;">${esc(c.formula)}</td>
+                    <td><button class="audio-btn" data-speak="${esc(c.ex.split("(")[0].trim())}" data-speak-lang="zh">🔊 <span class="zh-font">${esc(c.ex)}</span></button></td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">🔤 آزمایشگاه الفبا، تن‌ها و مرجع سریع B1</h2>
+          <p class="section-sub">هر وقت کلمه‌ای برات گنگ بود یا خواستی الفبا و گرامر رو تو ۲ دقیقه مرور کنی، بیا اینجا!</p>
+        </div>
+      </div>
+
+      <div class="tabs-bar">
+        <button class="tab-btn ${foundationsTab === "cyrillic" ? "active" : ""}" data-ftab="cyrillic">🇷🇺 الفبای سیریلیک صوتی (۳۳ حرف)</button>
+        <button class="tab-btn ${foundationsTab === "tones" ? "active" : ""}" data-ftab="tones">🇨🇳 آزمایشگاه ۴ تن و رادیکال‌ها</button>
+        <button class="tab-btn ${foundationsTab === "grammar" ? "active" : ""}" data-ftab="grammar">⚡ تقلب‌نامه گرامر B1</button>
+      </div>
+
+      ${content}
+    `;
+  }
+
+  function bindFoundations() {
+    document.querySelectorAll("[data-ftab]").forEach((b) => {
+      b.addEventListener("click", () => {
+        foundationsTab = b.dataset.ftab;
+        render();
+      });
+    });
+  }
+
+  // ==========================================================
+  // VIEW 8: SETTINGS, AUDIO LAB & BACKUP
+  // ==========================================================
+  function renderSettings() {
+    const status = window.AudioEngine.getStatus();
+    const prefs = window.AudioEngine.getPrefs();
+
+    return `
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">⚙️ تنظیمات صدا، تلفظ و بکاپ پیشرفت</h2>
+          <p class="section-sub">صدای گوینده روسی و چینی رو انتخاب کن و پیشرفتت رو بین گوشی و کامپیوتر جابه‌جا کن</p>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="margin-bottom:12px;">🔊 تنظیمات موتور تلفظ بومی</h3>
+
+          <div class="card-subtle" style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong>🇷🇺 گوینده روسی (${status.ruCount} صدا پیدا شد)</strong>
+              <button class="audio-btn" id="testRuVoice">🔊 تست صدای روسی</button>
+            </div>
+            <select id="ruVoiceSelect" style="width:100%; padding:9px; border-radius:10px; background:var(--bg); border:1px solid var(--border-strong);">
+              <option value="">بهترین صدای خودکار (${status.bestRu ? esc(status.bestRu.name) : "پیش‌فرض مرورگر"})</option>
+              ${status.ruVoices.map((v) => `<option value="${esc(v.name)}" ${prefs.ruVoiceName === v.name ? "selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="card-subtle" style="margin-bottom:12px;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+              <strong>🇨🇳 گوینده چینی (${status.zhCount} صدا پیدا شد)</strong>
+              <button class="audio-btn" id="testZhVoice">🔊 تست صدای چینی</button>
+            </div>
+            <select id="zhVoiceSelect" style="width:100%; padding:9px; border-radius:10px; background:var(--bg); border:1px solid var(--border-strong);">
+              <option value="">بهترین صدای خودکار (${status.bestZh ? esc(status.bestZh.name) : "پیش‌فرض مرورگر"})</option>
+              ${status.zhVoices.map((v) => `<option value="${esc(v.name)}" ${prefs.zhVoiceName === v.name ? "selected" : ""}>${esc(v.name)} (${esc(v.lang)})</option>`).join("")}
+            </select>
+          </div>
+
+          <div class="card-subtle" style="margin-bottom:12px;">
+            <label style="display:block; margin-bottom:6px;">سرعت پخش عادی: <strong id="normalRateLbl">${prefs.normalRate}x</strong></label>
+            <input type="range" id="normalRateRange" min="0.7" max="1.25" step="0.05" value="${prefs.normalRate}" style="width:100%;" />
+          </div>
+
+          <div class="card-subtle">
+            <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+              <input type="checkbox" id="autoPlayCheck" ${prefs.autoPlay ? "checked" : ""} />
+              <span>پخش خودکار صدا هنگام نمایش فلش‌کارت</span>
+            </label>
+          </div>
+
+          ${(status.ruCount === 0 || status.zhCount === 0) ? `
+            <div class="vocab-mnemonic" style="margin-top:14px;">
+              💡 <strong>نکته برای ویندوز/مرورگر:</strong> اگه صدای روسی یا چینی پخش نشد، بهترین کیفیت صدا روی <strong>Microsoft Edge</strong> یا <strong>Google Chrome</strong> هست (Edge صداهای عصبی فوق‌العاده طبیعی Svetlana و Xiaoxiao رو رایگان داره!). همچنین در Windows Settings → Time & Language → Speech می‌تونی در ۱۰ ثانیه زبان Russian و Chinese رو اضافه کنی.
+            </div>
+          ` : ""}
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom:12px;">💾 بکاپ و انتقال بین کامپیوتر و گوشی</h3>
+          <p class="section-sub" style="font-size:0.86rem; margin-bottom:16px;">
+            همه پیشرفتت (روزهای تکمیل‌شده، XP، استریک و زمان‌بندی مرور هوشمند) خودکار در مرورگر ذخیره می‌شه. اگه خواستی روی گوشی یا سیستم دیگه ادامه بدی، از دکمه‌های زیر استفاده کن:
+          </p>
+          <div style="display:flex; flex-direction:column; gap:10px;">
+            <button class="btn btn-primary" id="exportBackupBtn">⬇️ دانلود فایل بکاپ پیشرفت (.json)</button>
+            <label class="btn btn-secondary" style="cursor:pointer;">
+              ⬆️ بازیابی از فایل بکاپ
+              <input type="file" id="importBackupInput" accept=".json" style="display:none;" />
+            </label>
+            <hr style="border:none; border-top:1px solid var(--border); margin:10px 0;" />
+            <button class="btn btn-danger" id="resetProgressBtn">🗑️ پاک کردن کل پیشرفت و شروع از صفر</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  function bindSettings() {
+    document.getElementById("testRuVoice")?.addEventListener("click", () => {
+      window.AudioEngine.speak("Привет! Это мой рай. У тебя всё получится!", "ru");
+    });
+    document.getElementById("testZhVoice")?.addEventListener("click", () => {
+      window.AudioEngine.speak("你好！月亮代表我的心，加油！", "zh");
+    });
+    document.getElementById("ruVoiceSelect")?.addEventListener("change", (e) => {
+      window.AudioEngine.setPref("ruVoiceName", e.target.value);
+      window.AudioEngine.speak("Привет! Как дела?", "ru");
+    });
+    document.getElementById("zhVoiceSelect")?.addEventListener("change", (e) => {
+      window.AudioEngine.setPref("zhVoiceName", e.target.value);
+      window.AudioEngine.speak("你好！很高兴认识你。", "zh");
+    });
+    document.getElementById("normalRateRange")?.addEventListener("input", (e) => {
+      const val = Number(e.target.value);
+      document.getElementById("normalRateLbl").textContent = `${val}x`;
+      window.AudioEngine.setPref("normalRate", val);
+    });
+    document.getElementById("autoPlayCheck")?.addEventListener("change", (e) => {
+      window.AudioEngine.setPref("autoPlay", e.target.checked);
+    });
+
+    document.getElementById("exportBackupBtn")?.addEventListener("click", () => {
+      const blob = new Blob([window.SRS.exportJSON()], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ruschi30-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      window.showToast("فایل بکاپ دانلود شد! 💾");
+    });
+
+    document.getElementById("importBackupInput")?.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          window.SRS.importJSON(reader.result);
+          updateChrome();
+          window.showToast("پیشرفتت با موفقیت بازیابی شد! 🎉");
+          render();
+        } catch (err) {
+          window.showToast("خطا در خواندن فایل بکاپ!");
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    document.getElementById("resetProgressBtn")?.addEventListener("click", () => {
+      if (confirm("مطمئنی می‌خوای کل پیشرفتت پاک بشه و از روز ۱ شروع کنی؟")) {
+        window.SRS.resetAll();
+        updateChrome();
+        window.showToast("همه چیز ریست شد. موفق باشی!");
+        navigate("dashboard");
+      }
+    });
+  }
+
+  // ==========================================================
+  // MAIN RENDER ROUTER & INIT
+  // ==========================================================
+  function render() {
+    const root = document.getElementById("mainContent");
+    if (currentView === "dashboard") {
+      root.innerHTML = renderDashboard();
+      bindDashboard();
+    } else if (currentView === "roadmap") {
+      root.innerHTML = renderRoadmap();
+      bindRoadmap();
+    } else if (currentView === "lesson" && currentLesson) {
+      root.innerHTML = renderLesson();
+      bindLesson();
+    } else if (currentView === "srs") {
+      root.innerHTML = renderSrs();
+      bindSrs();
+    } else if (currentView === "media") {
+      root.innerHTML = renderMedia();
+      bindMedia();
+    } else if (currentView === "arcade") {
+      root.innerHTML = renderArcade();
+      bindArcade();
+    } else if (currentView === "foundations") {
+      root.innerHTML = renderFoundations();
+      bindFoundations();
+    } else if (currentView === "settings") {
+      root.innerHTML = renderSettings();
+      bindSettings();
+    }
+  }
+
+  function init() {
+    // Sidebar & Mobile Nav
+    document.querySelectorAll("[data-view]").forEach((btn) => {
+      btn.addEventListener("click", () => navigate(btn.dataset.view));
+    });
+
+    // Language Switcher
+    document.querySelectorAll(".lang-pill, .m-lang-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setActiveLang(btn.dataset.lang));
+    });
+
+    // Quick Audio Test Button
+    document.getElementById("quickAudioTestBtn")?.addEventListener("click", () => {
+      if (activeLang === "ru") {
+        window.AudioEngine.speak("Привет! У тебя всё получится!", "ru");
+        window.showToast("🔊 تست صدای روسی: Привет! У тебя всё получится!");
+      } else {
+        window.AudioEngine.speak("你好！加油，你一定能成功！", "zh");
+        window.showToast("🔊 تست صدای چینی: 你好！加油，你一定能成功！");
+      }
+    });
+
+    updateChrome();
+    render();
+  }
+
+  document.addEventListener("DOMContentLoaded", init);
+})();
