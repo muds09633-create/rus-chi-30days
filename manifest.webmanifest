@@ -1,0 +1,33 @@
+{
+  "name": "RusChi 30 — آموزش ۳۰ روزه روسی و چینی (محدثه)",
+  "short_name": "RusChi 30",
+  "description": "اپلیکیشن کاملاً آفلاین آموزش ۳۰ روزه روسی و چینی تا B1 با گرامر، آزمون، مرور هوشمند و موزیک",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "dir": "rtl",
+  "lang": "fa",
+  "background_color": "#0b1124",
+  "theme_color": "#0b1124",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

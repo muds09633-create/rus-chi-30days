@@ -22,6 +22,8 @@
   let slangLevelFilter = "all";
   let slangQuiz = null;
   let arcadeTab = "match";
+  let deferredInstallPrompt = null;
+  let pwaOfflineReady = false;
   let activeTimer = null;
   let stopAudioSeq = null;
 
@@ -3458,6 +3460,27 @@
           </div>
         </div>
       </div>
+
+      <div class="card" style="margin-top:18px; border-color:rgba(34,197,94,0.38);">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:10px;">
+          <div>
+            <h3>✈️ حالت ۱۰۰٪ آفلاین و نصب به عنوان اپلیکیشن (PWA)</h3>
+            <p class="section-sub" style="font-size:0.85rem; margin-top:4px;">
+              تمام درس‌ها، گرامر، امتحان‌ها، اسلنگ، کلمات سخت و فونت فارسی در حافظه دستگاه ذخیره می‌شن تا حتی موقع قطع کامل اینترنت یا نت ملی بدون مشکل کار کنه!
+            </p>
+          </div>
+          <span class="badge badge-done" id="settingsOfflineBadge">
+            ${!navigator.onLine ? "✈️ الان آفلاینی — برنامه فعال است!" : (pwaOfflineReady ? "✅ کش آفلاین کامل آماده است" : "⏳ در حال ذخیره حافظه آفلاین...")}
+          </span>
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:12px;">
+          <button class="btn btn-success btn-sm" id="settingsInstallPwaBtn">📲 نصب اپلیکیشن روی گوشی / کامپیوتر</button>
+          <button class="btn btn-secondary btn-sm" id="settingsRefreshCacheBtn">💾 ذخیره و آپدیت دوباره حافظه آفلاین</button>
+        </div>
+        <div class="card-subtle" style="font-size:0.83rem; color:var(--text-muted); line-height:1.65;">
+          💡 <strong>نکته برای کار کردن صداها بدون اینترنت:</strong> در ویندوز برو به <em>Settings → Time &amp; Language → Speech → Add voices</em> و زبان‌های <strong>Russian</strong> و <strong>Chinese (Simplified)</strong> رو نصب کن تا تلفظ هم بدون هیچ اینترنتی کار کنه! روی گوشی آیفون هم تو Safari بزن روی دکمه <strong>Share ↑ ← Add to Home Screen</strong>.
+        </div>
+      </div>
     `;
   }
 
@@ -3521,6 +3544,115 @@
         navigate("dashboard");
       }
     });
+
+    document.getElementById("settingsInstallPwaBtn")?.addEventListener("click", triggerPwaInstall);
+    document.getElementById("settingsRefreshCacheBtn")?.addEventListener("click", () => {
+      if ("serviceWorker" in navigator && navigator.serviceWorker.controller) {
+        navigator.serviceWorker.controller.postMessage({ type: "REFRESH_OFFLINE_CACHE" });
+        window.showToast("💾 در حال ذخیره مجدد همه فایل‌ها در حافظه آفلاین...");
+      } else if (window.location.protocol === "file:") {
+        window.showToast("✅ داری از نسخه تک‌فایلی آفلاین استفاده می‌کنی — خودش ۱۰۰٪ آفلاینه!");
+      } else {
+        window.showToast("یک بار صفحه رو رفرش کن تا Service Worker فعال بشه.");
+      }
+    });
+  }
+
+  function updateOfflineStatusUI() {
+    const pill = document.getElementById("pwaStatusPill");
+    const badge = document.getElementById("settingsOfflineBadge");
+    const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+    const isFile = typeof window !== "undefined" && window.location && window.location.protocol === "file:";
+    const label = offline
+      ? "✈️ حالت آفلاین فعال (بدون اینترنت)"
+      : isFile
+      ? "🟢 نسخه آفلاین تک‌فایلی"
+      : pwaOfflineReady
+      ? "🟢 ۱۰۰٪ آماده کار بدون اینترنت"
+      : "⏳ در حال آماده‌سازی حالت آفلاین...";
+    if (pill) {
+      pill.textContent = label;
+      pill.style.color = offline ? "#fde68a" : "#86efac";
+      pill.style.background = offline ? "rgba(245,158,11,0.16)" : "rgba(34,197,94,0.12)";
+      pill.style.borderColor = offline ? "rgba(245,158,11,0.4)" : "rgba(34,197,94,0.28)";
+    }
+    if (badge) badge.textContent = label;
+  }
+
+  function triggerPwaInstall() {
+    if (deferredInstallPrompt) {
+      deferredInstallPrompt.prompt();
+      deferredInstallPrompt.userChoice.then((choice) => {
+        if (choice.outcome === "accepted") {
+          window.showToast("🎉 اپلیکیشن RusChi 30 نصب شد! از این به بعد بدون اینترنت هم باز می‌شه!");
+        }
+        deferredInstallPrompt = null;
+        const btn = document.getElementById("pwaInstallBtn");
+        if (btn) btn.style.display = "none";
+      }).catch(() => {});
+    } else if (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) {
+      window.showToast("✅ اپلیکیشن قبلاً روی دستگاهت نصب شده!");
+    } else {
+      window.showToast("📲 از منوی مرورگر (⋮) گزینه «Install app / Add to Home Screen» رو بزن تا مثل اپلیکیشن نصب شه!");
+    }
+  }
+
+  function initOfflinePWA() {
+    updateOfflineStatusUI();
+    window.addEventListener("online", () => {
+      updateOfflineStatusUI();
+      window.showToast("🌐 اینترنت وصل شد!");
+    });
+    window.addEventListener("offline", () => {
+      updateOfflineStatusUI();
+      window.showToast("✈️ اینترنت قطع شد — نگران نباش، کل برنامه آفلاین کار می‌کنه!");
+    });
+
+    window.addEventListener("beforeinstallprompt", (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById("pwaInstallBtn");
+      if (btn) btn.style.display = "inline-flex";
+    });
+    window.addEventListener("appinstalled", () => {
+      deferredInstallPrompt = null;
+      const btn = document.getElementById("pwaInstallBtn");
+      if (btn) btn.style.display = "none";
+      window.showToast("🎉 RusChi 30 با موفقیت نصب شد!");
+    });
+
+    document.getElementById("pwaInstallBtn")?.addEventListener("click", triggerPwaInstall);
+
+    if ("serviceWorker" in navigator && (window.location.protocol === "https:" || window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")) {
+      navigator.serviceWorker.register("./sw.js").then((reg) => {
+        if (reg.active || navigator.serviceWorker.controller) {
+          pwaOfflineReady = true;
+          updateOfflineStatusUI();
+        }
+        reg.addEventListener("updatefound", () => {
+          const nw = reg.installing;
+          if (!nw) return;
+          nw.addEventListener("statechange", () => {
+            if (nw.state === "activated") {
+              pwaOfflineReady = true;
+              updateOfflineStatusUI();
+              window.showToast("🟢 کل درس‌ها در حافظه آفلاین ذخیره شدند!");
+            }
+          });
+        });
+      }).catch(() => {});
+
+      navigator.serviceWorker.addEventListener("message", (ev) => {
+        if (ev.data && ev.data.type === "OFFLINE_CACHE_READY") {
+          pwaOfflineReady = true;
+          updateOfflineStatusUI();
+          window.showToast(`✅ همه ${ev.data.count} فایل برنامه در حافظه آفلاین ذخیره شد!`);
+        }
+      });
+    } else if (window.location.protocol === "file:") {
+      pwaOfflineReady = true;
+      updateOfflineStatusUI();
+    }
   }
 
   // ==========================================================
@@ -3585,6 +3717,7 @@
 
     updateChrome();
     render();
+    initOfflinePWA();
   }
 
   document.addEventListener("DOMContentLoaded", init);
