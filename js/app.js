@@ -234,10 +234,14 @@
         <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:14px;">
           <div>
             <span class="badge badge-b1" style="margin-bottom:8px;">🎯 برنامه فشرده ۳۰ روزه تا B1</span>
-            <h2 class="hero-title">بدون تنبلی! ماموریت امروزت آماده است 🚀</h2>
+            <h2 class="hero-title">سلام محدثه! ماموریت امروزت آماده است 🚀</h2>
             <p class="hero-sub">
               لازم نیست فکر کنی چی بخونی؛ هر روز فقط ۱۰ دقیقه <strong>روسی</strong> (تم آبی) + ۱۰ دقیقه <strong>چینی</strong> (تم طلایی) با تلفظ بومی، بازی و موزیک!
             </p>
+            <div style="display:flex; gap:8px; flex-wrap:wrap; margin:10px 0 14px;">
+              <button class="preview-chip ltr" data-speak="Меня зовут Мохаддесе." data-speak-lang="ru" title="کلیک کن تا معرفی خودت به روسی رو بشنوی">🔊 🇷🇺 Меня зовут Мохаддесе (موهادِسه)</button>
+              <button class="preview-chip zh-font" data-speak="我叫莫哈德塞。" data-speak-lang="zh" title="کلیک کن تا معرفی خودت به چینی رو بشنوی">🔊 🇨🇳 我叫莫哈德塞 (Mòhādésài)</button>
+            </div>
             <div class="hero-actions">
               <button class="btn btn-ru btn-lg" id="dashStartRu">🇷🇺 شروع ماموریت روز ${nextRuDay} روسی</button>
               <button class="btn btn-zh btn-lg" id="dashStartZh">🇨🇳 شروع ماموریت روز ${nextZhDay} چینی</button>
@@ -2652,10 +2656,10 @@
 
   function bindSettings() {
     document.getElementById("testRuVoice")?.addEventListener("click", () => {
-      window.AudioEngine.speak("Привет! Это мой рай. У тебя всё получится!", "ru");
+      window.AudioEngine.speak("Привет, Мохаддесе! Меня зовут Мохаддесе. У тебя всё получится!", "ru");
     });
     document.getElementById("testZhVoice")?.addEventListener("click", () => {
-      window.AudioEngine.speak("你好！月亮代表我的心，加油！", "zh");
+      window.AudioEngine.speak("你好，莫哈德塞！我叫莫哈德塞，加油！", "zh");
     });
     document.getElementById("ruVoiceSelect")?.addEventListener("change", (e) => {
       window.AudioEngine.setPref("ruVoiceName", e.target.value);
@@ -2758,11 +2762,11 @@
     // Quick Audio Test Button
     document.getElementById("quickAudioTestBtn")?.addEventListener("click", () => {
       if (activeLang === "ru") {
-        window.AudioEngine.speak("Привет! У тебя всё получится!", "ru");
-        window.showToast("🔊 تست صدای روسی: Привет! У тебя всё получится!");
+        window.AudioEngine.speak("Привет, Мохаддесе! У тебя всё получится!", "ru");
+        window.showToast("🔊 تست صدای روسی: Привет, Мохаддесе!");
       } else {
-        window.AudioEngine.speak("你好！加油，你一定能成功！", "zh");
-        window.showToast("🔊 تست صدای چینی: 你好！加油，你一定能成功！");
+        window.AudioEngine.speak("你好，莫哈德塞！加油，你一定能成功！", "zh");
+        window.showToast("🔊 تست صدای چینی: 你好，莫哈德塞！");
       }
     });
 
