@@ -1091,6 +1091,50 @@
     examSubmitted: false
   };
 
+  // Persistent IndexedDB vault for user's full-length MP3 songs (1-time pick, plays full song forever!)
+  const SongVault = (function () {
+    const DB = "ruschi30_songs_v1";
+    const STORE = "tracks";
+    function openDb() {
+      return new Promise((resolve, reject) => {
+        if (!("indexedDB" in window)) return reject(new Error("no-idb"));
+        const req = indexedDB.open(DB, 1);
+        req.onupgradeneeded = () => req.result.createObjectStore(STORE);
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => reject(req.error);
+      });
+    }
+    return {
+      async save(mediaId, file) {
+        const db = await openDb();
+        return new Promise((resolve, reject) => {
+          const tx = db.transaction(STORE, "readwrite");
+          tx.objectStore(STORE).put({ blob: file, name: file.name }, mediaId);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error);
+        });
+      },
+      async load(mediaId) {
+        const db = await openDb();
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE, "readonly");
+          const req = tx.objectStore(STORE).get(mediaId);
+          req.onsuccess = () => resolve(req.result || null);
+          req.onerror = () => resolve(null);
+        });
+      },
+      async remove(mediaId) {
+        const db = await openDb();
+        return new Promise((resolve) => {
+          const tx = db.transaction(STORE, "readwrite");
+          tx.objectStore(STORE).delete(mediaId);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        });
+      }
+    };
+  })();
+
   function resetCinemaFor(mediaId) {
     cleanupRunningTasks();
     destroyYtPlayer();
@@ -1128,6 +1172,15 @@
       activeLang = m.lang;
       window.SRS.setActiveLang(m.lang);
       updateChrome();
+      if (m.type === "music") {
+        SongVault.load(mediaId).then((rec) => {
+          if (rec && rec.blob && cinema.mediaId === mediaId) {
+            cinema.localAudioUrl = URL.createObjectURL(rec.blob);
+            cinema.localAudioName = rec.name || "نسخه کامل MP3";
+            if (currentView === "media" && activeMediaId === mediaId) render();
+          }
+        }).catch(() => {});
+      }
     }
   }
 
@@ -2201,15 +2254,20 @@
                 ? `<img class="music-album-art" src="${esc(m.coverArt)}" alt="${esc(m.title)}" />`
                 : `<div class="music-album-art">${m.posterEmoji || "🎵"}</div>`}
               <div style="flex:1; min-width:220px;">
-                <span class="badge badge-done" style="margin-bottom:8px;">🎧 پخش صوتی مستقیم • صدای خودِ خواننده (بدون موزیک‌ویدیو و بدون تبلیغ!)</span>
+                <span class="badge badge-done" style="margin-bottom:8px;">
+                  ${cinema.localAudioUrl
+                    ? "✅ نسخه کامل ذخیره‌شده در مرورگر (پخش کامل ۳–۴ دقیقه • آفلاین و بدون تبلیغ!)"
+                    : "🎧 پیش‌نمایش ۳۰ ثانیه‌ای استودیویی Apple Music (فقط صدا • بدون تبلیغ)"}
+                </span>
                 <h2 style="font-size:1.45rem; font-weight:900; color:#fff;">${esc(m.title)}</h2>
                 <p style="color:var(--accent); font-weight:700; margin:2px 0 8px;">🎤 ${esc(m.artist)}</p>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
-                  <label class="btn btn-secondary btn-sm" style="cursor:pointer;">
-                    📁 ${cinema.localAudioName ? "فایل MP3: " + esc(cinema.localAudioName.slice(0, 20)) : "پخش فایل MP3 کامل از سیستم خودت"}
+                  <label class="btn btn-primary btn-sm" style="cursor:pointer;">
+                    📁 ${cinema.localAudioName ? "نسخه کامل: " + esc(cinema.localAudioName.slice(0, 18)) : "ذخیره دائمی فایل MP3 کامل (یک بار انتخاب کن!)"}
                     <input type="file" id="songLocalMp3Input" accept="audio/*" style="display:none;" />
                   </label>
-                  ${cinema.localAudioUrl ? `<button class="btn btn-secondary btn-sm" id="songResetAudioBtn">↩️ برگشت به صدای آنلاین</button>` : ""}
+                  <a class="btn btn-secondary btn-sm" href="https://music.youtube.com/search?q=${encodeURIComponent(m.artist + " " + m.title)}" target="_blank" rel="noopener">🎵 نسخه کامل در YouTube Music ↗</a>
+                  ${cinema.localAudioUrl ? `<button class="btn btn-secondary btn-sm" id="songResetAudioBtn">↩️ حذف MP3 ذخیره شده</button>` : ""}
                 </div>
               </div>
             </div>
@@ -2788,13 +2846,19 @@
       if (cinema.localAudioUrl) URL.revokeObjectURL(cinema.localAudioUrl);
       cinema.localAudioUrl = URL.createObjectURL(f);
       cinema.localAudioName = f.name;
-      window.showToast(`🎵 فایل کامل «${f.name}» روی پلیر بارگذاری شد!`);
+      SongVault.save(m.id, f).then(() => {
+        window.showToast(`🎵 فایل کامل «${f.name}» برای همیشه در مرورگرت ذخیره شد!`);
+      }).catch(() => {
+        window.showToast(`🎵 فایل کامل «${f.name}» روی پلیر بارگذاری شد!`);
+      });
       render();
     });
     document.getElementById("songResetAudioBtn")?.addEventListener("click", () => {
       if (cinema.localAudioUrl) URL.revokeObjectURL(cinema.localAudioUrl);
       cinema.localAudioUrl = "";
       cinema.localAudioName = "";
+      SongVault.remove(m.id).catch(() => {});
+      window.showToast("فایل MP3 ذخیره‌شده پاک شد و به پیش‌نمایش آنلاین برگشت.");
       render();
     });
 
