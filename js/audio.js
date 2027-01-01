@@ -70,6 +70,9 @@ window.AudioEngine = (function () {
     return scored[0].v;
   }
 
+  let speakToken = 0;
+  let activeUtter = null;
+
   function speak(text, lang, options = {}) {
     if (!text) return false;
     if (!("speechSynthesis" in window)) {
@@ -77,23 +80,56 @@ window.AudioEngine = (function () {
       return false;
     }
 
-    window.speechSynthesis.cancel();
-    const utter = new SpeechSynthesisUtterance(text);
-    const voice = pickBestVoice(lang);
-    if (voice) {
-      utter.voice = voice;
-      utter.lang = voice.lang;
-    } else {
-      utter.lang = lang === "ru" ? "ru-RU" : "zh-CN";
+    // Pause background music <audio> so TTS never talks over a playing song
+    const bgAudio = document.getElementById("songAudioEl");
+    if (bgAudio && !bgAudio.paused) {
+      try { bgAudio.pause(); } catch (e) {}
     }
-    utter.rate = options.slow ? prefs.slowRate : (options.rate || prefs.normalRate);
-    utter.pitch = typeof options.pitch === "number" ? options.pitch : 1.0;
 
-    if (options.onStart) utter.onstart = options.onStart;
-    if (options.onEnd) utter.onend = options.onEnd;
-    if (options.onError) utter.onerror = options.onError;
+    const token = ++speakToken;
+    const wasBusy = window.speechSynthesis.speaking || window.speechSynthesis.pending;
+    window.speechSynthesis.cancel();
 
-    window.speechSynthesis.speak(utter);
+    const startSpeak = () => {
+      if (token !== speakToken) return;
+      const utter = new SpeechSynthesisUtterance(text);
+      activeUtter = utter; // Keep ref so Chromium GC doesn't drop onend
+      const voice = pickBestVoice(lang);
+      if (voice) {
+        utter.voice = voice;
+        utter.lang = voice.lang;
+      } else {
+        utter.lang = lang === "ru" ? "ru-RU" : "zh-CN";
+      }
+      utter.rate = options.slow ? prefs.slowRate : (options.rate || prefs.normalRate);
+      utter.pitch = typeof options.pitch === "number" ? options.pitch : 1.0;
+
+      const onStartCb = options.onStart || options.onstart;
+      const onEndCb = options.onEnd || options.onend;
+      const onErrorCb = options.onError || options.onerror;
+
+      let finished = false;
+      utter.onstart = () => {
+        if (token === speakToken && onStartCb) onStartCb();
+      };
+      utter.onend = () => {
+        if (finished || token !== speakToken) return;
+        finished = true;
+        activeUtter = null;
+        if (onEndCb) onEndCb();
+      };
+      utter.onerror = (ev) => {
+        if (finished || token !== speakToken) return;
+        finished = true;
+        activeUtter = null;
+        if (onErrorCb) onErrorCb(ev);
+      };
+
+      window.speechSynthesis.speak(utter);
+    };
+
+    if (wasBusy) setTimeout(startSpeak, 45);
+    else startSpeak();
     return true;
   }
 

@@ -997,7 +997,7 @@
   }
 
   // ==========================================================
-  // VIEW 5: MUSIC & LYRICS LAB (Audio-Only Studio Player)
+  // VIEW 5: MUSIC & LYRICS LAB (Custom Spotify Audio + Theater TTS)
   // ==========================================================
   const SongVault = (function () {
     const DB = "ruschi30_songs_v1";
@@ -1042,28 +1042,52 @@
     };
   })();
 
+  function formatSec(sec) {
+    if (!sec || !isFinite(sec) || sec < 0) return "0:00";
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${String(s).padStart(2, "0")}`;
+  }
+
+  let theaterRunId = 0;
+
   let musicState = {
     mediaId: null,
     mode: "audio", // "audio" | "theater"
     localAudioUrl: "",
     localAudioName: "",
-    playing: false,
+    audioPlaying: false,
+    theaterPlaying: false,
     activeIdx: 0,
     passedSet: new Set(),
     slow: false,
-    loopLine: false,
+    loopTrack: false,
     shadowMode: false,
     shadowWaiting: false,
     blindMode: false,
     showOrig: true,
     showPron: true,
     showFa: true,
+    volume: 1,
+    muted: false,
     examAnswers: {},
     examSubmitted: false
   };
 
+  function stopTheater() {
+    theaterRunId++;
+    musicState.theaterPlaying = false;
+    musicState.shadowWaiting = false;
+    if (cinemaTimeout) {
+      clearTimeout(cinemaTimeout);
+      cinemaTimeout = null;
+    }
+    window.AudioEngine.stop();
+  }
+
   function resetMusicFor(mediaId) {
     cleanupRunningTasks();
+    stopTheater();
     if (musicState.localAudioUrl) {
       try { URL.revokeObjectURL(musicState.localAudioUrl); } catch (e) {}
     }
@@ -1073,17 +1097,20 @@
       mode: "audio",
       localAudioUrl: "",
       localAudioName: "",
-      playing: false,
+      audioPlaying: false,
+      theaterPlaying: false,
       activeIdx: 0,
       passedSet: new Set(),
       slow: false,
-      loopLine: false,
+      loopTrack: false,
       shadowMode: false,
       shadowWaiting: false,
       blindMode: false,
       showOrig: true,
       showPron: true,
       showFa: true,
+      volume: 1,
+      muted: false,
       examAnswers: {},
       examSubmitted: false
     };
@@ -1091,24 +1118,42 @@
       activeLang = m.lang;
       window.SRS.setActiveLang(m.lang);
       updateChrome();
-      SongVault.load(mediaId).then((rec) => {
-        if (rec && rec.blob && musicState.mediaId === mediaId) {
-          musicState.localAudioUrl = URL.createObjectURL(rec.blob);
-          musicState.localAudioName = rec.name || "نسخه کامل MP3";
-          if (currentView === "media" && activeMediaId === mediaId) render();
-        }
-      }).catch(() => {});
     }
+  }
+
+  function applySavedVaultTrack(mediaId) {
+    SongVault.load(mediaId).then((rec) => {
+      if (!rec || !rec.blob || musicState.mediaId !== mediaId || currentView !== "media" || activeMediaId !== mediaId) return;
+      if (musicState.localAudioUrl) {
+        try { URL.revokeObjectURL(musicState.localAudioUrl); } catch (e) {}
+      }
+      musicState.localAudioUrl = URL.createObjectURL(rec.blob);
+      musicState.localAudioName = rec.name || "نسخه کامل MP3";
+
+      const aEl = document.getElementById("songAudioEl");
+      if (aEl && aEl.paused) {
+        aEl.src = musicState.localAudioUrl;
+        aEl.load();
+      }
+      const badge = document.getElementById("songSourceBadge");
+      if (badge) badge.textContent = "✅ نسخه کامل ذخیره‌شده در مرورگر (آفلاین و بدون تبلیغ)";
+      const mp3Lbl = document.getElementById("songMp3BtnText");
+      if (mp3Lbl) mp3Lbl.textContent = "📁 فایل کامل: " + musicState.localAudioName.slice(0, 18);
+      const resetBtn = document.getElementById("songResetAudioBtn");
+      if (resetBtn) resetBtn.style.display = "inline-flex";
+    }).catch(() => {});
   }
 
   function updateMusicDOM(m) {
     const ln = m.lines[musicState.activeIdx] || m.lines[0];
     if (!ln) return;
 
-    // Live lyric pill on Audio stage
+    // Live study pill in Audio mode
+    const mCounter = document.getElementById("musicPillCounter");
     const mOrig = document.getElementById("musicLiveOrig");
     const mPron = document.getElementById("musicLivePron");
     const mFa = document.getElementById("musicLiveFa");
+    if (mCounter) mCounter.textContent = `عبارت ${musicState.activeIdx + 1} از ${m.lines.length}`;
     if (mOrig) {
       mOrig.textContent = ln.text;
       mOrig.style.display = musicState.showOrig ? "block" : "none";
@@ -1164,13 +1209,13 @@
       el.classList.toggle("passed-line", isPassed);
       const pill = el.querySelector(".line-status-pill");
       if (pill) {
-        if (isAct && musicState.playing) {
+        if (isAct && musicState.theaterPlaying) {
           pill.className = "line-status-pill live";
-          pill.textContent = "🔊 در حال پخش...";
+          pill.textContent = "🔊 در حال خواندن...";
           pill.style.display = "inline-block";
         } else if (isPassed) {
           pill.className = "line-status-pill done";
-          pill.textContent = "✓ رد شد";
+          pill.textContent = "✓ خوانده شد";
           pill.style.display = "inline-block";
         } else {
           pill.style.display = "none";
@@ -1184,7 +1229,7 @@
       if (fEl) { fEl.style.display = musicState.showFa ? "block" : "none"; fEl.classList.toggle("blind-blur", musicState.blindMode); }
     });
 
-    // Scrubber & Play/Toggle buttons
+    // Theater scrubber & buttons
     document.querySelectorAll(".scrub-seg").forEach((seg, i) => {
       seg.classList.toggle("active", i === musicState.activeIdx);
       seg.classList.toggle("passed", musicState.passedSet.has(i) && i !== musicState.activeIdx);
@@ -1193,13 +1238,20 @@
     if (counter) counter.textContent = `${musicState.activeIdx + 1} / ${m.lines.length}`;
     const playBtn = document.getElementById("cinemaPlayBtn");
     if (playBtn) {
-      playBtn.textContent = musicState.playing
-        ? "⏸️ توقف"
-        : (musicState.mode === "audio" ? "▶️ پخش آهنگ" : "▶️ پخش تلفظ");
+      playBtn.textContent = musicState.theaterPlaying ? "⏸️ توقف" : "▶️ پخش تلفظ";
     }
 
+    // Audio player speed & loop button states
+    const spSpeed = document.getElementById("spSpeedBtn");
+    if (spSpeed) {
+      spSpeed.textContent = musicState.slow ? "🐢 0.75x" : "سرعت: 1x";
+      spSpeed.classList.toggle("on", musicState.slow);
+    }
+    const spLoop = document.getElementById("spLoopBtn");
+    if (spLoop) spLoop.classList.toggle("on", musicState.loopTrack);
+
     document.getElementById("toggleSlowBtn")?.classList.toggle("on", musicState.slow);
-    document.getElementById("toggleLoopBtn")?.classList.toggle("on", musicState.loopLine);
+    document.getElementById("toggleLoopBtn")?.classList.toggle("on", musicState.loopTrack);
     document.getElementById("toggleShadowBtn")?.classList.toggle("on", musicState.shadowMode);
     document.getElementById("toggleBlindBtn")?.classList.toggle("on", musicState.blindMode);
     document.getElementById("toggleOrigBtn")?.classList.toggle("on", musicState.showOrig);
@@ -1208,48 +1260,63 @@
   }
 
   function playTheaterFrom(m, startIdx) {
-    cleanupRunningTasks();
-    musicState.playing = true;
+    stopTheater();
+    const myRun = ++theaterRunId;
+    musicState.theaterPlaying = true;
     musicState.shadowWaiting = false;
-    let idx = startIdx;
+    let idx = Math.max(0, Math.min(m.lines.length - 1, startIdx));
 
     function runLine() {
-      if (!musicState.playing || idx >= m.lines.length) {
-        musicState.playing = false;
+      if (myRun !== theaterRunId || !musicState.theaterPlaying) return;
+      if (idx >= m.lines.length) {
+        musicState.theaterPlaying = false;
         musicState.shadowWaiting = false;
         updateMusicDOM(m);
-        if (idx >= m.lines.length) {
-          window.showToast("🎵 متن آهنگ تموم شد! حالا پایین امتحانش رو بده!");
-        }
+        window.showToast("🎵 همه خطوط خونده شد! حالا پایین امتحانش رو بده!");
         return;
       }
       musicState.activeIdx = idx;
       musicState.shadowWaiting = false;
       updateMusicDOM(m);
       const ln = m.lines[idx];
-      const pitch = ln.gender === "f" ? 1.08 : 0.92;
-      window.AudioEngine.speak(ln.text, m.lang, {
+      const pitch = ln.gender === "f" ? 1.06 : 0.94;
+
+      const onDone = () => {
+        if (myRun !== theaterRunId || !musicState.theaterPlaying) return;
+        musicState.passedSet.add(idx);
+        const advance = () => {
+          if (myRun !== theaterRunId || !musicState.theaterPlaying) return;
+          musicState.shadowWaiting = false;
+          if (!musicState.loopTrack) idx += 1;
+          runLine();
+        };
+        if (musicState.shadowMode) {
+          musicState.shadowWaiting = true;
+          updateMusicDOM(m);
+          cinemaTimeout = setTimeout(advance, 2500);
+        } else {
+          cinemaTimeout = setTimeout(advance, 500);
+        }
+      };
+
+      const ok = window.AudioEngine.speak(ln.text, m.lang, {
         slow: musicState.slow,
         pitch,
-        onend: () => {
-          if (!musicState.playing) return;
-          musicState.passedSet.add(idx);
-          const advance = () => {
-            if (!musicState.playing) return;
-            musicState.shadowWaiting = false;
-            if (!musicState.loopLine) idx += 1;
-            runLine();
-          };
-          if (musicState.shadowMode) {
-            musicState.shadowWaiting = true;
-            updateMusicDOM(m);
-            cinemaTimeout = setTimeout(advance, 2500);
-          } else {
-            cinemaTimeout = setTimeout(advance, 550);
-          }
+        onEnd: onDone,
+        onError: () => {
+          if (myRun !== theaterRunId) return;
+          musicState.theaterPlaying = false;
+          musicState.shadowWaiting = false;
+          updateMusicDOM(m);
         }
       });
+
+      if (!ok) {
+        musicState.theaterPlaying = false;
+        updateMusicDOM(m);
+      }
     }
+
     runLine();
   }
 
@@ -1270,7 +1337,7 @@
       <div class="section-header">
         <div>
           <h2 class="section-title">🎵 موزیک و ترانه (روسی و چینی)</h2>
-          <p class="section-sub">فقط پخش صوتی استودیویی (بدون ویدیو و بدون تبلیغ) + متن ۴ لایه (اصلی، تلفظ، فارسی، نکات گرامری) + آزمون و ذخیره لغت در مرور هوشمند!</p>
+          <p class="section-sub">پخش صوتی استودیویی (فقط صدا، بدون تبلیغ) + عبارت‌های آموزشی ۴ لایه، تمرین تلفظ شمرده، سایه‌گویی و آزمون!</p>
         </div>
       </div>
 
@@ -1304,7 +1371,7 @@
               </div>
               <p class="section-sub" style="font-size:0.84rem; margin-top:10px;">${esc(m.vibe)}</p>
               <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:10px; border-top:1px solid var(--border);">
-                <span style="font-size:0.78rem; color:var(--text-muted);">${esc(m.rating || "")} • ${m.lines.length} خط + آزمون</span>
+                <span style="font-size:0.78rem; color:var(--text-muted);">${esc(m.rating || "")} • ${m.lines.length} عبارت + آزمون</span>
                 <span class="btn btn-primary btn-sm">🎧 باز کردن پلیر ←</span>
               </div>
             </div>
@@ -1350,7 +1417,7 @@
           </div>
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button class="btn btn-sm ${musicState.mode === "audio" ? "btn-primary" : "btn-secondary"}" id="modeAudioBtn">🎵 پخش آهنگ اصلی (فقط صدا)</button>
-            <button class="btn btn-sm ${musicState.mode === "theater" ? "btn-primary" : "btn-secondary"}" id="modeTheaterBtn">🗣️ تمرین تلفظ آهسته</button>
+            <button class="btn btn-sm ${musicState.mode === "theater" ? "btn-primary" : "btn-secondary"}" id="modeTheaterBtn">🗣️ تمرین تلفظ آهسته و سایه‌گویی</button>
           </div>
         </div>
 
@@ -1362,7 +1429,7 @@
                 : `<div class="music-album-art">${m.posterEmoji || "🎵"}</div>`
               }
               <div style="flex:1; min-width:220px;">
-                <span class="badge badge-done" style="margin-bottom:8px;">
+                <span class="badge badge-done" id="songSourceBadge" style="margin-bottom:8px;">
                   ${musicState.localAudioUrl
                     ? "✅ نسخه کامل ذخیره‌شده در مرورگر (آفلاین و بدون تبلیغ)"
                     : "🎧 پیش‌نمایش استودیویی Apple Music (فقط صدا • بدون تبلیغ)"}
@@ -1371,28 +1438,72 @@
                 <p style="color:var(--accent); font-weight:700; margin:2px 0 10px;">🎤 ${esc(m.artist)}</p>
                 <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
                   <label class="btn btn-primary btn-sm" style="cursor:pointer;">
-                    📁 ${musicState.localAudioName ? "فایل کامل: " + esc(musicState.localAudioName.slice(0, 18)) : "ذخیره دائمی فایل MP3 کامل (یک بار انتخاب کن!)"}
+                    <span id="songMp3BtnText">📁 ${musicState.localAudioName ? "فایل کامل: " + esc(musicState.localAudioName.slice(0, 18)) : "ذخیره دائمی فایل MP3 کامل"}</span>
                     <input type="file" id="songLocalMp3Input" accept="audio/*" style="display:none;" />
                   </label>
                   <a class="btn btn-secondary btn-sm" href="https://music.youtube.com/search?q=${encodeURIComponent(m.artist + " " + m.title)}" target="_blank" rel="noopener">🎵 نسخه کامل در YouTube Music ↗</a>
-                  ${musicState.localAudioUrl ? `<button class="btn btn-secondary btn-sm" id="songResetAudioBtn">↩️ حذف MP3 ذخیره شده</button>` : ""}
+                  <button class="btn btn-secondary btn-sm" id="songResetAudioBtn" style="display:${musicState.localAudioUrl ? "inline-flex" : "none"};">↩️ حذف MP3 ذخیره شده</button>
                 </div>
               </div>
             </div>
 
-            <audio id="songAudioEl" class="music-audio-el" src="${esc(musicState.localAudioUrl || m.audioUrl)}" controls preload="metadata" ${musicState.loopLine ? "loop" : ""}></audio>
+            <audio id="songAudioEl" class="music-audio-el" src="${esc(musicState.localAudioUrl || m.audioUrl)}" preload="metadata" ${musicState.loopTrack ? "loop" : ""}></audio>
 
+            <!-- Custom LTR Spotify-Style Player Bar (zero RTL scrubber glitches!) -->
+            <div class="sp-player">
+              <div class="sp-main-row">
+                <button class="sp-play-btn" id="spPlayBtn" aria-label="پخش یا توقف">▶</button>
+                <button class="sp-skip-btn" id="spBack5Btn" title="۵ ثانیه عقب">-5s</button>
+                <button class="sp-skip-btn" id="spFwd5Btn" title="۵ ثانیه جلو">+5s</button>
+                <div class="sp-seek-wrap">
+                  <span class="sp-time" id="spCurTime">0:00</span>
+                  <input type="range" class="sp-seek" id="spSeek" min="0" max="1000" value="0" aria-label="موقعیت پخش" />
+                  <span class="sp-time" id="spDurTime">0:30</span>
+                </div>
+              </div>
+              <div class="sp-sub-row">
+                <div style="display:flex; gap:6px; flex-wrap:wrap; direction:rtl;">
+                  <button class="chip-toggle ${musicState.slow ? "on" : ""}" id="spSpeedBtn">${musicState.slow ? "🐢 0.75x" : "سرعت: 1x"}</button>
+                  <button class="chip-toggle ${musicState.loopTrack ? "on" : ""}" id="spLoopBtn">🔁 تکرار آهنگ</button>
+                </div>
+                <div class="sp-vol-wrap">
+                  <button class="sp-skip-btn" id="spMuteBtn" title="قطع/وصل صدا">🔊</button>
+                  <input type="range" class="sp-vol" id="spVol" min="0" max="100" value="${Math.round(musicState.volume * 100)}" aria-label="میزان صدا" />
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Study Phrase Card (Manual step + instant TTS without fake desync) -->
             <div class="music-live-lyric-pill">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:4px;">
+                <span class="badge" id="musicPillCounter">عبارت ${musicState.activeIdx + 1} از ${m.lines.length}</span>
+                <div class="cinema-toggle-group">
+                  <button class="chip-toggle ${musicState.blindMode ? "on" : ""}" id="toggleBlindBtn" title="متن رو تار می‌کنه تا فقط با گوش بفهمی">🙈 چالش گوش</button>
+                  <button class="chip-toggle ${musicState.showOrig ? "on" : ""}" id="toggleOrigBtn">نوشتار اصلی</button>
+                  <button class="chip-toggle ${musicState.showPron ? "on" : ""}" id="togglePronBtn">تلفظ</button>
+                  <button class="chip-toggle ${musicState.showFa ? "on" : ""}" id="toggleFaBtn">ترجمه فارسی</button>
+                </div>
+              </div>
+
               <div class="${isZh ? "zh-font" : "ltr"} ${musicState.blindMode ? "blind-blur" : ""}" id="musicLiveOrig" style="font-size:1.25rem; font-weight:900; color:#fff; display:${musicState.showOrig ? "block" : "none"};">${esc(curLine.text)}</div>
-              <div class="ltr ${musicState.blindMode ? "blind-blur" : ""}" id="musicLivePron" style="font-size:0.88rem; color:var(--accent); margin-top:4px; display:${musicState.showPron ? "block" : "none"};">${esc(curLine.tr)}${curLine.pron ? "  •  " + esc(curLine.pron) : ""}</div>
-              <div class="${musicState.blindMode ? "blind-blur" : ""}" id="musicLiveFa" style="font-size:1.02rem; font-weight:800; color:#fde68a; margin-top:6px; display:${musicState.showFa ? "block" : "none"};">🇮🇷 ${esc(curLine.fa)}</div>
+              <div class="ltr ${musicState.blindMode ? "blind-blur" : ""}" id="musicLivePron" style="font-size:0.88rem; color:var(--accent); display:${musicState.showPron ? "block" : "none"};">${esc(curLine.tr)}${curLine.pron ? "  •  " + esc(curLine.pron) : ""}</div>
+              <div class="${musicState.blindMode ? "blind-blur" : ""}" id="musicLiveFa" style="font-size:1.02rem; font-weight:800; color:#fde68a; display:${musicState.showFa ? "block" : "none"};">🇮🇷 ${esc(curLine.fa)}</div>
+
+              <div class="music-pill-nav">
+                <button class="btn btn-secondary btn-sm" id="pillPrevBtn">⏮️ عبارت قبلی</button>
+                <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                  <button class="btn btn-primary btn-sm" id="pillSpeakBtn">🔊 تلفظ این عبارت</button>
+                  <button class="btn btn-secondary btn-sm" id="pillSpeakSlowBtn">🐢 تلفظ آهسته</button>
+                </div>
+                <button class="btn btn-secondary btn-sm" id="pillNextBtn">عبارت بعدی ⏭️</button>
+              </div>
             </div>
           </div>
         ` : `
           <div class="cinema-screen ${isZh ? "zh-bg" : ""}">
             <div class="theater-visual">
               <div class="shadowing-banner" id="shadowBanner" style="display:${musicState.shadowWaiting ? "block" : "none"};">
-                🎙️ نوبت توئه! همین مصرع رو با صدای بلند تکرار کن...
+                🎙️ نوبت توئه! همین خط رو با صدای بلند تکرار کن...
               </div>
               <div class="theater-speaker-pill" id="theaterSpeaker">🎙️ ${esc(curLine.speaker)} • خط ${musicState.activeIdx + 1} از ${m.lines.length}</div>
               <div class="theater-sub-orig ${isZh ? "zh-font" : "ltr"} ${musicState.blindMode ? "blind-blur" : ""}" id="theaterOrig" style="display:${musicState.showOrig ? "block" : "none"};">
@@ -1409,48 +1520,47 @@
               </div>
             </div>
           </div>
+
+          <div class="cinema-controls">
+            <div class="cinema-timeline-bar">
+              <span class="badge" id="cinemaLineCounter">${musicState.activeIdx + 1} / ${m.lines.length}</span>
+              <div class="cinema-scrubber" title="روی هر تکه کلیک کن تا از همون خط پخش بشه!">
+                ${m.lines.map((_, i) => `
+                  <div class="scrub-seg ${i === musicState.activeIdx ? "active" : ""} ${musicState.passedSet.has(i) && i !== musicState.activeIdx ? "passed" : ""}" data-scrub-idx="${i}"></div>
+                `).join("")}
+              </div>
+            </div>
+
+            <div class="cinema-btn-row">
+              <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                <button class="btn btn-primary btn-sm" id="cinemaPlayBtn">${musicState.theaterPlaying ? "⏸️ توقف" : "▶️ پخش تلفظ"}</button>
+                <button class="btn btn-secondary btn-sm" id="cinemaPrevBtn" title="خط قبلی">⏮️</button>
+                <button class="btn btn-secondary btn-sm" id="cinemaNextBtn" title="خط بعدی">⏭️</button>
+                <button class="chip-toggle ${musicState.slow ? "on" : ""}" id="toggleSlowBtn">🐢 آهسته</button>
+                <button class="chip-toggle ${musicState.loopTrack ? "on" : ""}" id="toggleLoopBtn">🔁 تکرار همین خط</button>
+                <button class="chip-toggle ${musicState.shadowMode ? "on" : ""}" id="toggleShadowBtn" title="بعد هر خط ۲.۵ ثانیه مکث می‌کنه تا بلند تکرار کنی">🎙️ سایه‌گویی</button>
+              </div>
+
+              <div class="cinema-toggle-group">
+                <button class="chip-toggle ${musicState.blindMode ? "on" : ""}" id="toggleBlindBtn" title="متن رو تار می‌کنه تا فقط با گوش بفهمی">🙈 چالش گوش</button>
+                <button class="chip-toggle ${musicState.showOrig ? "on" : ""}" id="toggleOrigBtn">نوشتار اصلی</button>
+                <button class="chip-toggle ${musicState.showPron ? "on" : ""}" id="togglePronBtn">تلفظ</button>
+                <button class="chip-toggle ${musicState.showFa ? "on" : ""}" id="toggleFaBtn">ترجمه فارسی</button>
+              </div>
+            </div>
+          </div>
         `}
-
-        <!-- Control Deck -->
-        <div class="cinema-controls">
-          <div class="cinema-timeline-bar">
-            <span class="badge" id="cinemaLineCounter">${musicState.activeIdx + 1} / ${m.lines.length}</span>
-            <div class="cinema-scrubber" title="روی هر تکه کلیک کن تا بپری رو همون خط!">
-              ${m.lines.map((_, i) => `
-                <div class="scrub-seg ${i === musicState.activeIdx ? "active" : ""} ${musicState.passedSet.has(i) && i !== musicState.activeIdx ? "passed" : ""}" data-scrub-idx="${i}"></div>
-              `).join("")}
-            </div>
-          </div>
-
-          <div class="cinema-btn-row">
-            <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button class="btn btn-primary btn-sm" id="cinemaPlayBtn">${musicState.playing ? "⏸️ توقف" : (musicState.mode === "audio" ? "▶️ پخش آهنگ" : "▶️ پخش تلفظ")}</button>
-              <button class="btn btn-secondary btn-sm" id="cinemaPrevBtn" title="خط قبلی">⏮️</button>
-              <button class="btn btn-secondary btn-sm" id="cinemaNextBtn" title="خط بعدی">⏭️</button>
-              <button class="chip-toggle ${musicState.slow ? "on" : ""}" id="toggleSlowBtn">🐢 آهسته (0.75x)</button>
-              <button class="chip-toggle ${musicState.loopLine ? "on" : ""}" id="toggleLoopBtn">🔁 ${musicState.mode === "audio" ? "تکرار آهنگ" : "تکرار همین خط"}</button>
-              ${musicState.mode === "theater" ? `<button class="chip-toggle ${musicState.shadowMode ? "on" : ""}" id="toggleShadowBtn" title="بعد هر خط ۲.۵ ثانیه مکث می‌کنه تا بلند تکرار کنی">🎙️ سایه‌گویی</button>` : ""}
-            </div>
-
-            <div class="cinema-toggle-group">
-              <button class="chip-toggle ${musicState.blindMode ? "on" : ""}" id="toggleBlindBtn" title="متن رو تار می‌کنه تا فقط با گوش بفهمی">🙈 چالش گوش</button>
-              <button class="chip-toggle ${musicState.showOrig ? "on" : ""}" id="toggleOrigBtn">نوشتار اصلی</button>
-              <button class="chip-toggle ${musicState.showPron ? "on" : ""}" id="togglePronBtn">تلفظ</button>
-              <button class="chip-toggle ${musicState.showFa ? "on" : ""}" id="toggleFaBtn">ترجمه فارسی</button>
-            </div>
-          </div>
-        </div>
       </div>
 
       <div class="card-subtle" style="margin-bottom:18px;">
         <strong>🎵 درباره این آهنگ:</strong> <span style="color:var(--text-muted); font-size:0.9rem;">${esc(m.intro)}</span>
       </div>
 
-      <!-- Synced 4-Layer Interactive Lyrics -->
+      <!-- 4-Layer Interactive Study Phrases -->
       <div class="section-header" style="margin-bottom:12px;">
         <div>
-          <h3 style="font-size:1.15rem;">📜 متن همگام ۴ لایه (روی هر خط بزنی رنگی می‌شه و پخش می‌شه!)</h3>
-          <p class="section-sub" style="font-size:0.83rem;">روی هر کلمه کلیک کنی تلفظش پخش می‌شه و با دکمه <strong>+🧠</strong> مستقیم می‌ره تو مرور هوشمندت!</p>
+          <h3 style="font-size:1.15rem;">📜 عبارت‌های آموزشی ۴ لایه (روی هر کارت کلیک کن تا تلفظش رو بشنوی!)</h3>
+          <p class="section-sub" style="font-size:0.83rem;">روی هر لغت بزنی تلفظش پخش می‌شه و با <strong>+🧠</strong> مستقیم وارد مرور هوشمندت می‌شه!</p>
         </div>
       </div>
 
@@ -1463,12 +1573,12 @@
               <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
                 <div style="display:flex; align-items:center; gap:8px;">
                   <span class="badge ${isZh ? "badge-zh" : "badge-ru"}">${idx + 1} • ${esc(ln.speaker)}</span>
-                  <span class="line-status-pill ${isAct && musicState.playing ? "live" : isPassed ? "done" : ""}" style="display:${(isAct && musicState.playing) || isPassed ? "inline-block" : "none"};">
-                    ${isAct && musicState.playing ? "🔊 در حال پخش..." : isPassed ? "✓ رد شد" : ""}
+                  <span class="line-status-pill ${isAct && musicState.theaterPlaying ? "live" : isPassed ? "done" : ""}" style="display:${(isAct && musicState.theaterPlaying) || isPassed ? "inline-block" : "none"};">
+                    ${isAct && musicState.theaterPlaying ? "🔊 در حال خواندن..." : isPassed ? "✓ خوانده شد" : ""}
                   </span>
                 </div>
                 <div style="display:flex; gap:6px;">
-                  <button class="audio-btn" data-play-from="${idx}">▶️ پخش از اینجا</button>
+                  <button class="audio-btn" data-play-from="${idx}">🔊 تلفظ این خط</button>
                   <button class="audio-btn slow" data-speak="${esc(ln.text)}" data-speak-lang="${m.lang}" data-speak-slow="1">🐢 آهسته</button>
                 </div>
               </div>
@@ -1505,7 +1615,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
           <div>
             <span class="badge badge-b1">📝 امتحان نهایی این آهنگ</span>
-            <h3 style="margin-top:6px;">آهنگ رو گوش دادی؟ الان جاهای خالی رو پر کن! (+80 XP)</h3>
+            <h3 style="margin-top:6px;">آهنگ و عبارت‌ها رو یاد گرفتی؟ الان جاهای خالی رو پر کن! (+80 XP)</h3>
           </div>
           ${musicState.examSubmitted ? `
             <span class="badge badge-done" style="font-size:0.95rem; padding:6px 14px;">🏆 نمره: ${examGrade} (${examCorrect}/${m.quiz.length})</span>
@@ -1569,55 +1679,156 @@
     const m = window.MEDIA_LAB.find((x) => x.id === activeMediaId);
     if (!m) return;
 
+    // Load saved full MP3 from IndexedDB in-place (no flashing re-render)
+    if (musicState.mode === "audio" && !musicState.localAudioUrl) {
+      applySavedVaultTrack(m.id);
+    }
+
     document.getElementById("backMediaBtn")?.addEventListener("click", () => {
       cleanupRunningTasks();
-      musicState.playing = false;
+      stopTheater();
+      musicState.audioPlaying = false;
       activeMediaId = null;
       render();
     });
 
     document.getElementById("modeAudioBtn")?.addEventListener("click", () => {
+      if (musicState.mode === "audio") return;
       cleanupRunningTasks();
-      musicState.playing = false;
+      stopTheater();
       musicState.mode = "audio";
       render();
     });
 
     document.getElementById("modeTheaterBtn")?.addEventListener("click", () => {
+      if (musicState.mode === "theater") return;
       cleanupRunningTasks();
-      musicState.playing = false;
+      stopTheater();
+      musicState.audioPlaying = false;
       musicState.mode = "theater";
       render();
     });
 
-    // Audio player binding
-    const songAudioEl = document.getElementById("songAudioEl");
-    if (songAudioEl) {
-      songAudioEl.playbackRate = musicState.slow ? 0.75 : 1.0;
-      songAudioEl.loop = musicState.loopLine;
+    // ---- Custom Spotify-Style Audio Player Bindings ----
+    const audioEl = document.getElementById("songAudioEl");
+    if (audioEl) {
+      const spPlayBtn = document.getElementById("spPlayBtn");
+      const spSeek = document.getElementById("spSeek");
+      const spCur = document.getElementById("spCurTime");
+      const spDur = document.getElementById("spDurTime");
+      const spMute = document.getElementById("spMuteBtn");
+      const spVol = document.getElementById("spVol");
+      let isSeeking = false;
 
-      songAudioEl.addEventListener("play", () => {
-        musicState.playing = true;
-        updateMusicDOM(m);
-      });
-      songAudioEl.addEventListener("pause", () => {
-        musicState.playing = false;
-        updateMusicDOM(m);
-      });
-      songAudioEl.addEventListener("ended", () => {
-        musicState.playing = false;
-        updateMusicDOM(m);
-      });
-      songAudioEl.addEventListener("timeupdate", () => {
-        const dur = songAudioEl.duration;
-        if (!dur || !isFinite(dur) || !m.lines.length) return;
-        const pct = Math.min(0.999, Math.max(0, songAudioEl.currentTime / dur));
-        const idx = Math.floor(pct * m.lines.length);
-        if (idx !== musicState.activeIdx) {
-          for (let i = 0; i < idx; i++) musicState.passedSet.add(i);
-          musicState.activeIdx = idx;
-          updateMusicDOM(m);
+      audioEl.playbackRate = musicState.slow ? 0.75 : 1.0;
+      audioEl.loop = musicState.loopTrack;
+      audioEl.volume = musicState.volume;
+      audioEl.muted = musicState.muted;
+
+      const syncTimeUI = () => {
+        const dur = audioEl.duration;
+        const cur = audioEl.currentTime || 0;
+        if (spCur) spCur.textContent = formatSec(cur);
+        if (dur && isFinite(dur)) {
+          if (spDur) spDur.textContent = formatSec(dur);
+          if (spSeek && !isSeeking) spSeek.value = String(Math.round((cur / dur) * 1000));
         }
+      };
+
+      audioEl.addEventListener("loadedmetadata", syncTimeUI);
+      audioEl.addEventListener("durationchange", syncTimeUI);
+      audioEl.addEventListener("timeupdate", syncTimeUI);
+      audioEl.addEventListener("waiting", () => {
+        if (spPlayBtn && !audioEl.paused) spPlayBtn.textContent = "⏳";
+      });
+      audioEl.addEventListener("playing", () => {
+        musicState.audioPlaying = true;
+        if (spPlayBtn) spPlayBtn.textContent = "⏸";
+      });
+      audioEl.addEventListener("play", () => {
+        stopTheater(); // Stop TTS so it never collides with music
+        musicState.audioPlaying = true;
+        if (spPlayBtn) spPlayBtn.textContent = "⏸";
+      });
+      audioEl.addEventListener("pause", () => {
+        musicState.audioPlaying = false;
+        if (spPlayBtn) spPlayBtn.textContent = "▶";
+      });
+      audioEl.addEventListener("ended", () => {
+        musicState.audioPlaying = false;
+        if (spPlayBtn) spPlayBtn.textContent = "▶";
+      });
+      audioEl.addEventListener("error", () => {
+        musicState.audioPlaying = false;
+        if (spPlayBtn) spPlayBtn.textContent = "▶";
+        window.showToast("⚠️ خطا در بارگذاری صوت! اینترنت را چک کن یا فایل MP3 خودت را انتخاب کن.");
+      });
+
+      spPlayBtn?.addEventListener("click", () => {
+        if (audioEl.paused) {
+          stopTheater();
+          spPlayBtn.textContent = "⏳";
+          audioEl.play().catch(() => {
+            spPlayBtn.textContent = "▶";
+            window.showToast("⚠️ مرورگر اجازه پخش نداد یا صدا بارگذاری نشد. دوباره بزن!");
+          });
+        } else {
+          audioEl.pause();
+        }
+      });
+
+      document.getElementById("spBack5Btn")?.addEventListener("click", () => {
+        audioEl.currentTime = Math.max(0, (audioEl.currentTime || 0) - 5);
+        syncTimeUI();
+      });
+
+      document.getElementById("spFwd5Btn")?.addEventListener("click", () => {
+        const maxT = audioEl.duration && isFinite(audioEl.duration) ? audioEl.duration : 30;
+        audioEl.currentTime = Math.min(maxT, (audioEl.currentTime || 0) + 5);
+        syncTimeUI();
+      });
+
+      spSeek?.addEventListener("input", () => {
+        isSeeking = true;
+        if (audioEl.duration && isFinite(audioEl.duration)) {
+          const target = (Number(spSeek.value) / 1000) * audioEl.duration;
+          if (spCur) spCur.textContent = formatSec(target);
+        }
+      });
+      spSeek?.addEventListener("change", () => {
+        if (audioEl.duration && isFinite(audioEl.duration)) {
+          audioEl.currentTime = (Number(spSeek.value) / 1000) * audioEl.duration;
+        }
+        isSeeking = false;
+      });
+
+      document.getElementById("spSpeedBtn")?.addEventListener("click", () => {
+        musicState.slow = !musicState.slow;
+        audioEl.playbackRate = musicState.slow ? 0.75 : 1.0;
+        updateMusicDOM(m);
+        window.showToast(musicState.slow ? "🐢 سرعت پخش آهنگ: 0.75x" : "سرعت پخش آهنگ: 1x (عادی)");
+      });
+
+      document.getElementById("spLoopBtn")?.addEventListener("click", () => {
+        musicState.loopTrack = !musicState.loopTrack;
+        audioEl.loop = musicState.loopTrack;
+        updateMusicDOM(m);
+        window.showToast(musicState.loopTrack ? "🔁 تکرار خودکار آهنگ روشن شد!" : "تکرار خاموش شد.");
+      });
+
+      spMute?.addEventListener("click", () => {
+        musicState.muted = !musicState.muted;
+        audioEl.muted = musicState.muted;
+        spMute.textContent = musicState.muted || musicState.volume === 0 ? "🔇" : "🔊";
+      });
+
+      spVol?.addEventListener("input", () => {
+        const v = Number(spVol.value) / 100;
+        musicState.volume = v;
+        musicState.muted = v === 0;
+        audioEl.volume = v;
+        audioEl.muted = musicState.muted;
+        if (spMute) spMute.textContent = musicState.muted ? "🔇" : "🔊";
       });
     }
 
@@ -1630,10 +1841,21 @@
       }
       musicState.localAudioUrl = URL.createObjectURL(file);
       musicState.localAudioName = file.name;
+      const aEl = document.getElementById("songAudioEl");
+      if (aEl) {
+        aEl.pause();
+        aEl.src = musicState.localAudioUrl;
+        aEl.load();
+      }
+      const badge = document.getElementById("songSourceBadge");
+      if (badge) badge.textContent = "✅ نسخه کامل ذخیره‌شده در مرورگر (آفلاین و بدون تبلیغ)";
+      const mp3Lbl = document.getElementById("songMp3BtnText");
+      if (mp3Lbl) mp3Lbl.textContent = "📁 فایل کامل: " + file.name.slice(0, 18);
+      const resetBtn = document.getElementById("songResetAudioBtn");
+      if (resetBtn) resetBtn.style.display = "inline-flex";
       SongVault.save(m.id, file)
-        .then(() => window.showToast("✅ فایل MP3 کامل برای همیشه ذخیره شد! دفعات بعد خودکار پخش می‌شه."))
+        .then(() => window.showToast("✅ فایل MP3 کامل برای همیشه ذخیره شد! الان دکمه ▶ رو بزن."))
         .catch(() => window.showToast("🎵 فایل MP3 کامل آماده پخشه!"));
-      render();
     });
 
     document.getElementById("songResetAudioBtn")?.addEventListener("click", () => {
@@ -1643,105 +1865,131 @@
         }
         musicState.localAudioUrl = "";
         musicState.localAudioName = "";
+        const aEl = document.getElementById("songAudioEl");
+        if (aEl) {
+          aEl.pause();
+          aEl.src = m.audioUrl;
+          aEl.load();
+        }
+        const badge = document.getElementById("songSourceBadge");
+        if (badge) badge.textContent = "🎧 پیش‌نمایش استودیویی Apple Music (فقط صدا • بدون تبلیغ)";
+        const mp3Lbl = document.getElementById("songMp3BtnText");
+        if (mp3Lbl) mp3Lbl.textContent = "📁 ذخیره دائمی فایل MP3 کامل";
+        const resetBtn = document.getElementById("songResetAudioBtn");
+        if (resetBtn) resetBtn.style.display = "none";
         window.showToast("↩️ برگشت به پیش‌نمایش استودیویی.");
-        render();
       });
     });
 
-    // Playback controls (never trigger full render — update in-place!)
+    // Audio mode study pill navigation
+    document.getElementById("pillPrevBtn")?.addEventListener("click", () => {
+      musicState.activeIdx = (musicState.activeIdx - 1 + m.lines.length) % m.lines.length;
+      updateMusicDOM(m);
+    });
+    document.getElementById("pillNextBtn")?.addEventListener("click", () => {
+      musicState.activeIdx = (musicState.activeIdx + 1) % m.lines.length;
+      updateMusicDOM(m);
+    });
+    document.getElementById("pillSpeakBtn")?.addEventListener("click", () => {
+      const ln = m.lines[musicState.activeIdx];
+      if (ln) window.AudioEngine.speak(ln.text, m.lang, { slow: false });
+    });
+    document.getElementById("pillSpeakSlowBtn")?.addEventListener("click", () => {
+      const ln = m.lines[musicState.activeIdx];
+      if (ln) window.AudioEngine.speak(ln.text, m.lang, { slow: true });
+    });
+
+    // ---- Theater Mode Playback Controls ----
     document.getElementById("cinemaPlayBtn")?.addEventListener("click", () => {
-      if (musicState.mode === "audio") {
-        const aEl = document.getElementById("songAudioEl");
-        if (!aEl) return;
-        if (aEl.paused) aEl.play().catch(() => window.showToast("روی دکمه Play داخل پلیر بالا بزن!"));
-        else aEl.pause();
-        return;
-      }
-      if (musicState.playing) {
-        cleanupRunningTasks();
-        musicState.playing = false;
-        musicState.shadowWaiting = false;
+      if (musicState.theaterPlaying) {
+        stopTheater();
         updateMusicDOM(m);
       } else {
         playTheaterFrom(m, musicState.activeIdx);
       }
     });
 
-    function jumpToLine(idx) {
-      const clamped = Math.max(0, Math.min(m.lines.length - 1, idx));
-      musicState.activeIdx = clamped;
-      if (musicState.mode === "audio") {
-        const aEl = document.getElementById("songAudioEl");
-        if (aEl && aEl.duration && isFinite(aEl.duration)) {
-          aEl.currentTime = (clamped / m.lines.length) * aEl.duration;
-          if (aEl.paused) aEl.play().catch(() => {});
-        }
+    document.getElementById("cinemaPrevBtn")?.addEventListener("click", () => {
+      const next = Math.max(0, musicState.activeIdx - 1);
+      if (musicState.theaterPlaying) playTheaterFrom(m, next);
+      else {
+        musicState.activeIdx = next;
         updateMusicDOM(m);
-      } else {
-        playTheaterFrom(m, clamped);
+        window.AudioEngine.speak(m.lines[next].text, m.lang, { slow: musicState.slow });
       }
-    }
+    });
 
-    document.getElementById("cinemaPrevBtn")?.addEventListener("click", () => jumpToLine(musicState.activeIdx - 1));
-    document.getElementById("cinemaNextBtn")?.addEventListener("click", () => jumpToLine(musicState.activeIdx + 1));
+    document.getElementById("cinemaNextBtn")?.addEventListener("click", () => {
+      const next = Math.min(m.lines.length - 1, musicState.activeIdx + 1);
+      if (musicState.theaterPlaying) playTheaterFrom(m, next);
+      else {
+        musicState.activeIdx = next;
+        updateMusicDOM(m);
+        window.AudioEngine.speak(m.lines[next].text, m.lang, { slow: musicState.slow });
+      }
+    });
 
     document.querySelectorAll("[data-scrub-idx]").forEach((seg) => {
-      seg.addEventListener("click", () => jumpToLine(Number(seg.dataset.scrubIdx)));
-    });
-    document.querySelectorAll("[data-play-from]").forEach((btn) => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        const idx = Number(btn.dataset.playFrom);
-        if (musicState.mode === "theater") playTheaterFrom(m, idx);
-        else {
-          musicState.activeIdx = idx;
-          updateMusicDOM(m);
-          window.AudioEngine.speak(m.lines[idx].text, m.lang, { slow: musicState.slow });
-        }
-      });
+      seg.addEventListener("click", () => playTheaterFrom(m, Number(seg.dataset.scrubIdx)));
     });
 
-    // Toggles (in-place!)
     document.getElementById("toggleSlowBtn")?.addEventListener("click", () => {
       musicState.slow = !musicState.slow;
-      const aEl = document.getElementById("songAudioEl");
-      if (aEl) aEl.playbackRate = musicState.slow ? 0.75 : 1.0;
       updateMusicDOM(m);
-      window.showToast(musicState.slow ? "🐢 سرعت آهسته (0.75x) فعال شد!" : "سرعت عادی (1x) فعال شد.");
+      window.showToast(musicState.slow ? "🐢 سرعت تلفظ آهسته روشن شد!" : "سرعت تلفظ عادی شد.");
     });
 
     document.getElementById("toggleLoopBtn")?.addEventListener("click", () => {
-      musicState.loopLine = !musicState.loopLine;
-      const aEl = document.getElementById("songAudioEl");
-      if (aEl) aEl.loop = musicState.loopLine;
+      musicState.loopTrack = !musicState.loopTrack;
       updateMusicDOM(m);
-      window.showToast(musicState.loopLine ? "🔁 حالت تکرار روشن شد!" : "تکرار خاموش شد.");
+      window.showToast(musicState.loopTrack ? "🔁 تکرار همین خط روشن شد!" : "تکرار خط خاموش شد.");
     });
 
     document.getElementById("toggleShadowBtn")?.addEventListener("click", () => {
       musicState.shadowMode = !musicState.shadowMode;
       updateMusicDOM(m);
-      window.showToast(musicState.shadowMode ? "🎙️ سایه‌گویی روشن شد! بعد هر خط مکث می‌کنه تا تکرار کنی." : "سایه‌گویی خاموش شد.");
+      window.showToast(musicState.shadowMode ? "🎙️ سایه‌گویی روشن شد! بعد هر خط ۲.۵ ثانیه مکث می‌کنه تا تکرار کنی." : "سایه‌گویی خاموش شد.");
     });
 
+    // Shared layer toggles (in-place!)
     document.getElementById("toggleBlindBtn")?.addEventListener("click", () => {
       musicState.blindMode = !musicState.blindMode;
       updateMusicDOM(m);
     });
-
     document.getElementById("toggleOrigBtn")?.addEventListener("click", () => {
       musicState.showOrig = !musicState.showOrig;
       updateMusicDOM(m);
     });
-
     document.getElementById("togglePronBtn")?.addEventListener("click", () => {
       musicState.showPron = !musicState.showPron;
       updateMusicDOM(m);
     });
-
     document.getElementById("toggleFaBtn")?.addEventListener("click", () => {
       musicState.showFa = !musicState.showFa;
       updateMusicDOM(m);
+    });
+
+    // Clicking ANY lyric card selects & pronounces it cleanly
+    document.querySelectorAll(".lyric-line[data-line-idx]").forEach((card) => {
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("button")) return;
+        const idx = Number(card.dataset.lineIdx);
+        musicState.activeIdx = idx;
+        updateMusicDOM(m);
+        if (musicState.mode === "theater") playTheaterFrom(m, idx);
+        else window.AudioEngine.speak(m.lines[idx].text, m.lang, { slow: musicState.slow });
+      });
+    });
+
+    document.querySelectorAll("[data-play-from]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const idx = Number(btn.dataset.playFrom);
+        musicState.activeIdx = idx;
+        updateMusicDOM(m);
+        if (musicState.mode === "theater") playTheaterFrom(m, idx);
+        else window.AudioEngine.speak(m.lines[idx].text, m.lang, { slow: musicState.slow });
+      });
     });
 
     // Save word directly to SRS deck
@@ -1811,7 +2059,7 @@
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
           <div>
             <span class="badge badge-b1">📝 امتحان نهایی این آهنگ</span>
-            <h3 style="margin-top:6px;">آهنگ رو گوش دادی؟ الان جاهای خالی رو پر کن! (+80 XP)</h3>
+            <h3 style="margin-top:6px;">آهنگ و عبارت‌ها رو یاد گرفتی؟ الان جاهای خالی رو پر کن! (+80 XP)</h3>
           </div>
           ${musicState.examSubmitted ? `<span class="badge badge-done" style="font-size:0.95rem; padding:6px 14px;">🏆 نمره: ${examGrade} (${examCorrect}/${m.quiz.length})</span>` : ""}
         </div>

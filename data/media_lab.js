@@ -22,7 +22,7 @@ window.MEDIA_LAB = [
     posterEmoji: "🎵✨",
     intro: "یکی از ماندگارترین آهنگ‌های پاپ روسی! تلفظ ماکسیم خیلی شفاف و شمره‌ست؛ لغت‌های «рай» (بهشت)، «голос» (صدا) و «сердце» (قلب) رو تو ۵ دقیقه تو ذهنت قفل می‌کنه.",
     lines: [
-      { start: 0, end: 5, speaker: "МакSим", gender: "f", text: "Знаешь ли ты, вдоль ночных дорог...", tr: "Znáyesh li ty, vdol nochnýkh doróg...", pron: "زنایِش لی تی، ودول ناچنیخ داروگ...", fa: "آیا می‌دانی، در امتداد جاده‌های شبانه...", note: "ساختار سوالی شاعرانه «فعل + ли» یعنی «آیا...؟»", vocab: [{ w: "Знаешь", tr: "znáyesh", pron: "زنایِش", fa: "می‌دانی" }, { w: "дорог", tr: "doróg", pron: "داروگ", fa: "جاده‌ها" }] },
+      { start: 0, end: 5, speaker: "МакSим", gender: "f", text: "Ночь укроет город тишиной, я бегу туда, где ты со мной.", tr: "Noch ukróyet górod tishinóy, ya begú tudá, gde ty so mnoy.", pron: "نوچ اوکرویِت گوراد تیشینوی، یا بِگو تودا، گده تی سا منوی.", fa: "شب شهر را با سکوت می‌پوشاند، به جایی می‌دوم که تو کنار منی.", note: "со мной = همراهِ من / کنارِ من (حالت ابزاری).", vocab: [{ w: "тишиной", tr: "tishinóy", pron: "تیشینوی", fa: "با سکوت" }, { w: "со мной", tr: "so mnoy", pron: "سا منوی", fa: "کنار من" }] },
       { start: 5, end: 10, speaker: "МакSим", gender: "f", text: "Это мой рай, и я не боюсь летать.", tr: "Éto moy ray, i ya ne boyús letát.", pron: "اِتا موی رای، ای یا نِ بایوس لِتات.", fa: "این بهشت من است، و از پرواز کردن نمی‌ترسم.", note: "Я не боюсь + مصدر = از ... نمی‌ترسم.", vocab: [{ w: "рай", tr: "ray", pron: "رای", fa: "بهشت" }, { w: "летать", tr: "letát", pron: "لِتات", fa: "پرواز کردن" }] },
       { start: 10, end: 16, speaker: "МакSим", gender: "f", text: "Я слышу твой голос сквозь тишину и дождь.", tr: "Ya slýshu tvoy gólos skvoz tishinú i dozhd.", pron: "یا اسلیشو توی گولاس اسکوُز تیشینو ای دوژد.", fa: "صدایت را از میان سکوت و باران می‌شنوم.", note: "сквозь = از میانِ / از دلِ.", vocab: [{ w: "голос", tr: "gólos", pron: "گولاس", fa: "صدا" }, { w: "тишина", tr: "tishiná", pron: "تیشینا", fa: "سکوت" }] },
       { start: 16, end: 22, speaker: "МакSим", gender: "f", text: "Сохрани в сердце этот тёплый свет.", tr: "Sokhraní v sérdtse étot tyóplyy svet.", pron: "ساخرانی و سِرتسه اِتُت تیوپلی سوِت.", fa: "این نورِ گرم را در قلبت نگه دار.", note: "в сердце = در قلب.", vocab: [{ w: "сердце", tr: "sérdtse", pron: "سِرتسه", fa: "قلب" }, { w: "свет", tr: "svet", pron: "سوِت", fa: "نور" }] }
@@ -127,6 +127,7 @@ window.MEDIA_LAB = [
     vibe: "آرام، شفاف و ماندگار • بهترین آهنگ برای یادگیری تن‌ها",
     level: "A1–A2",
     audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview221/v4/49/5c/c1/495cc1ec-9838-6edf-66d7-f38638646a85/mzaf_14093067573616253341.plus.aac.p.m4a",
+    coverArt: "https://is1-ssl.mzstatic.com/image/thumb/Music126/v4/30/cb/bd/30cbbd78-a16e-bc0b-ca8b-5f8bf70f7801/cover.jpg/300x300bb.jpg",
     posterEmoji: "🌕🎶",
     intro: "اجرای اصلی ترزا تنگ! بهترین و شفاف‌ترین آهنگ برای یادگیری تلفظ و تن‌های چینی.",
     lines: [
@@ -152,6 +153,7 @@ window.MEDIA_LAB = [
     vibe: "هم‌حس‌وحال JONY و ELMAN به زبان چینی! • عالی برای B1",
     level: "A2–B1",
     audioUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/5c/1d/bc/5c1dbc23-bde6-7276-a97b-78f5c325fa59/mzaf_1879729394428684960.plus.aac.p.m4a",
+    coverArt: "https://is1-ssl.mzstatic.com/image/thumb/Music221/v4/b0/09/04/b009043f-f576-54ce-5b1f-d7896d6933c0/9555150772273.jpg/300x300bb.jpg",
     posterEmoji: "🎭🎧",
     intro: "اگه سبک احساسی JONY و ELMAN رو دوست داری، عاشق شوئه جی‌چیان می‌شی! پر از ساختارهای کاربردی B1.",
     lines: [

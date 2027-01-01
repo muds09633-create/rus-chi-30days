@@ -1789,11 +1789,106 @@ body.theme-zh .lyric-line.active-line {
 }
 
 .music-audio-el {
-  width: 100%;
+  display: none;
+}
+
+.sp-player {
+  direction: ltr;
+  background: rgba(5, 9, 20, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 16px;
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sp-main-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sp-play-btn {
+  width: 46px;
   height: 46px;
-  border-radius: 12px;
-  outline: none;
-  filter: invert(0.92) hue-rotate(180deg);
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--accent), var(--accent-2));
+  color: #fff;
+  font-size: 1.15rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-shadow: 0 6px 18px rgba(56, 189, 248, 0.35);
+  transition: transform 0.15s, filter 0.15s;
+}
+
+.sp-play-btn:hover {
+  transform: scale(1.06);
+  filter: brightness(1.08);
+}
+
+.sp-skip-btn {
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.07);
+  border: 1px solid var(--border);
+  color: #e2e8f0;
+  font-size: 0.76rem;
+  font-weight: 800;
+  flex-shrink: 0;
+  transition: background 0.15s, border-color 0.15s;
+}
+
+.sp-skip-btn:hover {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+.sp-seek-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 120px;
+}
+
+.sp-time {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 0.78rem;
+  color: var(--text-muted);
+  min-width: 38px;
+  text-align: center;
+}
+
+.sp-seek {
+  flex: 1;
+  accent-color: var(--accent);
+  height: 6px;
+  cursor: pointer;
+}
+
+.sp-sub-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sp-vol-wrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sp-vol {
+  width: 84px;
+  accent-color: var(--accent);
+  cursor: pointer;
 }
 
 .music-live-lyric-pill {
@@ -1802,4 +1897,18 @@ body.theme-zh .lyric-line.active-line {
   border-radius: 16px;
   padding: 14px 18px;
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.music-pill-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 10px;
+  margin-top: 6px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
 }
