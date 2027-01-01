@@ -18,6 +18,9 @@
   let vocabScope = "learned"; // "learned" | "hard" | "all_course"
   let vocabLang = "all"; // "all" | "ru" | "zh"
   let vocabQuery = "";
+  let slangLangFilter = "all";
+  let slangLevelFilter = "all";
+  let slangQuiz = null;
   let arcadeTab = "match";
   let activeTimer = null;
   let stopAudioSeq = null;
@@ -385,6 +388,7 @@
           <div style="display:flex; gap:8px; flex-wrap:wrap;">
             <button class="btn btn-primary btn-sm" id="dashVocabAllBtn">📖 دفترچه کلمات من</button>
             <button class="btn btn-secondary btn-sm" id="dashVocabHardBtn">⚠️ کلمات سخت (${window.SRS.getHardWords("all").length})</button>
+            <button class="btn btn-secondary btn-sm" id="dashSlangBtn">🔥 اسلنگ و فحش‌ها (۱۸+)</button>
           </div>
         </div>
       </div>
@@ -408,6 +412,7 @@
     document.getElementById("dashTonesBtn")?.addEventListener("click", () => navigate("foundations", { foundationsTab: "tones" }));
     document.getElementById("dashVocabAllBtn")?.addEventListener("click", () => navigate("vocab", { vocabScope: "learned" }));
     document.getElementById("dashVocabHardBtn")?.addEventListener("click", () => navigate("vocab", { vocabScope: "hard" }));
+    document.getElementById("dashSlangBtn")?.addEventListener("click", () => navigate("slang"));
   }
 
   // ==========================================================
@@ -3212,6 +3217,172 @@
   }
 
   // ==========================================================
+  // VIEW 10: STREET SLANG & PROFANITY GUIDE (RU + ZH)
+  // ==========================================================
+  function initSlangQuiz(langFilter) {
+    const pool = (window.SLANG_LAB || []).filter((s) => langFilter === "all" || s.lang === langFilter);
+    if (pool.length < 4) { slangQuiz = null; return; }
+    const target = pool[Math.floor(Math.random() * pool.length)];
+    const distractors = shuffle(pool.filter((x) => x.id !== target.id)).slice(0, 3);
+    slangQuiz = {
+      target,
+      options: shuffle([target, ...distractors]),
+      answered: false,
+      pickedId: null,
+      score: slangQuiz ? slangQuiz.score : 0
+    };
+  }
+
+  function renderSlang() {
+    const all = window.SLANG_LAB || [];
+    const items = all.filter((s) => {
+      const langOk = slangLangFilter === "all" || s.lang === slangLangFilter;
+      const lvlOk = slangLevelFilter === "all" || s.level === slangLevelFilter;
+      return langOk && lvlOk;
+    });
+
+    if (!slangQuiz) initSlangQuiz(slangLangFilter);
+
+    const levelColor = (lvl) =>
+      lvl === "heavy"
+        ? "background:rgba(244,63,94,0.2); border:1px solid rgba(244,63,94,0.45); color:#fecdd3;"
+        : lvl === "medium"
+        ? "background:rgba(245,158,11,0.18); border:1px solid rgba(245,158,11,0.4); color:#fde68a;"
+        : "background:rgba(34,197,94,0.16); border:1px solid rgba(34,197,94,0.38); color:#bbf7d0;";
+
+    return `
+      <div class="section-header">
+        <div>
+          <h2 class="section-title">🔥 اسلنگ و فحش‌های خیابانی (روسی و چینی)</h2>
+          <p class="section-sub">فقط برای یادگیری واقعی و فهمیدن زبان خیابانی، فیلم‌ها و چت‌ها! درجه شدت هر کلمه (🟢 خفیف تا 🔴 سنگین) مشخصه تا بدونی کجا نگی!</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-bottom:18px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <span style="font-size:0.84rem; font-weight:800; color:var(--text-muted);">زبان:</span>
+          <button class="chip-toggle ${slangLangFilter === "all" ? "on" : ""}" data-slang-lang="all">🌍 هر دو (${all.length})</button>
+          <button class="chip-toggle ${slangLangFilter === "ru" ? "on" : ""}" data-slang-lang="ru">🇷🇺 روسی (۱۲)</button>
+          <button class="chip-toggle ${slangLangFilter === "zh" ? "on" : ""}" data-slang-lang="zh">🇨🇳 چینی (۱۲)</button>
+        </div>
+
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <span style="font-size:0.84rem; font-weight:800; color:var(--text-muted);">درجه شدت:</span>
+          <button class="chip-toggle ${slangLevelFilter === "all" ? "on" : ""}" data-slang-lvl="all">همه</button>
+          <button class="chip-toggle ${slangLevelFilter === "mild" ? "on" : ""}" data-slang-lvl="mild">🟢 خفیف</button>
+          <button class="chip-toggle ${slangLevelFilter === "medium" ? "on" : ""}" data-slang-lvl="medium">🟡 متوسط</button>
+          <button class="chip-toggle ${slangLevelFilter === "heavy" ? "on" : ""}" data-slang-lvl="heavy">🔴 سنگین (تابو)</button>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:24px;">
+        ${items.map((s) => {
+          const isZh = s.lang === "zh";
+          return `
+            <div class="card" style="display:flex; flex-direction:column; gap:10px; ${s.level === "heavy" ? "border-color:rgba(244,63,94,0.4);" : ""}">
+              <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                <span class="badge ${isZh ? "badge-zh" : "badge-ru"}">${isZh ? "🇨🇳 چینی" : "🇷🇺 روسی"}</span>
+                <span class="badge" style="${levelColor(s.level)}">${esc(s.levelLabel)}</span>
+              </div>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px;">
+                <div>
+                  <div class="${isZh ? "zh-font" : "ltr"}" style="font-size:1.55rem; font-weight:900; color:#fff;">${esc(s.w)}</div>
+                  <div class="ltr" style="font-size:0.88rem; color:var(--accent); font-weight:700;">${esc(s.tr)} <span style="color:var(--text-muted);">• ${esc(s.pron)}</span></div>
+                </div>
+                <div style="display:flex; gap:5px; flex-shrink:0;">
+                  <button class="audio-btn" data-speak="${esc(s.w.replace(/\(.*?\)/g, "").trim())}" data-speak-lang="${s.lang}">🔊 بشنو</button>
+                  <button class="audio-btn slow" data-speak="${esc(s.w.replace(/\(.*?\)/g, "").trim())}" data-speak-lang="${s.lang}" data-speak-slow="1">🐢</button>
+                </div>
+              </div>
+
+              <div style="font-size:1rem; font-weight:800; color:#fde68a;">✨ ${esc(s.fa)}</div>
+              <div style="font-size:0.82rem; color:var(--text-muted);">معنی تحت‌اللفظی: <strong>${esc(s.literal)}</strong></div>
+
+              <div class="card-subtle" style="font-size:0.83rem; line-height:1.55;">💡 ${esc(s.tip)}</div>
+
+              <div class="vocab-example">
+                <div>
+                  <div class="${isZh ? "zh-font" : "ltr"}" style="font-weight:700; font-size:0.9rem;">${esc(s.ex)}</div>
+                  <div style="font-size:0.8rem; color:var(--text-muted);">${esc(s.exFa)}</div>
+                </div>
+                <button class="audio-btn" data-speak="${esc(s.ex)}" data-speak-lang="${s.lang}">🔊</button>
+              </div>
+            </div>
+          `;
+        }).join("")}
+      </div>
+
+      ${slangQuiz ? `
+        <div class="card quiz-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:12px;">
+            <span class="badge badge-b1">🎯 آزمون سریع تشخیص اسلنگ و فحش‌ها</span>
+            <span class="badge badge-done">امتیاز: ${slangQuiz.score}</span>
+          </div>
+          <div style="text-align:center; padding:8px 0;">
+            <div class="${slangQuiz.target.lang === "zh" ? "zh-font" : "ltr"}" style="font-size:1.85rem; font-weight:900; color:#fff; margin-bottom:6px;">${esc(slangQuiz.target.w)}</div>
+            <div style="display:flex; justify-content:center; gap:8px; align-items:center; margin-bottom:10px;">
+              <span class="ltr" style="color:var(--accent); font-weight:700;">${esc(slangQuiz.target.tr)}</span>
+              <button class="audio-btn" data-speak="${esc(slangQuiz.target.w.replace(/\(.*?\)/g, "").trim())}" data-speak-lang="${slangQuiz.target.lang}">🔊 بشنو</button>
+            </div>
+          </div>
+          <div class="quiz-options">
+            ${slangQuiz.options.map((opt) => {
+              let cls = "";
+              if (slangQuiz.answered) {
+                if (opt.id === slangQuiz.target.id) cls = "correct";
+                else if (opt.id === slangQuiz.pickedId) cls = "wrong";
+              }
+              return `<button class="quiz-option ${cls}" data-slang-qopt="${opt.id}" ${slangQuiz.answered ? "disabled" : ""}>${esc(opt.fa)}</button>`;
+            }).join("")}
+          </div>
+          ${slangQuiz.answered ? `
+            <div style="text-align:center; margin-top:14px;">
+              <button class="btn btn-primary" id="nextSlangQuizBtn">سوال بعدی ←</button>
+            </div>
+          ` : ""}
+        </div>
+      ` : ""}
+    `;
+  }
+
+  function bindSlang() {
+    document.querySelectorAll("[data-slang-lang]").forEach((b) => {
+      b.addEventListener("click", () => {
+        slangLangFilter = b.dataset.slangLang;
+        initSlangQuiz(slangLangFilter);
+        render();
+      });
+    });
+    document.querySelectorAll("[data-slang-lvl]").forEach((b) => {
+      b.addEventListener("click", () => {
+        slangLevelFilter = b.dataset.slangLvl;
+        render();
+      });
+    });
+    document.querySelectorAll("[data-slang-qopt]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        if (!slangQuiz || slangQuiz.answered) return;
+        slangQuiz.answered = true;
+        slangQuiz.pickedId = btn.dataset.slangQopt;
+        if (slangQuiz.pickedId === slangQuiz.target.id) {
+          slangQuiz.score += 10;
+          window.SRS.addXp(10);
+          updateChrome();
+          window.showToast("🔥 آفرین! دقیقاً درست تشخیص دادی (+10 XP)");
+        } else {
+          window.showToast("❌ اشتباه بود! جواب درست سبز شد.");
+        }
+        render();
+      });
+    });
+    document.getElementById("nextSlangQuizBtn")?.addEventListener("click", () => {
+      initSlangQuiz(slangLangFilter);
+      render();
+    });
+  }
+
+  // ==========================================================
   // VIEW 8: SETTINGS, AUDIO LAB & BACKUP
   // ==========================================================
   function renderSettings() {
@@ -3381,6 +3552,9 @@
     } else if (currentView === "foundations") {
       root.innerHTML = renderFoundations();
       bindFoundations();
+    } else if (currentView === "slang") {
+      root.innerHTML = renderSlang();
+      bindSlang();
     } else if (currentView === "settings") {
       root.innerHTML = renderSettings();
       bindSettings();
