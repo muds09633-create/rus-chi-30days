@@ -11,7 +11,7 @@ window.SRS = (function () {
     streak: 1,
     lastStudyDate: null,
     completedDays: { ru: [], zh: [] },
-    cards: {}, // cardId -> { id, lang, day, reps, interval, ease, due, lapses }
+    cards: {}, // cardId -> { id, lang, day, reps, interval, ease, due, lapses, customWord? }
     highScores: { speedMatch: 0, toneQuiz: 0, listeningQuiz: 0 },
     mediaCompleted: [],
     dailyLog: {}
@@ -93,6 +93,37 @@ window.SRS = (function () {
       ensureCard(id, lang, dayObj.day);
     });
     save();
+  }
+
+  function addCustomWord(lang, wordObj, sourceLabel) {
+    const cleanKey = (wordObj.w || "").replace(/\s+/g, "_").slice(0, 32);
+    const id = `${lang}_media_${cleanKey}`;
+    const existed = Boolean(state.cards[id]);
+    if (!existed) {
+      state.cards[id] = {
+        id,
+        lang,
+        day: 0,
+        source: sourceLabel || "سینما و موزیک",
+        customWord: {
+          w: wordObj.w,
+          tr: wordObj.tr || "",
+          pron: wordObj.pron || "",
+          fa: wordObj.fa || "",
+          hook: `از اثر «${sourceLabel || "سینما و موزیک"}» ذخیره شده!`,
+          ex: wordObj.ex || wordObj.w,
+          exFa: wordObj.exFa || wordObj.fa
+        },
+        reps: 0,
+        interval: 0,
+        ease: 2.5,
+        due: Date.now(),
+        lapses: 0
+      };
+      addXp(5);
+      save();
+    }
+    return { existed, card: state.cards[id] };
   }
 
   // quality: 1 = Again, 2 = Hard, 3 = Good, 4 = Easy
@@ -225,6 +256,7 @@ window.SRS = (function () {
     addXp,
     ensureCard,
     enrollDayWords,
+    addCustomWord,
     reviewCard,
     getDueCards,
     getMasteredCount,

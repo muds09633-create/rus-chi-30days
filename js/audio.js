@@ -87,7 +87,7 @@ window.AudioEngine = (function () {
       utter.lang = lang === "ru" ? "ru-RU" : "zh-CN";
     }
     utter.rate = options.slow ? prefs.slowRate : (options.rate || prefs.normalRate);
-    utter.pitch = 1.0;
+    utter.pitch = typeof options.pitch === "number" ? options.pitch : 1.0;
 
     if (options.onStart) utter.onstart = options.onStart;
     if (options.onEnd) utter.onend = options.onEnd;

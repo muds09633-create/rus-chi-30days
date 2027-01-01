@@ -1212,3 +1212,304 @@ button {
   .m-nav-item.active { color: var(--accent); background: var(--accent-soft); }
   .toast-container { bottom: 76px; left: 12px; right: 12px; }
 }
+
+/* ==========================================================
+   Interactive Cinema Studio (Synced Subtitles, YT & Karaoke)
+   ========================================================== */
+
+.cinema-stage-card {
+  background: linear-gradient(160deg, #0d1428, #141d38);
+  border: 1px solid var(--border-strong);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  margin-bottom: 20px;
+}
+
+.cinema-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 18px;
+  background: rgba(0, 0, 0, 0.35);
+  border-bottom: 1px solid var(--border);
+}
+
+.cinema-screen {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 440px;
+  background: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.22), transparent 45%),
+              radial-gradient(circle at 80% 75%, rgba(244, 63, 94, 0.22), transparent 45%),
+              #070b16;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.cinema-screen.zh-bg {
+  background: radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.22), transparent 45%),
+              radial-gradient(circle at 80% 75%, rgba(16, 185, 129, 0.22), transparent 45%),
+              #0c0f18;
+}
+
+.cinema-screen iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.theater-visual {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 24px;
+  text-align: center;
+  position: relative;
+}
+
+.theater-speaker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
+.theater-sub-orig {
+  font-size: clamp(1.2rem, 2.5vw, 1.85rem);
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.85);
+  max-width: 820px;
+  line-height: 1.4;
+}
+
+.theater-sub-tr {
+  font-size: 0.96rem;
+  color: var(--accent);
+  margin-top: 6px;
+  font-weight: 600;
+}
+
+.theater-sub-pron {
+  font-size: 0.88rem;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+.theater-sub-fa {
+  margin-top: 10px;
+  padding: 6px 16px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fde68a;
+  font-size: clamp(0.95rem, 1.7vw, 1.15rem);
+  font-weight: 800;
+  border: 1px solid rgba(253, 230, 138, 0.25);
+}
+
+.shadowing-banner {
+  position: absolute;
+  top: 14px;
+  inset-inline: 16px;
+  margin: 0 auto;
+  max-width: 420px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.92), rgba(236, 72, 153, 0.92));
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.88rem;
+  text-align: center;
+  animation: pulseSoft 1s infinite;
+}
+
+@keyframes pulseSoft {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+.cinema-controls {
+  padding: 12px 16px;
+  background: rgba(7, 11, 22, 0.92);
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cinema-timeline-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cinema-scrubber {
+  flex: 1;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+  gap: 3px;
+}
+
+.scrub-seg {
+  flex: 1;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.scrub-seg.passed { background: var(--success); }
+.scrub-seg.active { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+
+.cinema-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cinema-toggle-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip-toggle {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  transition: all 0.16s;
+}
+
+.chip-toggle.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Synced Highlighting Subtitle Cards */
+.lyric-line {
+  position: relative;
+  transition: all 0.28s ease;
+  cursor: pointer;
+  border-right: 4px solid transparent;
+}
+
+.lyric-line:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.lyric-line.active-line {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(168, 85, 247, 0.16));
+  border-color: var(--accent);
+  border-right-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 10px 26px rgba(0, 0, 0, 0.35);
+  transform: scale(1.01);
+}
+
+body.theme-zh .lyric-line.active-line {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(16, 185, 129, 0.16));
+}
+
+.lyric-line.passed-line {
+  opacity: 0.58;
+  border-right-color: var(--success);
+}
+
+.lyric-line.passed-line:hover {
+  opacity: 0.95;
+}
+
+.line-status-pill {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.line-status-pill.live {
+  background: var(--accent);
+  color: #04101e;
+}
+
+.line-status-pill.done {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+}
+
+.blind-blur {
+  filter: blur(7px);
+  user-select: none;
+  transition: filter 0.2s;
+}
+
+.blind-blur:hover, .lyric-line.revealed-blind .blind-blur {
+  filter: none;
+}
+
+.vocab-save-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 3px 6px 3px 9px;
+  font-size: 0.8rem;
+}
+
+.vocab-save-btn {
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: rgba(168, 85, 247, 0.2);
+  color: #e9d5ff;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.vocab-save-btn:hover {
+  background: #a855f7;
+  color: #fff;
+}
+
+.yt-paste-bar {
+  display: flex;
+  gap: 8px;
+  padding: 10px 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.yt-paste-input {
+  flex: 1;
+  min-width: 220px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  font-size: 0.82rem;
+}

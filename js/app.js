@@ -43,6 +43,7 @@
   }
 
   function lookupCardWord(card) {
+    if (card.customWord) return card.customWord;
     const dayObj = getDayObj(card.lang, card.day);
     if (!dayObj) return null;
     const match = card.id.match(/_w(\d+)$/);
@@ -50,10 +51,21 @@
     return dayObj.words[Number(match[1])] || null;
   }
 
+  let cinemaTimeout = null;
+  let ytSyncInterval = null;
+
   function cleanupRunningTasks() {
     if (activeTimer) {
       clearInterval(activeTimer);
       activeTimer = null;
+    }
+    if (cinemaTimeout) {
+      clearTimeout(cinemaTimeout);
+      cinemaTimeout = null;
+    }
+    if (ytSyncInterval) {
+      clearInterval(ytSyncInterval);
+      ytSyncInterval = null;
     }
     if (stopAudioSeq) {
       stopAudioSeq();
@@ -215,8 +227,8 @@
     const ruDone = st.completedDays.ru.length;
     const zhDone = st.completedDays.zh.length;
     const dueAll = window.SRS.getDueCards("all").length;
-    const featuredMedia = window.MEDIA_LAB[0]; // Moy Ray!
-    const featuredZhMedia = window.MEDIA_LAB.find((m) => m.id === "zh_song_actor");
+    const featuredMedia = window.MEDIA_LAB.find((m) => m.id === "ru_movie_holop2") || window.MEDIA_LAB[0];
+    const featuredZhMedia = window.MEDIA_LAB.find((m) => m.id === "zh_movie_firstfrost") || window.MEDIA_LAB[0];
 
     return `
       <section class="hero-banner">
@@ -281,17 +293,17 @@
 
       <div class="grid-3">
         <div class="card" style="cursor:pointer" id="dashMediaRu">
-          <div style="font-size:1.8rem; margin-bottom:6px;">🎵</div>
-          <span class="badge badge-ru">موزیک روسی</span>
+          <div style="font-size:1.8rem; margin-bottom:6px;">🎬</div>
+          <span class="badge badge-ru">سینما و موزیک روسی (زیرنویس زنده!)</span>
           <h4 style="margin:8px 0 4px;">${esc(featuredMedia.title)}</h4>
-          <p class="section-sub" style="font-size:0.83rem;">${esc(featuredMedia.artist)} + JONY، ELMAN، سرگی لازارف و فیلم Брат!</p>
+          <p class="section-sub" style="font-size:0.83rem;">Холоп 2، Лёд 3 (۲۰۲۴)، Кухня، اسکیت‌های نقره‌ای + Мой рай، JONY و ELMAN!</p>
         </div>
 
         <div class="card" style="cursor:pointer" id="dashMediaZh">
-          <div style="font-size:1.8rem; margin-bottom:6px;">🎬</div>
-          <span class="badge badge-zh">موزیک و سریال چینی</span>
+          <div style="font-size:1.8rem; margin-bottom:6px;">🍿</div>
+          <span class="badge badge-zh">سینما و سریال چینی (۲۰۲۳–۲۰۲۵)</span>
           <h4 style="margin:8px 0 4px;">${esc(featuredZhMedia.title)}</h4>
-          <p class="section-sub" style="font-size:0.83rem;">آهنگ‌های احساسی چینی + سریال Hidden Love و انیمیشن نِژا!</p>
+          <p class="section-sub" style="font-size:0.83rem;">难哄 (۲۰۲۵)، کمدی 抓娃娃 (۲۰۲۴)، Hidden Love، Meet Yourself و آهنگ‌های چینی!</p>
         </div>
 
         <div class="card" style="cursor:pointer" id="dashArcade">
@@ -323,8 +335,8 @@
     document.getElementById("dashStartZh")?.addEventListener("click", () => openLesson("zh", nextZh));
     document.getElementById("cardStartZh")?.addEventListener("click", () => openLesson("zh", nextZh));
     document.getElementById("dashGoSrs")?.addEventListener("click", () => navigate("srs"));
-    document.getElementById("dashMediaRu")?.addEventListener("click", () => navigate("media", { mediaId: "ru_song_moyray" }));
-    document.getElementById("dashMediaZh")?.addEventListener("click", () => navigate("media", { mediaId: "zh_song_actor" }));
+    document.getElementById("dashMediaRu")?.addEventListener("click", () => navigate("media", { mediaId: "ru_movie_holop2" }));
+    document.getElementById("dashMediaZh")?.addEventListener("click", () => navigate("media", { mediaId: "zh_movie_firstfrost" }));
     document.getElementById("dashArcade")?.addEventListener("click", () => navigate("arcade"));
     document.getElementById("dashAlphaBtn")?.addEventListener("click", () => navigate("foundations", { foundationsTab: "cyrillic" }));
     document.getElementById("dashTonesBtn")?.addEventListener("click", () => navigate("foundations", { foundationsTab: "tones" }));
@@ -877,7 +889,7 @@
       stageHtml = `
         <div class="flashcard-stage">
           <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
-            <span class="badge ${isZh ? "badge-zh" : "badge-ru"}">${isZh ? "🇨🇳 چینی" : "🇷🇺 روسی"} • روز ${current.day}</span>
+            <span class="badge ${isZh ? "badge-zh" : "badge-ru"}">${isZh ? "🇨🇳 چینی" : "🇷🇺 روسی"} • ${current.source ? "🎬 " + esc(current.source) : "روز " + current.day}</span>
             <span class="badge">باقی‌مانده در این راند: ${srsQueue.length}</span>
           </div>
 
@@ -986,8 +998,208 @@
   }
 
   // ==========================================================
-  // VIEW 5: CINEMA & MUSIC LAB (MakSim, JONY, ELMAN, Lazarev, C-Pop & Movies!)
+  // VIEW 5: INTERACTIVE CINEMA & MUSIC STUDIO
+  // (Synced Live Subtitles, YouTube Embed, Shadowing, SRS Save & Exam!)
   // ==========================================================
+  let cinema = {
+    mediaId: null,
+    mode: "theater", // "theater" (synced native studio) | "youtube" (embedded YT)
+    customYtId: "",
+    playing: false,
+    activeIdx: 0,
+    passedSet: new Set(),
+    slow: false,
+    loopLine: false,
+    shadowMode: false,
+    shadowWaiting: false,
+    blindMode: false,
+    showOrig: true,
+    showPron: true,
+    showFa: true,
+    examAnswers: {},
+    examSubmitted: false
+  };
+
+  function resetCinemaFor(mediaId) {
+    cleanupRunningTasks();
+    const m = window.MEDIA_LAB.find((x) => x.id === mediaId);
+    cinema = {
+      mediaId,
+      mode: "theater",
+      customYtId: "",
+      playing: false,
+      activeIdx: 0,
+      passedSet: new Set(),
+      slow: false,
+      loopLine: false,
+      shadowMode: false,
+      shadowWaiting: false,
+      blindMode: false,
+      showOrig: true,
+      showPron: true,
+      showFa: true,
+      examAnswers: {},
+      examSubmitted: false
+    };
+    if (m) {
+      activeLang = m.lang;
+      window.SRS.setActiveLang(m.lang);
+      updateChrome();
+    }
+  }
+
+  function extractYouTubeId(input) {
+    if (!input) return "";
+    const s = input.trim();
+    if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+    const m = s.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+    return m ? m[1] : "";
+  }
+
+  function updateCinemaDOM(m) {
+    const ln = m.lines[cinema.activeIdx] || m.lines[0];
+    if (!ln) return;
+
+    // Update theater overlay live without full rerender
+    const spEl = document.getElementById("theaterSpeaker");
+    const origEl = document.getElementById("theaterOrig");
+    const trEl = document.getElementById("theaterTr");
+    const pronEl = document.getElementById("theaterPron");
+    const faEl = document.getElementById("theaterFa");
+    const shEl = document.getElementById("shadowBanner");
+    const playBtn = document.getElementById("cinemaPlayBtn");
+    const timeLbl = document.getElementById("cinemaLineCounter");
+
+    if (spEl) spEl.textContent = `🎙️ ${ln.speaker} • دیالوگ ${cinema.activeIdx + 1} از ${m.lines.length}`;
+    if (origEl) {
+      origEl.textContent = ln.text;
+      origEl.style.display = cinema.showOrig ? "block" : "none";
+      origEl.classList.toggle("blind-blur", cinema.blindMode);
+    }
+    if (trEl) {
+      trEl.textContent = ln.tr;
+      trEl.style.display = cinema.showPron ? "block" : "none";
+      trEl.classList.toggle("blind-blur", cinema.blindMode);
+    }
+    if (pronEl) {
+      pronEl.textContent = ln.pron ? `تلفظ فارسی: ${ln.pron}` : "";
+      pronEl.style.display = cinema.showPron && ln.pron ? "block" : "none";
+      pronEl.classList.toggle("blind-blur", cinema.blindMode);
+    }
+    if (faEl) {
+      faEl.textContent = ln.fa;
+      faEl.style.display = cinema.showFa ? "inline-block" : "none";
+      faEl.classList.toggle("blind-blur", cinema.blindMode);
+    }
+    if (shEl) shEl.style.display = cinema.shadowWaiting ? "block" : "none";
+    if (playBtn) playBtn.textContent = cinema.playing ? "⏸️ توقف" : "▶️ پخش سکانس";
+    if (timeLbl) timeLbl.textContent = `${cinema.activeIdx + 1} / ${m.lines.length}`;
+
+    // Update scrubber segments
+    document.querySelectorAll("[data-scrub-idx]").forEach((seg) => {
+      const i = Number(seg.dataset.scrubIdx);
+      seg.classList.toggle("active", i === cinema.activeIdx);
+      seg.classList.toggle("passed", cinema.passedSet.has(i) && i !== cinema.activeIdx);
+    });
+
+    // Highlight active line & mark passed lines + smooth auto-scroll!
+    document.querySelectorAll("[data-line-idx]").forEach((card) => {
+      const i = Number(card.dataset.lineIdx);
+      const isAct = i === cinema.activeIdx;
+      const isPassed = cinema.passedSet.has(i) && !isAct;
+      card.classList.toggle("active-line", isAct);
+      card.classList.toggle("passed-line", isPassed);
+
+      const pill = card.querySelector(".line-status-pill");
+      if (pill) {
+        if (isAct && cinema.playing) {
+          pill.className = "line-status-pill live";
+          pill.textContent = "🔊 در حال پخش...";
+          pill.style.display = "inline-block";
+        } else if (isPassed) {
+          pill.className = "line-status-pill done";
+          pill.textContent = "✓ رد شد";
+          pill.style.display = "inline-block";
+        } else {
+          pill.style.display = "none";
+        }
+      }
+      if (isAct && cinema.playing) {
+        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    });
+  }
+
+  function playCinemaFrom(m, startIdx) {
+    cleanupRunningTasks();
+    cinema.activeIdx = Math.max(0, Math.min(startIdx, m.lines.length - 1));
+    cinema.playing = true;
+    cinema.shadowWaiting = false;
+
+    function speakCurrent() {
+      if (!cinema.playing) return;
+      const i = cinema.activeIdx;
+      const ln = m.lines[i];
+      if (!ln) {
+        cinema.playing = false;
+        updateCinemaDOM(m);
+        window.showToast("🎬 سکانس تموم شد! حالا پایین صفحه امتحانش رو بده (+80 XP)!");
+        return;
+      }
+
+      updateCinemaDOM(m);
+      const pitch = ln.gender === "f" ? 1.14 : 0.92;
+      const spoken = window.AudioEngine.speak(ln.text, m.lang, {
+        slow: cinema.slow,
+        pitch,
+        onEnd: () => {
+          if (!cinema.playing) return;
+          cinema.passedSet.add(i);
+          if (cinema.loopLine) {
+            cinemaTimeout = setTimeout(() => speakCurrent(), 650);
+            return;
+          }
+          const advance = () => {
+            cinema.shadowWaiting = false;
+            if (!cinema.playing) return;
+            if (i + 1 < m.lines.length) {
+              cinema.activeIdx = i + 1;
+              speakCurrent();
+            } else {
+              cinema.playing = false;
+              updateCinemaDOM(m);
+              window.showToast("🎬 سکانس تموم شد! نوبت امتحان سکانسه 👇");
+            }
+          };
+
+          if (cinema.shadowMode) {
+            cinema.shadowWaiting = true;
+            updateCinemaDOM(m);
+            cinemaTimeout = setTimeout(advance, 2600);
+          } else {
+            cinemaTimeout = setTimeout(advance, 450);
+          }
+        }
+      });
+
+      // Fallback timer if browser has no TTS
+      if (!spoken) {
+        cinemaTimeout = setTimeout(() => {
+          cinema.passedSet.add(i);
+          if (i + 1 < m.lines.length && cinema.playing) {
+            cinema.activeIdx = i + 1;
+            speakCurrent();
+          } else {
+            cinema.playing = false;
+            updateCinemaDOM(m);
+          }
+        }, 3200);
+      }
+    }
+
+    speakCurrent();
+  }
+
   function renderMedia() {
     if (activeMediaId) {
       return renderMediaDetail(activeMediaId);
@@ -996,27 +1208,29 @@
     const doneIds = window.SRS.getState().mediaCompleted || [];
     const list = window.MEDIA_LAB.filter((item) => {
       if (mediaFilter === "all") return true;
-      if (mediaFilter === "ru_music") return item.lang === "ru" && item.type === "music";
       if (mediaFilter === "ru_movie") return item.lang === "ru" && item.type === "movie";
-      if (mediaFilter === "zh_music") return item.lang === "zh" && item.type === "music";
       if (mediaFilter === "zh_movie") return item.lang === "zh" && item.type === "movie";
+      if (mediaFilter === "romance") return item.genre === "romance";
+      if (mediaFilter === "comedy") return item.genre === "comedy";
+      if (mediaFilter === "music") return item.type === "music";
       return true;
     });
 
     return `
       <div class="section-header">
         <div>
-          <h2 class="section-title">🎵 سینما و موزیک لب (یادگیری با عشق و هیجان!)</h2>
-          <p class="section-sub">از «Мой рай»، JONY، ELMAN و سرگی لازارف تا فیلم «Брат»، «Кухня» و آهنگ‌ها و سریال‌های محبوب چینی — خط‌به‌خط با صوت و بازی جای‌خالی!</p>
+          <h2 class="section-title">🎬 استودیوی سینما و موزیک تعاملی (زیرنویس زنده ۴ لایه!)</h2>
+          <p class="section-sub">فیلم‌ها و سریال‌های جدید و پرریتینگ عاشقانه و کمدی روسی و چینی + موزیک‌های محبوب! دیالوگ‌ها هنگام پخش رنگی می‌شن و رد می‌شن، می‌تونی هر لغت رو بفرستی تو مرور هوشمند و آخرش امتحان بدی!</p>
         </div>
       </div>
 
       <div class="tabs-bar">
         <button class="tab-btn ${mediaFilter === "all" ? "active" : ""}" data-mfilter="all">همه (${window.MEDIA_LAB.length})</button>
-        <button class="tab-btn ${mediaFilter === "ru_music" ? "active" : ""}" data-mfilter="ru_music">🇷🇺🎵 موزیک روسی</button>
         <button class="tab-btn ${mediaFilter === "ru_movie" ? "active" : ""}" data-mfilter="ru_movie">🇷🇺🎬 فیلم و سریال روسی</button>
-        <button class="tab-btn ${mediaFilter === "zh_music" ? "active" : ""}" data-mfilter="zh_music">🇨🇳🎵 موزیک چینی</button>
         <button class="tab-btn ${mediaFilter === "zh_movie" ? "active" : ""}" data-mfilter="zh_movie">🇨🇳🎬 فیلم و سریال چینی</button>
+        <button class="tab-btn ${mediaFilter === "romance" ? "active" : ""}" data-mfilter="romance">❤️ عاشقانه</button>
+        <button class="tab-btn ${mediaFilter === "comedy" ? "active" : ""}" data-mfilter="comedy">😂 کمدی</button>
+        <button class="tab-btn ${mediaFilter === "music" ? "active" : ""}" data-mfilter="music">🎵 موزیک‌ها</button>
       </div>
 
       <div class="grid-2">
@@ -1026,23 +1240,27 @@
             <div class="media-card" data-open-media="${m.id}">
               <div class="media-cover ${m.type}-${m.lang}">
                 <div>
-                  <span class="badge" style="background:rgba(0,0,0,0.35); color:#fff; margin-bottom:6px;">
-                    ${m.lang === "ru" ? "🇷🇺 روسی" : "🇨🇳 چینی"} • ${m.type === "music" ? "🎵 موزیک" : "🎬 سینما/سریال"}
-                  </span>
-                  <h3 style="color:#fff; font-size:1.15rem;">${esc(m.title)}</h3>
-                  <div style="color:rgba(255,255,255,0.85); font-size:0.86rem;">${esc(m.artist)}</div>
+                  <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px;">
+                    <span class="badge" style="background:rgba(0,0,0,0.4); color:#fff;">${m.lang === "ru" ? "🇷🇺 روسی" : "🇨🇳 چینی"} • ${m.year || ""}</span>
+                    <span class="badge" style="background:rgba(250,204,21,0.25); color:#fef08a;">${esc(m.rating || "")}</span>
+                  </div>
+                  <h3 style="color:#fff; font-size:1.12rem;">${esc(m.title)}</h3>
+                  <div style="color:rgba(255,255,255,0.85); font-size:0.84rem;">${esc(m.artist)}</div>
                 </div>
-                <div style="font-size:2.3rem;">${m.type === "music" ? "🎧" : "🍿"}</div>
+                <div style="font-size:2.2rem;">${m.posterEmoji || (m.type === "music" ? "🎧" : "🍿")}</div>
               </div>
               <div class="media-body">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span class="badge badge-b1">${m.level}</span>
-                  ${isDone ? `<span class="badge badge-done">✓ تکمیل شد</span>` : `<span style="font-size:0.78rem; color:var(--accent);">+60 XP</span>`}
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                  <div style="display:flex; gap:6px;">
+                    <span class="badge badge-b1">${esc(m.genreLabel || m.level)}</span>
+                    <span class="badge">${m.level}</span>
+                  </div>
+                  ${isDone ? `<span class="badge badge-done">✓ امتحان قبول شد</span>` : `<span style="font-size:0.78rem; color:var(--accent); font-weight:700;">+80 XP</span>`}
                 </div>
                 <p style="font-size:0.84rem; color:var(--text-muted);">${esc(m.vibe)}</p>
-                <p style="font-size:0.85rem;">${esc(m.intro.slice(0, 120))}...</p>
+                <p style="font-size:0.85rem;">${esc(m.intro.slice(0, 128))}...</p>
                 <div style="margin-top:auto; padding-top:8px; font-weight:800; color:var(--accent); font-size:0.88rem;">
-                  شروع یادگیری خط‌به‌خط + بازی جای‌خالی ←
+                  🎬 ورود به سالن سینما (زیرنویس رنگی زنده + امتحان) ←
                 </div>
               </div>
             </div>
@@ -1055,76 +1273,240 @@
   function renderMediaDetail(id) {
     const m = window.MEDIA_LAB.find((x) => x.id === id);
     if (!m) return "";
+    if (cinema.mediaId !== id) resetCinemaFor(id);
+
     const isZh = m.lang === "zh";
+    const curLine = m.lines[cinema.activeIdx] || m.lines[0];
+
+    // Build YouTube embed URL if in YouTube mode
+    let ytEmbedSrc = "";
+    const customId = extractYouTubeId(cinema.customYtId);
+    if (customId) {
+      ytEmbedSrc = `https://www.youtube.com/embed/${customId}?rel=0&hl=fa`;
+    } else if (m.youtubeId) {
+      ytEmbedSrc = `https://www.youtube.com/embed/${m.youtubeId}?rel=0&hl=fa`;
+    } else if (m.youtubePlaylist) {
+      ytEmbedSrc = `https://www.youtube.com/embed/videoseries?list=${m.youtubePlaylist}&rel=0`;
+    }
+
+    // Exam score computation
+    let examCorrect = 0;
+    m.quiz.forEach((q, idx) => {
+      if (cinema.examAnswers[idx] === q.answer) examCorrect += 1;
+    });
+    const examPct = m.quiz.length ? Math.round((examCorrect / m.quiz.length) * 100) : 100;
+    const examGrade = examPct === 100 ? "S+" : examPct >= 75 ? "A" : examPct >= 50 ? "B" : "C";
 
     return `
-      <button class="btn btn-secondary btn-sm" id="backMediaBtn" style="margin-bottom:14px;">→ برگشت به لیست سینما و موزیک</button>
-
-      <div class="card" style="padding:0; overflow:hidden; margin-bottom:20px;">
-        <div class="media-cover ${m.type}-${m.lang}" style="padding:24px;">
-          <div>
-            <span class="badge" style="background:rgba(0,0,0,0.35); color:#fff; margin-bottom:8px;">
-              ${m.lang === "ru" ? "🇷🇺 روسی" : "🇨🇳 چینی"} • ${m.type === "music" ? "🎵 موزیک" : "🎬 سینما و سریال"} • ${m.level}
-            </span>
-            <h2 style="color:#fff; font-size:1.5rem;">${esc(m.title)}</h2>
-            <p style="color:rgba(255,255,255,0.9);">${esc(m.artist)} — ${esc(m.vibe)}</p>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn btn-secondary" id="playAllMediaBtn" style="background:rgba(0,0,0,0.35); color:#fff;">▶️ پخش صوتی کل متن</button>
-            <a class="btn btn-primary" href="${esc(m.youtubeSearch)}" target="_blank" rel="noopener">📺 گوش دادن نسخه اصلی در یوتیوب ↗</a>
-          </div>
-        </div>
-        <div style="padding:18px 22px;">
-          <p style="color:var(--text-muted); font-size:0.94rem;">${esc(m.intro)}</p>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <button class="btn btn-secondary btn-sm" id="backMediaBtn">→ برگشت به لیست سینما و موزیک</button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <span class="badge">${esc(m.rating || "")}</span>
+          <span class="badge badge-b1">${esc(m.genreLabel || m.level)}</span>
+          <span class="badge">${m.level}</span>
         </div>
       </div>
 
-      <h3 style="margin-bottom:12px;">📖 تحلیل خط‌به‌خط (روی هر کلمه یا دکمه صوت کلیک کن تا بشنوی)</h3>
-      <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:24px;">
-        ${m.lines.map((ln, idx) => `
-          <div class="lyric-line" id="mediaLine_${idx}">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
-              <div>
-                <div class="${isZh ? "zh-font" : "ltr"}" style="font-size:1.18rem; font-weight:800; color:#fff;">${esc(ln.text)}</div>
-                <div class="ltr" style="font-size:0.86rem; color:var(--accent);">${esc(ln.tr)}</div>
+      <!-- 16:9 Interactive Synchronized Cinema Theater -->
+      <div class="cinema-stage-card">
+        <div class="cinema-top-bar">
+          <div>
+            <h2 style="font-size:1.25rem; font-weight:900;">${m.posterEmoji || "🎬"} ${esc(m.title)}</h2>
+            <div style="font-size:0.82rem; color:var(--text-muted);">${esc(m.artist)} • ${esc(m.vibe)}</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-sm ${cinema.mode === "theater" ? "btn-primary" : "btn-secondary"}" id="modeTheaterBtn">🎭 سینمای زیرنویس زنده</button>
+            <button class="btn btn-sm ${cinema.mode === "youtube" ? "btn-primary" : "btn-secondary"}" id="modeYoutubeBtn">▶️ پخش ویدیو یوتیوب</button>
+            <a class="btn btn-secondary btn-sm" href="${esc(m.youtubeSearch)}" target="_blank" rel="noopener">📺 باز کردن در یوتیوب ↗</a>
+          </div>
+        </div>
+
+        <div class="cinema-screen ${isZh ? "zh-bg" : ""}">
+          ${cinema.mode === "youtube" ? (
+            ytEmbedSrc ? `
+              <iframe src="${esc(ytEmbedSrc)}" title="${esc(m.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            ` : `
+              <div class="theater-visual">
+                <div style="font-size:2.8rem; margin-bottom:8px;">📺</div>
+                <h3>لینک مستقیم ویدیوی یوتیوب برای این اثر در دسترسه!</h3>
+                <p class="section-sub" style="margin:8px 0 14px; max-width:520px;">
+                  می‌تونی دکمه زیر رو بزنی تا تو یوتیوب باز شه، یا لینک هر سکانس یوتیوب رو تو کادر پایین بچسبونی تا همینجا پخش بشه؛ یا برگردی به <strong>«🎭 سینمای زیرنویس زنده»</strong> که بدون فیلترشکن هم کار می‌کنه!
+                </p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+                  <a class="btn btn-primary" href="${esc(m.youtubeSearch)}" target="_blank" rel="noopener">📺 جستجو و تماشا در یوتیوب ↗</a>
+                  <button class="btn btn-secondary" id="switchBackTheaterBtn">🎭 برگشت به سینمای زیرنویس زنده</button>
+                </div>
               </div>
-              <div style="display:flex; gap:6px; flex-shrink:0;">
-                <button class="audio-btn" data-speak="${esc(ln.text)}" data-speak-lang="${m.lang}">🔊 عادی</button>
-                <button class="audio-btn slow" data-speak="${esc(ln.text)}" data-speak-lang="${m.lang}" data-speak-slow="1">🐢 آهسته</button>
+            `
+          ) : `
+            <div class="theater-visual">
+              <div class="shadowing-banner" id="shadowBanner" style="display:${cinema.shadowWaiting ? "block" : "none"};">
+                🎙️ نوبت توئه! همین جمله رو با صدای بلند تکرار کن...
+              </div>
+              <div class="theater-speaker-pill" id="theaterSpeaker">🎙️ ${esc(curLine.speaker)} • دیالوگ ${cinema.activeIdx + 1} از ${m.lines.length}</div>
+              <div class="theater-sub-orig ${isZh ? "zh-font" : "ltr"} ${cinema.blindMode ? "blind-blur" : ""}" id="theaterOrig" style="display:${cinema.showOrig ? "block" : "none"};">
+                ${esc(curLine.text)}
+              </div>
+              <div class="theater-sub-tr ltr ${cinema.blindMode ? "blind-blur" : ""}" id="theaterTr" style="display:${cinema.showPron ? "block" : "none"};">
+                ${esc(curLine.tr)}
+              </div>
+              <div class="theater-sub-pron ${cinema.blindMode ? "blind-blur" : ""}" id="theaterPron" style="display:${cinema.showPron && curLine.pron ? "block" : "none"};">
+                ${curLine.pron ? "تلفظ فارسی: " + esc(curLine.pron) : ""}
+              </div>
+              <div class="theater-sub-fa ${cinema.blindMode ? "blind-blur" : ""}" id="theaterFa" style="display:${cinema.showFa ? "inline-block" : "none"};">
+                ${esc(curLine.fa)}
               </div>
             </div>
-            <div style="color:#fde68a; font-weight:700; font-size:0.95rem;">${esc(ln.fa)}</div>
-            <div style="font-size:0.83rem; color:#d8b4fe;">💡 ${esc(ln.note)}</div>
-            <div class="lyric-vocab-chips">
-              ${ln.vocab.map((v) => `
-                <button class="preview-chip" data-speak="${esc(v.w)}" data-speak-lang="${m.lang}">
-                  🔊 <strong class="${isZh ? "zh-font" : "ltr"}">${esc(v.w)}</strong> = ${esc(v.fa)}
-                </button>
+          `}
+        </div>
+
+        ${cinema.mode === "youtube" ? `
+          <div class="yt-paste-bar">
+            <input type="text" class="yt-paste-input ltr" id="customYtInput" placeholder="لینک هر ویدیوی یوتیوب دلخواه رو اینجا بچسبون (https://youtube.com/watch?v=...)" value="${esc(cinema.customYtId)}" />
+            <button class="btn btn-primary btn-sm" id="loadCustomYtBtn">▶️ پخش همین لینک</button>
+          </div>
+        ` : ""}
+
+        <!-- Cinema Control Deck -->
+        <div class="cinema-controls">
+          <div class="cinema-timeline-bar">
+            <span class="badge" id="cinemaLineCounter">${cinema.activeIdx + 1} / ${m.lines.length}</span>
+            <div class="cinema-scrubber" title="روی هر تکه کلیک کن تا بپری رو همون دیالوگ!">
+              ${m.lines.map((_, i) => `
+                <div class="scrub-seg ${i === cinema.activeIdx ? "active" : ""} ${cinema.passedSet.has(i) && i !== cinema.activeIdx ? "passed" : ""}" data-scrub-idx="${i}"></div>
               `).join("")}
             </div>
           </div>
-        `).join("")}
+
+          <div class="cinema-btn-row">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" id="cinemaPlayBtn">${cinema.playing ? "⏸️ توقف" : "▶️ پخش سکانس"}</button>
+              <button class="btn btn-secondary btn-sm" id="cinemaPrevBtn" title="دیالوگ قبلی">⏮️</button>
+              <button class="btn btn-secondary btn-sm" id="cinemaNextBtn" title="دیالوگ بعدی">⏭️</button>
+              <button class="chip-toggle ${cinema.slow ? "on" : ""}" id="toggleSlowBtn">🐢 آهسته (0.7x)</button>
+              <button class="chip-toggle ${cinema.loopLine ? "on" : ""}" id="toggleLoopBtn">🔁 تکرار همین جمله</button>
+              <button class="chip-toggle ${cinema.shadowMode ? "on" : ""}" id="toggleShadowBtn" title="بعد هر جمله ۲.۵ ثانیه مکث می‌کنه تا بلند تکرار کنی">🎙️ سایه‌گویی</button>
+            </div>
+
+            <div class="cinema-toggle-group">
+              <button class="chip-toggle ${cinema.blindMode ? "on" : ""}" id="toggleBlindBtn" title="متن رو تار می‌کنه تا فقط با گوش بفهمی">🙈 چالش گوش</button>
+              <button class="chip-toggle ${cinema.showOrig ? "on" : ""}" id="toggleOrigBtn">نوشتار اصلی</button>
+              <button class="chip-toggle ${cinema.showPron ? "on" : ""}" id="togglePronBtn">تلفظ</button>
+              <button class="chip-toggle ${cinema.showFa ? "on" : ""}" id="toggleFaBtn">زیرنویس فارسی</button>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- Interactive Fill-in-the-Blank Lyric/Quote Game -->
-      <div class="card">
-        <span class="badge badge-b1" style="margin-bottom:8px;">🎮 چالش جای خالی (تثبیت لغت‌های همین اثر!)</span>
-        <h3 style="margin-bottom:14px;">جاهای خالی رو پر کن و ۶۰ XP بگیر!</h3>
-        <div style="display:flex; flex-direction:column; gap:16px;">
-          ${m.quiz.map((q, qIdx) => `
-            <div class="card-subtle" data-mq="${qIdx}">
-              <div class="${isZh ? "zh-font" : "ltr"}" style="font-size:1.15rem; font-weight:800; margin-bottom:6px;">${esc(q.prompt)}</div>
-              <div style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;">راهنما: <strong>${esc(q.hint)}</strong></div>
-              <div class="quiz-options" style="margin-top:8px;">
-                ${q.options.map((opt) => `
-                  <button class="quiz-option ${isZh ? "zh-font" : "ltr"}" data-mq-idx="${qIdx}" data-mq-val="${esc(opt)}">${esc(opt)}</button>
+      <div class="card-subtle" style="margin-bottom:18px;">
+        <strong>🎬 درباره این اثر:</strong> <span style="color:var(--text-muted); font-size:0.9rem;">${esc(m.intro)}</span>
+      </div>
+
+      <!-- Synced 4-Layer Interactive Subtitle Script -->
+      <div class="section-header" style="margin-bottom:12px;">
+        <div>
+          <h3 style="font-size:1.15rem;">📜 فیلمنامه زنده و همگام (روی هر دیالوگ بزنی از همونجا پخش می‌شه و رنگی می‌شه!)</h3>
+          <p class="section-sub" style="font-size:0.83rem;">روی هر کلمه کلیک کنی تلفظش پخش می‌شه و با دکمه <strong>+🧠</strong> مستقیم می‌ره تو مرور هوشمندت!</p>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:26px;">
+        ${m.lines.map((ln, idx) => {
+          const isAct = idx === cinema.activeIdx;
+          const isPassed = cinema.passedSet.has(idx) && !isAct;
+          return `
+            <div class="lyric-line ${isAct ? "active-line" : ""} ${isPassed ? "passed-line" : ""}" data-line-idx="${idx}" id="mediaLine_${idx}">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span class="badge ${isZh ? "badge-zh" : "badge-ru"}">${idx + 1} • ${esc(ln.speaker)}</span>
+                  <span class="line-status-pill ${isAct && cinema.playing ? "live" : isPassed ? "done" : ""}" style="display:${(isAct && cinema.playing) || isPassed ? "inline-block" : "none"};">
+                    ${isAct && cinema.playing ? "🔊 در حال پخش..." : isPassed ? "✓ رد شد" : ""}
+                  </span>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button class="audio-btn" data-play-from="${idx}">▶️ پخش از اینجا</button>
+                  <button class="audio-btn slow" data-speak="${esc(ln.text)}" data-speak-lang="${m.lang}" data-speak-slow="1">🐢 آهسته</button>
+                </div>
+              </div>
+
+              ${cinema.showOrig ? `<div class="${isZh ? "zh-font" : "ltr"} ${cinema.blindMode ? "blind-blur" : ""}" style="font-size:1.2rem; font-weight:900; color:#fff; margin-top:4px;">${esc(ln.text)}</div>` : ""}
+
+              ${cinema.showPron ? `
+                <div class="${cinema.blindMode ? "blind-blur" : ""}" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+                  <span class="ltr" style="font-size:0.86rem; color:var(--accent); font-weight:700;">${esc(ln.tr)}</span>
+                  ${ln.pron ? `<span style="font-size:0.84rem; color:#cbd5e1;">🗣️ تلفظ: <strong>${esc(ln.pron)}</strong></span>` : ""}
+                </div>
+              ` : ""}
+
+              ${cinema.showFa ? `<div class="${cinema.blindMode ? "blind-blur" : ""}" style="color:#fde68a; font-weight:800; font-size:0.98rem;">🇮🇷 ${esc(ln.fa)}</div>` : ""}
+
+              <div style="font-size:0.82rem; color:#d8b4fe;">💡 ${esc(ln.note)}</div>
+
+              <div class="lyric-vocab-chips">
+                ${ln.vocab.map((v, vIdx) => `
+                  <span class="vocab-save-chip">
+                    <button data-speak="${esc(v.w)}" data-speak-lang="${m.lang}" style="display:inline-flex; align-items:center; gap:4px;">
+                      🔊 <strong class="${isZh ? "zh-font" : "ltr"}">${esc(v.w)}</strong>
+                      <span style="color:var(--text-muted);">(${esc(v.fa)})</span>
+                    </button>
+                    <button class="vocab-save-btn" data-save-srs="${idx}_${vIdx}" title="افزودن این کلمه به مرور هوشمند">+🧠</button>
+                  </span>
                 `).join("")}
               </div>
             </div>
-          `).join("")}
+          `;
+        }).join("")}
+      </div>
+
+      <!-- Interactive Multi-Part Cinema Exam -->
+      <div class="card" id="cinemaExamBox">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div>
+            <span class="badge badge-b1">📝 امتحان نهایی این فیلم / سکانس</span>
+            <h3 style="margin-top:6px;">دیالوگ‌ها رو دیدی و شنیدی؟ الان خودت رو محک بزن! (+80 XP)</h3>
+          </div>
+          ${cinema.examSubmitted ? `
+            <span class="badge badge-done" style="font-size:0.95rem; padding:6px 14px;">🏆 نمره: ${examGrade} (${examCorrect}/${m.quiz.length})</span>
+          ` : ""}
         </div>
-        <div style="margin-top:18px; text-align:left;">
-          <button class="btn btn-success" id="completeMediaBtn">✓ ثبت تکمیل این آهنگ/فیلم (+60 XP)</button>
+
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          ${m.quiz.map((q, qIdx) => {
+            const refLine = typeof q.lineIdx === "number" ? m.lines[q.lineIdx] : null;
+            const chosen = cinema.examAnswers[qIdx];
+            const isListenQ = q.type === "listen";
+            return `
+              <div class="card-subtle">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                  <span class="badge ${isListenQ ? "badge-b1" : ""}">سوال ${qIdx + 1} • ${isListenQ ? "🎧 درک شنیداری سکانس" : "✍️ جای خالی دیالوگ"}</span>
+                  ${refLine ? `<button class="audio-btn" data-speak="${esc(refLine.text)}" data-speak-lang="${m.lang}">🔊 بشنو همین دیالوگ رو</button>` : ""}
+                </div>
+
+                ${isListenQ ? `
+                  <div style="font-size:1.02rem; font-weight:800; color:#fde68a; margin-bottom:10px;">${esc(q.question)}</div>
+                ` : `
+                  <div class="${isZh ? "zh-font" : "ltr"}" style="font-size:1.18rem; font-weight:900; margin-bottom:6px;">${esc(q.prompt)}</div>
+                  <div style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;">راهنما: <strong>${esc(q.hint)}</strong></div>
+                `}
+
+                <div class="quiz-options" style="margin-top:8px;">
+                  ${q.options.map((opt) => {
+                    let cls = "";
+                    if (chosen) {
+                      if (opt === q.answer) cls = "correct";
+                      else if (opt === chosen && opt !== q.answer) cls = "wrong";
+                    }
+                    return `<button class="quiz-option ${!isListenQ && isZh ? "zh-font" : ""} ${!isListenQ && !isZh ? "ltr" : ""} ${cls}" data-mq-idx="${qIdx}" data-mq-val="${esc(opt)}">${esc(opt)}</button>`;
+                  }).join("")}
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+
+        <div style="margin-top:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <button class="btn btn-secondary btn-sm" id="retryExamBtn">🔄 شروع مجدد امتحان</button>
+          <button class="btn btn-success btn-lg" id="completeMediaBtn">🏆 ثبت نمره و دریافت +80 XP</button>
         </div>
       </div>
     `;
@@ -1141,6 +1523,7 @@
       document.querySelectorAll("[data-open-media]").forEach((card) => {
         card.addEventListener("click", () => {
           activeMediaId = card.dataset.openMedia;
+          resetCinemaFor(activeMediaId);
           render();
           window.scrollTo({ top: 0, behavior: "smooth" });
         });
@@ -1149,47 +1532,165 @@
     }
 
     const m = window.MEDIA_LAB.find((x) => x.id === activeMediaId);
+    if (!m) return;
+
     document.getElementById("backMediaBtn")?.addEventListener("click", () => {
       cleanupRunningTasks();
+      cinema.playing = false;
       activeMediaId = null;
       render();
     });
 
-    document.getElementById("playAllMediaBtn")?.addEventListener("click", () => {
+    // Mode switchers
+    document.getElementById("modeTheaterBtn")?.addEventListener("click", () => {
       cleanupRunningTasks();
-      stopAudioSeq = window.AudioEngine.speakSequence(m.lines.map((l) => l.text), m.lang, {
-        onItemStart: (i) => {
-          document.querySelectorAll(".lyric-line").forEach((el) => (el.style.borderColor = ""));
-          const el = document.getElementById(`mediaLine_${i}`);
-          if (el) el.style.borderColor = "var(--accent)";
-        },
-        onFinish: () => document.querySelectorAll(".lyric-line").forEach((el) => (el.style.borderColor = ""))
+      cinema.playing = false;
+      cinema.mode = "theater";
+      render();
+    });
+    document.getElementById("switchBackTheaterBtn")?.addEventListener("click", () => {
+      cinema.mode = "theater";
+      render();
+    });
+    document.getElementById("modeYoutubeBtn")?.addEventListener("click", () => {
+      cleanupRunningTasks();
+      cinema.playing = false;
+      cinema.mode = "youtube";
+      render();
+    });
+    document.getElementById("loadCustomYtBtn")?.addEventListener("click", () => {
+      const val = document.getElementById("customYtInput")?.value || "";
+      if (!extractYouTubeId(val)) {
+        window.showToast("لطفاً یک لینک معتبر یوتیوب وارد کن!");
+        return;
+      }
+      cinema.customYtId = val;
+      render();
+    });
+
+    // Play / Pause / Next / Prev
+    document.getElementById("cinemaPlayBtn")?.addEventListener("click", () => {
+      if (cinema.playing) {
+        cleanupRunningTasks();
+        cinema.playing = false;
+        cinema.shadowWaiting = false;
+        updateCinemaDOM(m);
+      } else {
+        if (cinema.mode === "youtube") cinema.mode = "theater";
+        playCinemaFrom(m, cinema.activeIdx);
+      }
+    });
+
+    document.getElementById("cinemaPrevBtn")?.addEventListener("click", () => {
+      const next = Math.max(0, cinema.activeIdx - 1);
+      playCinemaFrom(m, next);
+    });
+
+    document.getElementById("cinemaNextBtn")?.addEventListener("click", () => {
+      const next = Math.min(m.lines.length - 1, cinema.activeIdx + 1);
+      playCinemaFrom(m, next);
+    });
+
+    // Scrubber segments & direct line click
+    document.querySelectorAll("[data-scrub-idx]").forEach((seg) => {
+      seg.addEventListener("click", () => playCinemaFrom(m, Number(seg.dataset.scrubIdx)));
+    });
+    document.querySelectorAll("[data-play-from]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        playCinemaFrom(m, Number(btn.dataset.playFrom));
+      });
+    });
+    document.querySelectorAll("[data-line-idx]").forEach((card) => {
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("button")) return;
+        const idx = Number(card.dataset.lineIdx);
+        if (cinema.blindMode) card.classList.toggle("revealed-blind");
+        playCinemaFrom(m, idx);
       });
     });
 
+    // Study superpower toggles
+    document.getElementById("toggleSlowBtn")?.addEventListener("click", () => {
+      cinema.slow = !cinema.slow;
+      render();
+    });
+    document.getElementById("toggleLoopBtn")?.addEventListener("click", () => {
+      cinema.loopLine = !cinema.loopLine;
+      window.showToast(cinema.loopLine ? "🔁 تکرار همین جمله روشن شد!" : "تکرار جمله خاموش شد.");
+      render();
+    });
+    document.getElementById("toggleShadowBtn")?.addEventListener("click", () => {
+      cinema.shadowMode = !cinema.shadowMode;
+      window.showToast(cinema.shadowMode ? "🎙️ حالت سایه‌گویی روشن شد! بعد هر جمله مکث می‌کنه تا بلند تکرار کنی." : "سایه‌گویی خاموش شد.");
+      render();
+    });
+    document.getElementById("toggleBlindBtn")?.addEventListener("click", () => {
+      cinema.blindMode = !cinema.blindMode;
+      render();
+    });
+    document.getElementById("toggleOrigBtn")?.addEventListener("click", () => {
+      cinema.showOrig = !cinema.showOrig;
+      render();
+    });
+    document.getElementById("togglePronBtn")?.addEventListener("click", () => {
+      cinema.showPron = !cinema.showPron;
+      render();
+    });
+    document.getElementById("toggleFaBtn")?.addEventListener("click", () => {
+      cinema.showFa = !cinema.showFa;
+      render();
+    });
+
+    // Save word from movie directly to SRS deck!
+    document.querySelectorAll("[data-save-srs]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const [lIdx, vIdx] = btn.dataset.saveSrs.split("_").map(Number);
+        const ln = m.lines[lIdx];
+        const v = ln && ln.vocab[vIdx];
+        if (!v) return;
+        const res = window.SRS.addCustomWord(m.lang, {
+          w: v.w, tr: v.tr, pron: v.pron, fa: v.fa, ex: ln.text, exFa: ln.fa
+        }, m.title);
+        updateChrome();
+        window.showToast(res.existed ? `«${v.w}» قبلاً تو مرور هوشمندت هست!` : `🧠 «${v.w}» به مرور هوشمند اضافه شد! (+5 XP)`);
+      });
+    });
+
+    // Exam handlers
     document.querySelectorAll("[data-mq-idx]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const qIdx = Number(btn.dataset.mqIdx);
         const val = btn.dataset.mqVal;
         const q = m.quiz[qIdx];
+        cinema.examAnswers[qIdx] = val;
         if (val === q.answer) {
-          btn.classList.add("correct");
-          window.AudioEngine.speak(val, m.lang);
-          window.SRS.addXp(10);
+          if (q.type !== "listen") window.AudioEngine.speak(val, m.lang);
+          window.SRS.addXp(15);
           updateChrome();
-          window.showToast("🎯 دقیقاً درسته! (+10 XP)");
+          window.showToast("🎯 عالی! دقیقاً درسته (+15 XP)");
         } else {
-          btn.classList.add("wrong");
-          window.showToast("یه بار دیگه امتحان کن!");
+          window.showToast("❌ اشتباه بود، جواب درست با رنگ سبز مشخص شد!");
         }
+        render();
       });
     });
 
+    document.getElementById("retryExamBtn")?.addEventListener("click", () => {
+      cinema.examAnswers = {};
+      cinema.examSubmitted = false;
+      render();
+    });
+
     document.getElementById("completeMediaBtn")?.addEventListener("click", () => {
+      cinema.examSubmitted = true;
       window.SRS.markMediaCompleted(m.id);
+      window.SRS.addXp(20);
       updateChrome();
       launchConfetti();
-      window.showToast("🎵 ایول! این اثر تکمیل شد (+60 XP)!");
+      window.showToast("🏆 ایول! امتحان این سکانس ثبت شد (+80 XP)!");
+      render();
     });
   }
 

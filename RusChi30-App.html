@@ -1223,6 +1223,307 @@ button {
   .toast-container { bottom: 76px; left: 12px; right: 12px; }
 }
 
+/* ==========================================================
+   Interactive Cinema Studio (Synced Subtitles, YT & Karaoke)
+   ========================================================== */
+
+.cinema-stage-card {
+  background: linear-gradient(160deg, #0d1428, #141d38);
+  border: 1px solid var(--border-strong);
+  border-radius: 22px;
+  overflow: hidden;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5);
+  margin-bottom: 20px;
+}
+
+.cinema-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 12px 18px;
+  background: rgba(0, 0, 0, 0.35);
+  border-bottom: 1px solid var(--border);
+}
+
+.cinema-screen {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 440px;
+  background: radial-gradient(circle at 20% 20%, rgba(56, 189, 248, 0.22), transparent 45%),
+              radial-gradient(circle at 80% 75%, rgba(244, 63, 94, 0.22), transparent 45%),
+              #070b16;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  overflow: hidden;
+}
+
+.cinema-screen.zh-bg {
+  background: radial-gradient(circle at 20% 20%, rgba(245, 158, 11, 0.22), transparent 45%),
+              radial-gradient(circle at 80% 75%, rgba(16, 185, 129, 0.22), transparent 45%),
+              #0c0f18;
+}
+
+.cinema-screen iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.theater-visual {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 24px;
+  text-align: center;
+  position: relative;
+}
+
+.theater-speaker-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--accent);
+  margin-bottom: 10px;
+}
+
+.theater-sub-orig {
+  font-size: clamp(1.2rem, 2.5vw, 1.85rem);
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 3px 16px rgba(0, 0, 0, 0.85);
+  max-width: 820px;
+  line-height: 1.4;
+}
+
+.theater-sub-tr {
+  font-size: 0.96rem;
+  color: var(--accent);
+  margin-top: 6px;
+  font-weight: 600;
+}
+
+.theater-sub-pron {
+  font-size: 0.88rem;
+  color: #cbd5e1;
+  margin-top: 2px;
+}
+
+.theater-sub-fa {
+  margin-top: 10px;
+  padding: 6px 16px;
+  border-radius: 10px;
+  background: rgba(0, 0, 0, 0.65);
+  color: #fde68a;
+  font-size: clamp(0.95rem, 1.7vw, 1.15rem);
+  font-weight: 800;
+  border: 1px solid rgba(253, 230, 138, 0.25);
+}
+
+.shadowing-banner {
+  position: absolute;
+  top: 14px;
+  inset-inline: 16px;
+  margin: 0 auto;
+  max-width: 420px;
+  padding: 8px 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, rgba(168, 85, 247, 0.92), rgba(236, 72, 153, 0.92));
+  color: #fff;
+  font-weight: 800;
+  font-size: 0.88rem;
+  text-align: center;
+  animation: pulseSoft 1s infinite;
+}
+
+@keyframes pulseSoft {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.03); }
+}
+
+.cinema-controls {
+  padding: 12px 16px;
+  background: rgba(7, 11, 22, 0.92);
+  border-top: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.cinema-timeline-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.cinema-scrubber {
+  flex: 1;
+  height: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 999px;
+  overflow: hidden;
+  display: flex;
+  gap: 3px;
+}
+
+.scrub-seg {
+  flex: 1;
+  height: 100%;
+  background: rgba(255, 255, 255, 0.14);
+  cursor: pointer;
+  transition: background 0.2s;
+}
+
+.scrub-seg.passed { background: var(--success); }
+.scrub-seg.active { background: var(--accent); box-shadow: 0 0 10px var(--accent); }
+
+.cinema-btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cinema-toggle-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.chip-toggle {
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  transition: all 0.16s;
+}
+
+.chip-toggle.on {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* Synced Highlighting Subtitle Cards */
+.lyric-line {
+  position: relative;
+  transition: all 0.28s ease;
+  cursor: pointer;
+  border-right: 4px solid transparent;
+}
+
+.lyric-line:hover {
+  border-color: rgba(255, 255, 255, 0.22);
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.lyric-line.active-line {
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.18), rgba(168, 85, 247, 0.16));
+  border-color: var(--accent);
+  border-right-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent), 0 10px 26px rgba(0, 0, 0, 0.35);
+  transform: scale(1.01);
+}
+
+body.theme-zh .lyric-line.active-line {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(16, 185, 129, 0.16));
+}
+
+.lyric-line.passed-line {
+  opacity: 0.58;
+  border-right-color: var(--success);
+}
+
+.lyric-line.passed-line:hover {
+  opacity: 0.95;
+}
+
+.line-status-pill {
+  font-size: 0.7rem;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.line-status-pill.live {
+  background: var(--accent);
+  color: #04101e;
+}
+
+.line-status-pill.done {
+  background: rgba(34, 197, 94, 0.2);
+  color: #86efac;
+}
+
+.blind-blur {
+  filter: blur(7px);
+  user-select: none;
+  transition: filter 0.2s;
+}
+
+.blind-blur:hover, .lyric-line.revealed-blind .blind-blur {
+  filter: none;
+}
+
+.vocab-save-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 3px 6px 3px 9px;
+  font-size: 0.8rem;
+}
+
+.vocab-save-btn {
+  padding: 2px 7px;
+  border-radius: 7px;
+  background: rgba(168, 85, 247, 0.2);
+  color: #e9d5ff;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.vocab-save-btn:hover {
+  background: #a855f7;
+  color: #fff;
+}
+
+.yt-paste-bar {
+  display: flex;
+  gap: 8px;
+  padding: 10px 16px;
+  background: rgba(255, 255, 255, 0.03);
+  border-top: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.yt-paste-input {
+  flex: 1;
+  min-width: 220px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--bg);
+  border: 1px solid var(--border-strong);
+  font-size: 0.82rem;
+}
+
 </style>
 </head>
 <body class="theme-dual">
@@ -3554,661 +3855,1486 @@ window.CHINESE_DAYS = [
 
 ;
 /* ==========================================================
-   Cinema & Music Lab — Russian & Chinese Pop Songs + Movies/Series
+   Interactive Cinema & Music Studio Data
+   10 High-Rated Romantic & Comedy Russian/Chinese Movies & Series
+   + 7 Iconic Songs — All with 4-Layer Synced Subtitles & Exams
    ========================================================== */
 
 window.MEDIA_LAB = [
-  // ===================== RUSSIAN SONGS =====================
+  // ==========================================================
+  // RUSSIAN MOVIES & SERIES (Romantic, Comedy, Modern Hits)
+  // ==========================================================
+  {
+    id: "ru_movie_holop2",
+    lang: "ru",
+    type: "movie",
+    genre: "comedy",
+    genreLabel: "کمدی رمانتیک 😂❤️",
+    year: 2024,
+    rating: "⭐ باکس‌آفیس #1 روسیه",
+    title: "Холоп 2 (رعیت ۲ / خولوپ ۲)",
+    artist: "میلوُش بیکوویچ • آگلایا تاراسووا",
+    vibe: "کمدی فوق‌العاده خنده‌دار + عاشقانه • مدرن ۲۰۲۴",
+    level: "A2–B1",
+    youtubeId: "yENMDlmoWzU",
+    youtubeSearch: "https://www.youtube.com/watch?v=yENMDlmoWzU",
+    posterEmoji: "👑😂",
+    intro: "پرفروش‌ترین کمدی رمانتیک ۲۰۲۴ روسیه! گریشا (میلوُش بیکوویچ) تصمیم می‌گیره یک دختر لوس و ثروتمند به اسم کاتیا رو با یک نمایش کامل به سال ۱۸۱۲ برگردونه تا آدمش کنه — و وسط این کمدی پرماجرا، ماجرای عاشقانه شروع می‌شه!",
+    lines: [
+      {
+        start: 0, end: 5, speaker: "Гриша", gender: "m",
+        text: "Ты правда думаешь, что деньги решают всё?",
+        tr: "Ty právda dúmayesh, chto déngi resháyut vsyo?",
+        pron: "تی پراودا دومایِش، شتو دِنگی رِشایوت وسیو؟",
+        fa: "واقعاً فکر می‌کنی پول همه‌چیز رو حل می‌کنه؟",
+        note: "решать всё = همه‌چیز رو حل کردن.",
+        vocab: [
+          { w: "правда", tr: "právda", pron: "پراودا", fa: "واقعاً / حقیقت" },
+          { w: "деньги", tr: "déngi", pron: "دِنگی", fa: "پول" },
+          { w: "решают", tr: "resháyut", pron: "رِشایوت", fa: "حل می‌کنند" }
+        ]
+      },
+      {
+        start: 5, end: 11, speaker: "Катя", gender: "f",
+        text: "Не всё, конечно, но почти всё! Где мой телефон?",
+        tr: "Ne vsyo, konéchno, no pochtí vsyo! Gde moy telefón?",
+        pron: "نِ وسیو، کانِشنا، نو پاچتی وسیو! گدِ موی تِلِفون؟",
+        fa: "همه‌چیز که نه البته، ولی تقریباً همه‌چیز! گوشیم کجاست؟",
+        note: "почти (پاچتی) = تقریباً — خیلی پرکاربرد در مکالمه!",
+        vocab: [
+          { w: "конечно", tr: "konéchno", pron: "کانِشنا", fa: "البته" },
+          { w: "почти", tr: "pochtí", pron: "پاچتی", fa: "تقریباً" },
+          { w: "телефон", tr: "telefón", pron: "تِلِفون", fa: "گوشی" }
+        ]
+      },
+      {
+        start: 11, end: 17, speaker: "Гриша", gender: "m",
+        text: "Добро пожаловать в тысяча восемьсот двенадцатый год!",
+        tr: "Dobró pozhálovat v týsyacha vosemsót dvenádtsatyy god!",
+        pron: "دابرو پاژالاوات و تیسیچا واسِمسوت دوِنادتساتی گود!",
+        fa: "به سال ۱۸۱۲ خوش اومدی!",
+        note: "Добро пожаловать = خوش آمدید (عبارت طلایی مهمان‌نوازی).",
+        vocab: [
+          { w: "Добро пожаловать", tr: "Dobró pozhálovat", pron: "دابرو پاژالاوات", fa: "خوش آمدید" },
+          { w: "год", tr: "god", pron: "گود", fa: "سال" }
+        ]
+      },
+      {
+        start: 17, end: 23, speaker: "Катя", gender: "f",
+        text: "Вы с ума сошли?! Это какой-то розыгрыш?",
+        tr: "Vy s umá soshlí?! Éto kakóy-to rózygrysh?",
+        pron: "وی س اوما ساشلی؟! اِتا کاکوی-تا روزیگریش؟",
+        fa: "دیوونه شدید؟! این یه جور شوخی و دوربین مخفیه؟",
+        note: "сойти с ума (س اوما ساشلی) = عقل از سر پریدن / دیوونه شدن!",
+        vocab: [
+          { w: "с ума сошли", tr: "s umá soshlí", pron: "س اوما ساشلی", fa: "دیوونه شدید" },
+          { w: "розыгрыш", tr: "rózygrysh", pron: "روزیگریش", fa: "شوخی / پرنک" }
+        ]
+      },
+      {
+        start: 23, end: 29, speaker: "Гриша", gender: "m",
+        text: "Нет, это твой шанс стать настоящим человеком.",
+        tr: "Net, éto tvoy shans stat nastoyáshchim chelovékom.",
+        pron: "نیِت، اِتا توی شانس ستات ناستایاشیم چِلاوِکُم.",
+        fa: "نه، این شانس توئه که تبدیل به یک آدم واقعی بشی.",
+        note: "стать + پادژ ابزاری (человеком) = تبدیل شدن به...",
+        vocab: [
+          { w: "шанс", tr: "shans", pron: "شانس", fa: "شانس / فرصت" },
+          { w: "настоящий", tr: "nastoyáshchiy", pron: "ناستایشی", fa: "واقعی / اصیل" }
+        ]
+      },
+      {
+        start: 29, end: 36, speaker: "Катя", gender: "f",
+        text: "Ладно, признаю... рядом с тобой мне впервые не скучно.",
+        tr: "Ládno, priznayú... ryádom s tobóy mne vpervýye ne skúchno.",
+        pron: "لادنا، پریزنایو... ریادُم س تابوی مِنه وپِروی‌یه نِ اسکوچنا.",
+        fa: "باشه اعتراف می‌کنم... کنار تو برای اولین بار حوصله‌ام سر نمیره.",
+        note: "рядом с тобой = کنار تو | впервые = برای اولین بار!",
+        vocab: [
+          { w: "признаю", tr: "priznayú", pron: "پریزنایو", fa: "اعتراف می‌کنم" },
+          { w: "рядом", tr: "ryádom", pron: "ریادُم", fa: "کنار / نزدیک" },
+          { w: "скучно", tr: "skúchno", pron: "اسکوچنا", fa: "کسل‌کننده" }
+        ]
+      }
+    ],
+    quiz: [
+      {
+        type: "blank",
+        prompt: "Вы с _____ сошли?! Это какой-то розыгрыш?",
+        hint: "عقل / ذهن (اصطلاح: دیوونه شدید؟)",
+        answer: "ума",
+        options: ["ума", "дома", "года", "сна"],
+        lineIdx: 3
+      },
+      {
+        type: "listen",
+        lineIdx: 0,
+        question: "گریشا تو این جمله دقیقاً چی می‌پرسه؟",
+        answer: "واقعاً فکر می‌کنی پول همه‌چیز رو حل می‌کنه؟",
+        options: [
+          "واقعاً فکر می‌کنی پول همه‌چیز رو حل می‌کنه؟",
+          "چرا گوشیت رو خونه جا گذاشتی؟",
+          "به سال ۱۸۱۲ خوش اومدی!",
+          "کنار تو حوصله‌ام سر نمیره."
+        ]
+      },
+      {
+        type: "blank",
+        prompt: "Нет, это твой _____ стать настоящим человеком.",
+        hint: "شانس / فرصت",
+        answer: "шанс",
+        options: ["шанс", "телефон", "розыгрыш", "год"],
+        lineIdx: 4
+      }
+    ]
+  },
+
+  {
+    id: "ru_movie_led3",
+    lang: "ru",
+    type: "movie",
+    genre: "romance",
+    genreLabel: "عاشقانه موزیکال ❤️⛸️",
+    year: 2024,
+    rating: "⭐ 8.2 Kinopoisk",
+    title: "Лёд 3 (یخ ۳ — عشق روی دریاچه بایکال)",
+    artist: "الکساندر پتروف • آنا ساورانسکایا • استپان بلوزروف",
+    vibe: "عاشقانه احساسی و مدرن ۲۰۲۴ • پر از دیالوگ‌های دلنشین",
+    level: "A2–B1",
+    youtubeSearch: "https://www.youtube.com/results?search_query=Лёд+3+официальный+трейлер+2024",
+    posterEmoji: "⛸️❄️",
+    intro: "جدیدترین قسمت از محبوب‌ترین سه‌گانه عاشقانه روسیه (۲۰۲۴)! داستان نادیا که رویای قهرمانی پاتیناژ روی یخ رو داره و عاشق یک بازیکن هاکی سرسخت از مسکو می‌شه؛ پر از جملات احساسی، انگیزشی و واقعی روسی!",
+    lines: [
+      {
+        start: 0, end: 6, speaker: "Надя", gender: "f",
+        text: "Я мечтала об этом с самого детства — выйти на лёд и победить.",
+        tr: "Ya mechtála ob étom s sámovo détstva — výyti na lyod i pobedít.",
+        pron: "یا مِچتالا آب اِتُم س ساماوا دِتستوا — ویتی نا لیود ای پابِدیت.",
+        fa: "از همون بچگی رویای اینو داشتم که بیام روی یخ و برنده بشم.",
+        note: "мечтать о + مکانی = رویای چیزی رو داشتن.",
+        vocab: [
+          { w: "мечтала", tr: "mechtála", pron: "مِچتالا", fa: "رویا داشتم" },
+          { w: "детство", tr: "détstvo", pron: "دِتستوا", fa: "کودکی" },
+          { w: "победить", tr: "pobedít", pron: "پابِدیت", fa: "برنده شدن" }
+        ]
+      },
+      {
+        start: 6, end: 12, speaker: "Сергей", gender: "m",
+        text: "Ты невероятная! Когда ты катаешься, я не могу отвести взгляд.",
+        tr: "Ty neveroyátnaya! Kogdá ty katáyeshsya, ya ne mogú otvestí vzglyad.",
+        pron: "تی نِوِرایاتنایا! کاگدا تی کاتایِشسا، یا نِ ماگو آتوِستی وزگلیاد.",
+        fa: "تو فوق‌العاده‌ای! وقتی اسکیت می‌کنی، نمی‌تونم چشم ازت بردارم.",
+        note: "не могу отвести взгляд = نمی‌تونم چشم بردارم (جمله عاشقانه طلایی!).",
+        vocab: [
+          { w: "невероятная", tr: "neveroyátnaya", pron: "نِوِرایاتنایا", fa: "فوق‌العاده / باورنکردنی" },
+          { w: "взгляд", tr: "vzglyad", pron: "وزگلیاد", fa: "نگاه" }
+        ]
+      },
+      {
+        start: 12, end: 18, speaker: "Отец (Саша)", gender: "m",
+        text: "Я просто хочу защитить тебя от боли, дочка.",
+        tr: "Ya prósto khochú zashchitít tebyá ot bóli, dóchka.",
+        pron: "یا پراستا خاچو زاشیتیت تِبیا آت بالی، دوچکا.",
+        fa: "فقط می‌خوام ازت در برابر درد محافظت کنم، دخترم.",
+        note: "защитить от = محافظت کردن در برابرِ.",
+        vocab: [
+          { w: "защитить", tr: "zashchitít", pron: "زاشیتیت", fa: "محافظت کردن" },
+          { w: "боль", tr: "bol", pron: "بول", fa: "درد" },
+          { w: "дочка", tr: "dóchka", pron: "دوچکا", fa: "دخترم (صمیمی)" }
+        ]
+      },
+      {
+        start: 18, end: 24, speaker: "Надя", gender: "f",
+        text: "Папа, любовь — это не слабость, это то, что даёт мне силы!",
+        tr: "Pápa, lyubóv — éto ne slábost, éto to, chto dayót mne síly!",
+        pron: "پاپا، لیوبوُف — اِتا نِ اسلابُست، اِتا تو، شتو دایوت مِنه سیلی!",
+        fa: "بابا، عشق ضعف نیست؛ همون چیزیه که بهم قدرت می‌ده!",
+        note: "давать силы = قدرت و انرژی دادن.",
+        vocab: [
+          { w: "слабость", tr: "slábost", pron: "اسلابُست", fa: "ضعف" },
+          { w: "силы", tr: "síly", pron: "سیلی", fa: "قدرت / توان" }
+        ]
+      },
+      {
+        start: 24, end: 30, speaker: "Сергей", gender: "m",
+        text: "Обещай мне одно: что бы ни случилось, мы справимся вместе.",
+        tr: "Obeshcháy mne odnó: chto by ni sluchílos, my správimsya vméste.",
+        pron: "آبِشای مِنه آدنو: شتو بی نی اسلوچیلاس، می سپراویمسا ومِسته.",
+        fa: "یک قول بهم بده: هر اتفاقی هم بیفته، با هم از پسش برمیایم.",
+        note: "что бы ни случилось = هر اتفاقی بیفته | справиться = از پسش برآمدن!",
+        vocab: [
+          { w: "обещай", tr: "obeshcháy", pron: "آبِشای", fa: "قول بده" },
+          { w: "справимся", tr: "správimsya", pron: "سپراویمسا", fa: "از پسش برمیایم" },
+          { w: "вместе", tr: "vméste", pron: "ومِسته", fa: "با هم" }
+        ]
+      }
+    ],
+    quiz: [
+      {
+        type: "blank",
+        prompt: "Папа, любовь — это не слабость, это то, что даёт мне _____!",
+        hint: "قدرت / نیرو",
+        answer: "силы",
+        options: ["силы", "детство", "лёд", "боль"],
+        lineIdx: 3
+      },
+      {
+        type: "listen",
+        lineIdx: 4,
+        question: "سرگی چه قولی از نادیا می‌خواد؟",
+        answer: "هر اتفاقی هم بیفته، با هم از پسش برمیایم.",
+        options: [
+          "هر اتفاقی هم بیفته، با هم از پسش برمیایم.",
+          "از همون بچگی رویای قهرمانی داشتم.",
+          "فقط می‌خوام ازت محافظت کنم.",
+          "بیا فردا بریم مسکو."
+        ]
+      },
+      {
+        type: "blank",
+        prompt: "Я не могу отвести _____.",
+        hint: "نگاه (چشم برداشتن)",
+        answer: "взгляд",
+        options: ["взгляд", "шанс", "снег", "голос"],
+        lineIdx: 1
+      }
+    ]
+  },
+
+  {
+    id: "ru_movie_kuhnya",
+    lang: "ru",
+    type: "movie",
+    genre: "comedy",
+    genreLabel: "سریال کمدی رمانتیک 😂🍽️",
+    year: 2023,
+    rating: "⭐ 8.4 IMDb / 8.2 KP",
+    title: "سریال Кухня (آشپزخانه — کمدی مسکو)",
+    artist: "مارک بوگاتیریوف • النا پودکامیسکایا • دیمیتری نظروف",
+    vibe: "بهترین سریال کمدی-عاشقانه تاریخ روسیه برای یادگیری مکالمه!",
+    level: "A2–B1",
+    youtubePlaylist: "PLw6bH6-w_dO4Y-05p8P7jP3T9A6-K55h2",
+    youtubeSearch: "https://www.youtube.com/results?search_query=Кухня+Сезон+1+Серия+1+СТС",
+    posterEmoji: "👨‍🍳❤️",
+    intro: "ماکس، یک آشپز جوان و شوخ‌طبع، وارد مجلل‌ترین رستوران مسکو می‌شه و همزمان هم باید از پس سرآشپز عصبی ولی بامزه بربیاد، هم دل مدیر جذاب رستوران (ویکا) رو به دست بیاره! فوق‌العاده برای روسیِ زنده و سریع.",
+    lines: [
+      {
+        start: 0, end: 5, speaker: "Шеф", gender: "m",
+        text: "Огузок! Где мой соус?! Гости ждут уже десять минут!",
+        tr: "Ogúzok! Gde moy sóus?! Gósti zhdut uzhé désyat minút!",
+        pron: "آگوزوک! گدِ موی سُئوس؟! گاستی ژدوت اوژه دِسیات مینوت!",
+        fa: "بچه! سس من کجاست؟! مهمون‌ها ده دقیقه‌ست منتظرن!",
+        note: "Огузок تکیه‌کلام بامزه و معروف سرآشپز این سریاله!",
+        vocab: [
+          { w: "гости", tr: "gósti", pron: "گاستی", fa: "مهمان‌ها" },
+          { w: "ждут", tr: "zhdut", pron: "ژدوت", fa: "منتظرند" }
+        ]
+      },
+      {
+        start: 5, end: 11, speaker: "Макс", gender: "m",
+        text: "Шеф, спокойно, без паники! Всё готово и пахнет божественно!",
+        tr: "Shef, spokóyno, bez pániki! Vsyo gotóvo i pákhnet bozhéstvenno!",
+        pron: "شِف، اسپاکوینا، بِز پانیکی! وسیو گاتووا ای پاخنِت باژِستوِنا!",
+        fa: "سرآشپز آروم باش، بدون استرس! همه‌چیز آماده‌ست و بوش بهشتیه!",
+        note: "пахнет + قید = بوی ... می‌ده!",
+        vocab: [
+          { w: "спокойно", tr: "spokóyno", pron: "اسپاکوینا", fa: "آروم / خونسرد" },
+          { w: "готово", tr: "gotóvo", pron: "گاتووا", fa: "آماده" },
+          { w: "пахнет", tr: "pákhnet", pron: "پاخنِت", fa: "بو می‌دهد" }
+        ]
+      },
+      {
+        start: 11, end: 17, speaker: "Вика", gender: "f",
+        text: "Макс, ты опять опоздал? У тебя каждый день новое приключение!",
+        tr: "Maks, ty opyát opazdál? U tebyá kázhdyy den nóvoye priklyuchéniye!",
+        pron: "ماکس، تی آپیات آپازدال؟ او تِبیا کاژدی دِن نووایه پریکلیوچِنی‌یه!",
+        fa: "ماکس، بازم دیر اومدی؟ تو هر روز یک ماجراجویی جدید داری!",
+        note: "опять = دوباره / بازم (با کمی گلایه).",
+        vocab: [
+          { w: "опять", tr: "opyát", pron: "آپیات", fa: "دوباره / بازم" },
+          { w: "опоздал", tr: "opazdál", pron: "آپازدال", fa: "دیر کردی" },
+          { w: "приключение", tr: "priklyuchéniye", pron: "پریکلیوچِنی‌یه", fa: "ماجراجویی" }
+        ]
+      },
+      {
+        start: 17, end: 23, speaker: "Макс", gender: "m",
+        text: "Просто я бежал купить тебе любимый кофе. Ты же не сердишься?",
+        tr: "Prósto ya bezhál kupít tebé lyubímyy kófe. Ty zhe ne sérdishsya?",
+        pron: "پراستا یا بِژال کوپیت تِبه لیوبیمی کوفه. تی ژِ نِ سِردیشسا؟",
+        fa: "فقط دویدم برات قهوه مورد علاقه‌ات رو بخرم. عصبانی که نیستی؟",
+        note: "Ты же не... = مگه نه اینکه ... نیستی؟ (لحن شیرین و قانع‌کننده!).",
+        vocab: [
+          { w: "любимый", tr: "lyubímyy", pron: "لیوبیمی", fa: "مورد علاقه" },
+          { w: "сердиться", tr: "serdítsya", pron: "سِردیتسا", fa: "عصبانی / دلخور شدن" }
+        ]
+      },
+      {
+        start: 23, end: 29, speaker: "Вика", gender: "f",
+        text: "Ох, с тобой невозможно спорить! Ладно, иди работай, повар.",
+        tr: "Okh, s tobóy nevozmózhno spórit! Ládno, idí rabótay, póvar.",
+        pron: "اوخ، س تابوی نِوازماژنا سپاریت! لادنا، ایدی رابوتای، پُوَر.",
+        fa: "آخ، با تو اصلاً نمی‌شه بحث کرد! باشه، برو کار کن سرآشپز.",
+        note: "невозможно = غیرممکن | спорить = بحث و کل‌کل کردن!",
+        vocab: [
+          { w: "невозможно", tr: "nevozmózhno", pron: "نِوازماژنا", fa: "غیرممکن" },
+          { w: "спорить", tr: "spórit", pron: "سپاریت", fa: "بحث کردن" },
+          { w: "повар", tr: "póvar", pron: "پُوَر", fa: "آشپز" }
+        ]
+      }
+    ],
+    quiz: [
+      {
+        type: "blank",
+        prompt: "Макс, ты _____ опоздал? У тебя каждый день приключение!",
+        hint: "دوباره / بازم",
+        answer: "опять",
+        options: ["опять", "вместе", "рядом", "почти"],
+        lineIdx: 2
+      },
+      {
+        type: "listen",
+        lineIdx: 3,
+        question: "ماکس چه بهانه شیرینی برای دیر اومدنش میاره؟",
+        answer: "دویدم برات قهوه مورد علاقه‌ات رو بخرم!",
+        options: [
+          "دویدم برات قهوه مورد علاقه‌ات رو بخرم!",
+          "توی ترافیک مسکو گیر افتادم.",
+          "سس سرآشپز سوخت!",
+          "ساعتم زنگ نزد."
+        ]
+      },
+      {
+        type: "blank",
+        prompt: "С тобой невозможно _____!",
+        hint: "بحث کردن / کل‌کل کردن",
+        answer: "спорить",
+        options: ["спорить", "купить", "спать", "летать"],
+        lineIdx: 4
+      }
+    ]
+  },
+
+  {
+    id: "ru_movie_skates",
+    lang: "ru",
+    type: "movie",
+    genre: "romance",
+    genreLabel: "عاشقانه زمستانی ❤️❄️",
+    year: 2020,
+    rating: "⭐ 7.4 KP / 7.2 IMDb",
+    title: "Серебряные коньки (اسکیت‌های نقره‌ای)",
+    artist: "فیودور فدوتوف • سونیا پریس • نتفلیکس اورجینال روسی",
+    vibe: "عاشقانه افسانه‌ای روی کانال‌های یخ‌زده سن‌پترزبورگ",
+    level: "A2–B1",
+    youtubeSearch: "https://www.youtube.com/results?search_query=Серебряные+коньки+официальный+трейлер",
+    posterEmoji: "✨⛸️",
+    intro: "اولین فیلم روسی که در نتفلیکس جهانی غوغا کرد! عشق میان یک پیک اسکیت‌باز خوش‌قلب و دختر اشراف‌زاده‌ای که آرزوی تحصیل علم داره در سن‌پترزبورگ برفی. روسیِ شیک، واضح و فوق‌العاده رمانتیک!",
+    lines: [
+      {
+        start: 0, end: 6, speaker: "Матвей", gender: "m",
+        text: "Петербург зимой — это совсем другой мир, правда?",
+        tr: "Peterbúrg zimóy — éto sovsém drugóy mir, právda?",
+        pron: "پِتِربورگ زیموی — اِتا ساوسِم دروگوی میر، پراودا؟",
+        fa: "پترزبورگ تو زمستون یک دنیای کاملاً دیگه‌ست، مگه نه؟",
+        note: "совсем другой = کاملاً متفاوت.",
+        vocab: [
+          { w: "зимой", tr: "zimóy", pron: "زیموی", fa: "در زمستان" },
+          { w: "другой", tr: "drugóy", pron: "دروگوی", fa: "دیگر / متفاوت" },
+          { w: "мир", tr: "mir", pron: "میر", fa: "دنیا" }
+        ]
+      },
+      {
+        start: 6, end: 12, speaker: "Алиса", gender: "f",
+        text: "Да! Здесь кажется, что любая мечта может сбыться.",
+        tr: "Da! Zdes kázhetsya, chto lyubáya mechtá mózhet sbýtsya.",
+        pron: "دا! زدِس کاژِتسا، شتو لیوبایا مِچتا موژِت زبیتسا.",
+        fa: "آره! اینجا به نظر میاد هر رویایی می‌تونه به حقیقت بپیونده.",
+        note: "мечта сбывается = رویا به حقیقت می‌پیونده (عبارت خیلی قشنگ!).",
+        vocab: [
+          { w: "любая", tr: "lyubáya", pron: "لیوبایا", fa: "هر / هرگونه" },
+          { w: "сбыться", tr: "sbýtsya", pron: "زبیتسا", fa: "به حقیقت پیوستن" }
+        ]
+      },
+      {
+        start: 12, end: 18, speaker: "Матвей", gender: "m",
+        text: "Дай мне руку и просто доверься. Я не дам тебе упасть.",
+        tr: "Day mne rúku i prósto dovérsya. Ya ne dam tebé upást.",
+        pron: "دای مِنه روکو ای پراستا داوِرسا. یا نِ دام تِبه اوپاست.",
+        fa: "دستت رو بهم بده و فقط اعتماد کن. نمی‌ذارم بیفتی.",
+        note: "доверься = اعتماد کن! | упасть = افتادن.",
+        vocab: [
+          { w: "рука", tr: "ruká", pron: "روکا", fa: "دست" },
+          { w: "доверься", tr: "dovérsya", pron: "داوِرسا", fa: "اعتماد کن" },
+          { w: "упасть", tr: "upást", pron: "اوپاست", fa: "افتادن" }
+        ]
+      },
+      {
+        start: 18, end: 25, speaker: "Алиса", gender: "f",
+        text: "Я никогда не забуду эту ночь. Спасибо, что ты появился в моей жизни.",
+        tr: "Ya nikogdá ne zabúdu étu noch. Spasíbo, chto ty poyavílsya v moyéy zhízni.",
+        pron: "یا نیکاگدا نِ زابودو اِتو نوچ. اسپاسیبو، شتو تی پایاویلسا و مایِی ژیزنی.",
+        fa: "هیچ‌وقت این شب رو فراموش نمی‌کنم. ممنون که تو زندگیم پیدا شدی.",
+        note: "появиться в жизни = وارد زندگی کسی شدن!",
+        vocab: [
+          { w: "никогда", tr: "nikogdá", pron: "نیکاگدا", fa: "هرگز" },
+          { w: "появился", tr: "poyavílsya", pron: "پایاویلسا", fa: "پیدا شدی / ظاهر شدی" },
+          { w: "жизнь", tr: "zhizn", pron: "ژیزن", fa: "زندگی" }
+        ]
+      }
+    ],
+    quiz: [
+      {
+        type: "blank",
+        prompt: "Дай мне _____ и просто доверься.",
+        hint: "دست",
+        answer: "руку",
+        options: ["руку", "книгу", "зиму", "ночь"],
+        lineIdx: 2
+      },
+      {
+        type: "listen",
+        lineIdx: 3,
+        question: "آلیسا با چه حسی از ماتوی تشکر می‌کنه؟",
+        answer: "هیچ‌وقت این شب رو فراموش نمی‌کنم، ممنون که وارد زندگیم شدی.",
+        options: [
+          "هیچ‌وقت این شب رو فراموش نمی‌کنم، ممنون که وارد زندگیم شدی.",
+          "پترزبورگ تو زمستون خیلی سرده!",
+          "فردا باید به دانشگاه برم.",
+          "اسکیت کردن خیلی سخته."
+        ]
+      }
+    ]
+  },
+
+  {
+    id: "ru_movie_brat",
+    lang: "ru",
+    type: "movie",
+    genre: "classic",
+    genreLabel: "کلاسیک افسانه‌ای 🎬🔥",
+    year: 1997,
+    rating: "⭐ 8.3 Kinopoisk",
+    title: "Брат (برادر — سرگی بادروف)",
+    artist: "سرگی بادروف • سینمای کالت روسیه",
+    vibe: "دیالوگ‌هایی که هر روس از بره!",
+    level: "A2–B1",
+    youtubeSearch: "https://www.youtube.com/results?search_query=Брат+В+чём+сила+брат",
+    posterEmoji: "🧥🎥",
+    intro: "اگه به یک روس بگی «В чём сила, брат?» لبخند می‌زنه و جواب می‌ده «В правде!». فیلم «برادر» با بازی سرگی بادروف بخش جدایی‌ناپذیر فرهنگ روسیه است.",
+    lines: [
+      {
+        start: 0, end: 6, speaker: "Данила", gender: "m",
+        text: "Вот скажи мне, в чём сила? Разве в деньгах?",
+        tr: "Vot skazhí mne, v chyom síla? Rázve v déngakh?",
+        pron: "وُت اسکاژی مِنه، و چوم سیلا؟ رازوِ و دِنگاخ؟",
+        fa: "ببین بهم بگو، قدرت تو چیه؟ مگه تو پوله؟",
+        note: "Разве...? = مگه...؟ (برای پرسش همراه با شک).",
+        vocab: [
+          { w: "сила", tr: "síla", pron: "سیلا", fa: "قدرت" },
+          { w: "разве", tr: "rázve", pron: "رازوِ", fa: "مگر / مگه" }
+        ]
+      },
+      {
+        start: 6, end: 13, speaker: "Данила", gender: "m",
+        text: "Я вот думаю, что сила в правде: у кого правда, тот и сильней!",
+        tr: "Ya vot dúmayu, chto síla v právde: u kovó právda, tot i silnéy!",
+        pron: "یا وُت دومایو، شتو سیلا و پراوده: او کاوو پراودا، توت ای سیلنِی!",
+        fa: "من فکر می‌کنم قدرت در حقیقته: هرکی حق باهاشه، همون قوی‌تره!",
+        note: "у кого... тот и... = هرکس ... دارد، همان...",
+        vocab: [
+          { w: "правда", tr: "právda", pron: "پراودا", fa: "حقیقت" },
+          { w: "сильней", tr: "silnéy", pron: "سیلنِی", fa: "قوی‌تر" }
+        ]
+      },
+      {
+        start: 13, end: 19, speaker: "Данила", gender: "m",
+        text: "Вот ты обманул кого-то, денег нажил — и чего, ты сильнее стал? Нет!",
+        tr: "Vot ty obmanúl kovó-to, déneg názhil — i chevó, ty silnéye stal? Net!",
+        pron: "وُت تی آبمانول کاوو-تا، دِنِگ ناژیل — ای چِوو، تی سیلنِی‌یه ستال؟ نیِت!",
+        fa: "ببین یکی رو فریب دادی و پول درآوردی — خب که چی، قوی‌تر شدی؟ نه!",
+        note: "обмануть = فریب دادن / دروغ گفتن.",
+        vocab: [
+          { w: "обманул", tr: "obmanúl", pron: "آبمانول", fa: "فریب دادی" },
+          { w: "стал", tr: "stal", pron: "ستال", fa: "شدی" }
+        ]
+      }
+    ],
+    quiz: [
+      {
+        type: "blank",
+        prompt: "Я вот думаю, что сила в _____!",
+        hint: "حقیقت",
+        answer: "правде",
+        options: ["правде", "погоде", "воде", "книге"],
+        lineIdx: 1
+      },
+      {
+        type: "listen",
+        lineIdx: 0,
+        question: "دانیلا اینجا چه سوال فلسفی معروفی می‌پرسه؟",
+        answer: "قدرت تو چیه؟ مگه تو پوله؟",
+        options: [
+          "قدرت تو چیه؟ مگه تو پوله؟",
+          "چرا دیر به قرار رسیدی؟",
+          "ساعت چنده و قطار کی میره؟",
+          "کدوم آهنگ رو بیشتر دوست داری؟"
+        ]
+      }
+    ]
+  },
+
+  // ==========================================================
+  // CHINESE MOVIES & C-DRAMAS (2023–2025 Top Rated Romance & Comedy!)
+  // ==========================================================
+  {
+    id: "zh_movie_firstfrost",
+    lang: "zh",
+    type: "movie",
+    genre: "romance",
+    genreLabel: "عاشقانه جدید ۲۰۲۵ ❤️🔥",
+    year: 2025,
+    rating: "⭐ 8.9 MDL (ترند ۲۰۲۵)",
+    title: "难哄 (The First Frost — نخستین سرما)",
+    artist: "بای جینگ‌تینگ • جانگ روئونان • YOUKU",
+    vibe: "داغ‌ترین سریال عاشقانه ۲۰۲۵ چین (دنیای موازی Hidden Love!)",
+    level: "A2–B1",
+    youtubePlaylist: "PLpWatZNpdyOLqLbz8pFo8IA9P9LJsMudE",
+    youtubeSearch: "https://www.youtube.com/playlist?list=PLpWatZNpdyOLqLbz8pFo8IA9P9LJsMudE",
+    posterEmoji: "❄️❤️",
+    intro: "پربحث‌ترین سریال عاشقانه سال ۲۰۲۵ چین! داستان سانگ یان (برادر جذاب قهرمان Hidden Love) و ون یی‌فان که سال‌ها بعد دوباره به هم می‌رسن و هم‌خونه می‌شن! دیالوگ‌هاش آرام، شیک و فوق‌العاده برای مکالمه مدرن چینی.",
+    lines: [
+      {
+        start: 0, end: 5, speaker: "桑延 (Sang Yan)", gender: "m",
+        text: "好久不见，你还记得我吗？",
+        tr: "Hǎojiǔ bújiàn, nǐ hái jìde wǒ ma?",
+        pron: "هائوجیو بوجیِن، نی های جیدِ وو ما؟",
+        fa: "خیلی وقته همو ندیدیم، هنوز منو یادت هست؟",
+        note: "好久不见 (Long time no see) — پرکاربردترین سلام بعد از دوری!",
+        vocab: [
+          { w: "好久不见", tr: "hǎojiǔ bújiàn", pron: "هائوجیو بوجیِن", fa: "خیلی وقته ندیدمت" },
+          { w: "记得", tr: "jìde", pron: "جیدِ", fa: "به یاد داشتن" }
+        ]
+      },
+      {
+        start: 5, end: 11, speaker: "温以凡 (Wen Yifan)", gender: "f",
+        text: "当然记得，这么多年，你一点都没变。",
+        tr: "Dāngrán jìde, zhème duō nián, nǐ yìdiǎn dōu méi biàn.",
+        pron: "دانگ‌ران جیدِ، جِمه دوئو نیِن، نی یی‌دیِن دُو مِی بیِن.",
+        fa: "البته که یادمه، بعد این همه سال اصلاً تغییر نکردی.",
+        note: "一点都没 + فعل = اصلاً و ابداً ... نکردی (ساختار عالی B1!).",
+        vocab: [
+          { w: "当然", tr: "dāngrán", pron: "دانگ‌ران", fa: "البته / معلومه" },
+          { w: "一点都没", tr: "yìdiǎn dōu méi", pron: "یی‌دیِن دُو مِی", fa: "ذره ای ... نه" },
+          { w: "变", tr: "biàn", pron: "بیِن", fa: "تغییر کردن" }
+        ]
+      },
+      {
+        start: 11, end: 17, speaker: "桑延 (Sang Yan)", gender: "m",
+        text: "其实我一直在等你，只是没告诉你。",
+        tr: "Qíshí wǒ yìzhí zài děng nǐ, zhǐshì méi gàosu nǐ.",
+        pron: "چیشِه وو یی‌جِه زای دِنگ نی، جِه‌شِه مِی گائوسو نی.",
+        fa: "در واقع تمام این مدت منتظرت بودم، فقط بهت نگفتم.",
+        note: "一直 (همیشه/پیوسته) + 在等 (در حال انتظار) | 只是 = فقط اینکه.",
+        vocab: [
+          { w: "其实", tr: "qíshí", pron: "چیشِه", fa: "در واقع" },
+          { w: "等", tr: "děng", pron: "دِنگ", fa: "منتظر ماندن" },
+          { w: "告诉", tr: "gàosu", pron: "گائوسو", fa: "گفتن / خبر دادن" }
+        ]
+      },
+      {
+        start: 17, end: 23, speaker: "温以凡 (Wen Yifan)", gender: "f",
+        text: "以后不管发生什么，我们都不要再错过了，好吗？",
+        tr: "Yǐhòu bùguǎn fāshēng shénme, wǒmen dōu búyào zài cuòguò le, hǎo ma?",
+        pron: "یی‌هو بوگوان فاشِنگ شِنمه، وومِن دُو بویائو زای تسوئوگوئو له، هائو ما؟",
+        fa: "از این به بعد هر اتفاقی بیفته، دیگه همدیگه رو از دست ندیم، باشه؟",
+        note: "错过 (از دست دادن فرصت یا آدم مهم) — لغت کلیدی B1!",
+        vocab: [
+          { w: "以后", tr: "yǐhòu", pron: "یی‌هو", fa: "از این به بعد" },
+          { w: "发生", tr: "fāshēng", pron: "فاشِنگ", fa: "اتفاق افتادن" },
+          { w: "错过", tr: "cuòguò", pron: "تسوئوگوئو", fa: "از دست دادن" }
+        ]
+      },
+      {
+        start: 23, end: 29, speaker: "桑延 (Sang Yan)", gender: "m",
+        text: "好，这一次，换我来保护你。",
+        tr: "Hǎo, zhè yícì, huàn wǒ lái bǎohù nǐ.",
+        pron: "هائو، جِ یی‌تسِه، هوان وو لای بائوهو نی.",
+        fa: "باشه، این دفعه نوبت منه که ازت محافظت کنم.",
+        note: "保护 (محافظت کردن) | 换我来 = نوبت منه که...",
+        vocab: [
+          { w: "这一次", tr: "zhè yícì", pron: "جِ یی‌تسِه", fa: "این دفعه" },
+          { w: "保护", tr: "bǎohù", pron: "بائوهو", fa: "محافظت کردن" }
+        ]
+      }
+    ],
+    quiz: [
+      {
+        type: "blank",
+        prompt: "好久不见，你还 _____ 我吗？",
+        hint: "به یاد داشتن",
+        answer: "记得",
+        options: ["记得", "便宜", "下雨", "买单"],
+        lineIdx: 0
+      },
+      {
+        type: "listen",
+        lineIdx: 2,
+        question: "سانگ یان چه رازی رو اعتراف می‌کنه؟",
+        answer: "در واقع تمام این مدت منتظرت بودم، فقط بهت نگفتم.",
+        options: [
+          "در واقع تمام این مدت منتظرت بودم، فقط بهت نگفتم.",
+          "بعد این همه سال اصلاً تغییر نکردی.",
+          "امروز هوا خیلی سرده.",
+          "بیا بریم قهوه بخوریم."
+        ]
+      },
+      {
+        type: "blank",
+        prompt: "这一次，换我来 _____ 你。",
+        hint: "محافظت کردن",
+        answer: "保护",
+        options: ["保护", "忘记", "睡觉", "旅游"],
+        lineIdx: 4
+      }
+    ]
+  },
+
+  {
+    id: "zh_movie_successor",
+    lang: "zh",
+    type: "movie",
+    genre: "comedy",
+    genreLabel: "کمدی شماره ۱ سال ۲۰۲۴ 😂🏆",
+    year: 2024,
+    rating: "⭐ 7.3 IMDb (پرفروش‌ترین کمدی چین)",
+    title: "抓娃娃 (Successor — جانشین)",
+    artist: "شن تنگ • ما لی • کمدی هوشمندانه (سبک Truman Show!)",
+    vibe: "خنده‌دارترین فیلم ۲۰۲۴ چین • پر از دیالوگ‌های بامزه خانوادگی",
+    level: "A2–B1",
+    youtubeId: "T0bHjkkZ1kE",
+    youtubeSearch: "https://www.youtube.com/watch?v=T0bHjkkZ1kE",
+    posterEmoji: "🤣🏠",
+    intro: "یک زوج میلیاردر چینی تصمیم می‌گیرن برای اینکه پسرشون تنبل و لوس بار نیاد، یک محله فقیرنشینِ جعلی بسازن و سال‌ها نقش آدم‌های بی‌پول رو بازی کنن! یک کمدی شاهکار و پرانرژی از شن تنگ.",
+    lines: [
+      {
+        start: 0, end: 5, speaker: "爸爸 (ما چنگ‌گانگ)", gender: "m",
+        text: "儿子，咱们家条件不好，你一定要好好学习！",
+        tr: "Érzi, zánmen jiā tiáojiàn bù hǎo, nǐ yídìng yào hǎohǎo xuéxí!",
+        pron: "آرزِ، زانمِن جیا تیائوجیِن بو هائو، نی یی‌دینگ یائو هائوهائو شوئه‌شی!",
+        fa: "پسرم، وضع مالی خونمون خوب نیست، حتماً باید خوب درس بخونی!",
+        note: "咱们 (zánmen) = ما (خودمانی شمالی) | 条件 = شرایط/امکانات.",
+        vocab: [
+          { w: "儿子", tr: "érzi", pron: "آرزِ", fa: "پسر (فرزند)" },
+          { w: "条件", tr: "tiáojiàn", pron: "تیائوجیِن", fa: "شرایط / امکانات" },
+          { w: "一定", tr: "yídìng", pron: "یی‌دینگ", fa: "حتماً" }
+        ]
+      },
+      {
+        start: 5, end: 11, speaker: "妈妈 (چون‌لان)", gender: "f",
+        text: "快把那辆豪车藏起来！别让孩子看见了！",
+        tr: "Kuài bǎ nà liàng háochē cáng qǐlái! Bié ràng háizi kànjiàn le!",
+        pron: "کوای با نا لیانگ هائوچِه تسانگ چی‌لای! بیِه رانگ هایزِ کان‌جیِن له!",
+        fa: "زود اون ماشین لوکس رو قایم کن! نذار بچه ببینتش!",
+        note: "ساختار 把 (bǎ) + 藏起来 (قایم کردن) — عالی برای تمرین گرامر B1!",
+        vocab: [
+          { w: "豪车", tr: "háochē", pron: "هائوچِه", fa: "ماشین لوکس" },
+          { w: "藏起来", tr: "cáng qǐlái", pron: "تسانگ چی‌لای", fa: "قایم کردن" },
+          { w: "看见", tr: "kànjiàn", pron: "کان‌جیِن", fa: "دیدن" }
+        ]
+      },
+      {
+        start: 11, end: 17, speaker: "马继业 (پسر)", gender: "m",
+        text: "爸，我怎么觉得周围的邻居都有点奇怪呢？",
+        tr: "Bà, wǒ zěnme juéde zhōuwéi de línjū dōu yǒudiǎn qíguài ne?",
+        pron: "با، وو زِنمه جوئه‌ده جووِی ده لین‌جو دُو یودیِن چی‌گوای نه؟",
+        fa: "بابا، چرا احساس می‌کنم همسایه‌های اطرافمون همگی یکم عجیبن؟",
+        note: "怎么觉得... = چرا حس می‌کنم... | 奇怪 = عجیب و مشکوک!",
+        vocab: [
+          { w: "周围", tr: "zhōuwéi", pron: "جووِی", fa: "اطراف" },
+          { w: "邻居", tr: "línjū", pron: "لین‌جو", fa: "همسایه" },
+          { w: "奇怪", tr: "qíguài", pron: "چی‌گوای", fa: "عجیب" }
+        ]
+      },
+      {
+        start: 17, end: 23, speaker: "爸爸", gender: "m",
+        text: "哈哈，你想多了！大家都是普通人，快吃饭吧！",
+        tr: "Hāhā, nǐ xiǎng duō le! Dàjiā dōu shì pǔtōngrén, kuài chīfàn ba!",
+        pron: "هاها، نی شیانگ دوئو له! داجیا دُو شِه پوتونگ‌رِن، کوای چِه‌فان با!",
+        fa: "هاها، زیادی فکر می‌کنی (توهم زدی)! همه آدم‌های معمولی‌ان، زود غذاتو بخور!",
+        note: "你想多了 (زیادی فکر می‌کنی / حساس شدی) — اصطلاح فوق‌پرکاربرد!",
+        vocab: [
+          { w: "想多了", tr: "xiǎng duō le", pron: "شیانگ دوئو له", fa: "زیادی فکر کردی / توهم زدی" },
+          { w: "普通人", tr: "pǔtōngrén", pron: "پوتونگ‌رِن", fa: "آدم معمولی" }
+        ]
+      },
+      {
+        start: 23, end: 29, speaker: "马继业", gender: "m",
+        text: "不对，我总有一天会查清楚真相的！",
+        tr: "Búduì, wǒ zǒng yǒu yìtiān huì chá qīngchu zhēnxiàng de!",
+        pron: "بودوئی، وو زونگ یو یی‌تیِن هوئی چا چینگ‌چو جِن‌شیانگ ده!",
+        fa: "نه یه جای کار می‌لنگه، بالاخره یک روز حقیقت رو کامل درمیارم!",
+        note: "总有一天 = بالاخره یک روز | 真相 = حقیقتِ ماجرا!",
+        vocab: [
+          { w: "总有一天", tr: "zǒng yǒu yìtiān", pron: "زونگ یو یی‌تیِن", fa: "بالاخره یک روز" },
+          { w: "真相", tr: "zhēnxiàng", pron: "جِن‌شیانگ", fa: "حقیقت ماجرا" }
+        ]
+      }
+    ],
+    quiz: [
+      {
+        type: "blank",
+        prompt: "我怎么觉得周围的邻居都有点 _____ 呢？",
+        hint: "عجیب",
+        answer: "奇怪",
+        options: ["奇怪", "便宜", "好吃", "安静"],
+        lineIdx: 2
+      },
+      {
+        type: "listen",
+        lineIdx: 1,
+        question: "مامان با عجله به بابا چی می‌گه؟",
+        answer: "زود اون ماشین لوکس رو قایم کن، نذار بچه ببینتش!",
+        options: [
+          "زود اون ماشین لوکس رو قایم کن، نذار بچه ببینتش!",
+          "فردا بریم مدرسه ثبت‌نام کنیم.",
+          "همه همسایه‌ها آدم‌های معمولی‌ان.",
+          "شام آماده شده بیا بخور."
+        ]
+      },
+      {
+        type: "blank",
+        prompt: "我总有一天会查清楚 _____ 的！",
+        hint: "حقیقت ماجرا",
+        answer: "真相",
+        options: ["真相", "天气", "咖啡", "地铁"],
+        lineIdx: 4
+      }
+    ]
+  },
+
+  {
+    id: "zh_movie_whenifly",
+    lang: "zh",
+    type: "movie",
+    genre: "comedy",
+    genreLabel: "عاشقانه کمدی دبیرستانی ❤️😄",
+    year: 2023,
+    rating: "⭐ 9.0 MDL / 8.0 Douban",
+    title: "当我飞奔向你 (When I Fly Towards You)",
+    artist: "جو یی‌ران • جانگ میائویی • YOUKU Romance",
+    vibe: "شیرین‌ترین و پرانرژی‌ترین عاشقانه کمدی چین • ریتینگ ۹ از ۱۰!",
+    level: "A1–A2",
+    youtubePlaylist: "PLziZGqxoZSXOooZovv_30scT9xnQGTDsy",
+    youtubeSearch: "https://www.youtube.com/playlist?list=PLziZGqxoZSXOooZovv_30scT9xnQGTDsy",
+    posterEmoji: "🏃‍♀️☀️",
+    intro: "سو زای‌زای، یک دختر پرانرژی و بامزه، در نگاه اول عاشق همکلاسی خجالتی و نابغه‌اش (جانگ لورانگ) می‌شه و با شوخی‌ها و مهربونی‌هاش دنیای اونو روشن می‌کنه! جمله‌هاش فوق‌العاده شیرین و آسون برای یادگیری.",
+    lines: [
+      {
+        start: 0, end: 5, speaker: "苏在在 (Su Zaizai)", gender: "f",
+        text: "同学，你叫什么名字？我们可以做朋友吗？",
+        tr: "Tóngxué, nǐ jiào shénme míngzi? Wǒmen kěyǐ zuò péngyou ma?",
+        pron: "تونگ‌شوئه، نی جیائو شِنمه مینگ‌زِ؟ وومِن کِـیی زووُ پِنگ‌یو ما؟",
+        fa: "همکلاسی، اسمت چیه؟ می‌تونیم با هم دوست بشیم؟",
+        note: "同学 = همکلاسی / دانش‌آموز (خطاب خیلی رایج در چین).",
+        vocab: [
+          { w: "同学", tr: "tóngxué", pron: "تونگ‌شوئه", fa: "همکلاسی" },
+          { w: "做朋友", tr: "zuò péngyou", pron: "زووُ پِنگ‌یو", fa: "دوست شدن" }
+        ]
+      },
+      {
+        start: 5, end: 11, speaker: "张陆让 (Zhang Lurang)", gender: "m",
+        text: "我叫张陆让。你每天都这么开心吗？",
+        tr: "Wǒ jiào Zhāng Lùràng. Nǐ měitiān dōu zhème kāixīn ma?",
+        pron: "وو جیائو جانگ لورانگ. نی مِی‌تیِن دُو جِمه کای‌شین ما؟",
+        fa: "اسم من جانگ لورانگه. تو هر روز همین‌قدر خوشحالی؟",
+        note: "这么 + صفت = این‌قدر / همین‌قدر...",
+        vocab: [
+          { w: "每天", tr: "měitiān", pron: "مِی‌تیِن", fa: "هر روز" },
+          { w: "开心", tr: "kāixīn", pron: "کای‌شین", fa: "خوشحال" }
+        ]
+      },
+      {
+        start: 11, end: 17, speaker: "苏在在", gender: "f",
+        text: "因为看到你就会很开心啊！你笑起来特别好看。",
+        tr: "Yīnwèi kàndào nǐ jiù huì hěn kāixīn a! Nǐ xiào qǐlái tèbié hǎokàn.",
+        pron: "یین‌وِی کان‌دائو نی جیو هوئی هِن کای‌شین آ! نی شیائو چی‌لای تِه‌بیِه هائوکان.",
+        fa: "چون همین که تو رو می‌بینم خوشحال می‌شم دیگه! وقتی می‌خندی خیلی جذاب می‌شی.",
+        note: "笑起来 = وقتی لبخند می‌زنی | 好看 = خوشگل/خوش‌چهره.",
+        vocab: [
+          { w: "笑", tr: "xiào", pron: "شیائو", fa: "خندیدن / لبخند زدن" },
+          { w: "特别", tr: "tèbié", pron: "تِه‌بیِه", fa: "خیلی / به‌خصوص" },
+          { w: "好看", tr: "hǎokàn", pron: "هائوکان", fa: "قشنگ / جذاب" }
+        ]
+      },
+      {
+        start: 17, end: 23, speaker: "张陆让", gender: "m",
+        text: "别开玩笑了……好吧，明天放学我教你数学。",
+        tr: "Bié kāi wánxiào le... Hǎo ba, míngtiān fàngxué wǒ jiāo nǐ shùxué.",
+        pron: "بیِه کای وان‌شیائو له... هائو با، مینگ‌تیِن فانگ‌شوئه وو جیائو نی شوشوئه.",
+        fa: "شوخی نکن... باشه، فردا بعد مدرسه بهت ریاضی یاد می‌دم.",
+        note: "开玩笑 = شوخی کردن! (别开玩笑了 = شوخی نکن!).",
+        vocab: [
+          { w: "开玩笑", tr: "kāi wánxiào", pron: "کای وان‌شیائو", fa: "شوخی کردن" },
+          { w: "教", tr: "jiāo", pron: "جیائو", fa: "آموزش دادن" }
+        ]
+      },
+      {
+        start: 23, end: 29, speaker: "苏在在", gender: "f",
+        text: "太棒了！那说好了，拉钩！",
+        tr: "Tài bàng le! Nà shuōhǎo le, lāgōu!",
+        pron: "تای بانگ له! نا شووُهائو له، لاگُو!",
+        fa: "محشره! پس قول شد، انگشت کوچیکه (قولِ دوستانه)!",
+        note: "说好了 (قول شد/قرار شد) | 拉钩 (قول با انگشت کوچیکه)!",
+        vocab: [
+          { w: "太棒了", tr: "tài bàng le", pron: "تای بانگ له", fa: "محشره / عالیه" },
+          { w: "说好了", tr: "shuōhǎo le", pron: "شووُهائو له", fa: "قرار شد / قول شد" }
+        ]
+      }
+    ],
+    quiz: [
+      {
+        type: "blank",
+        prompt: "你 _____ 起来特别好看！",
+        hint: "لبخند زدن / خندیدن",
+        answer: "笑",
+        options: ["笑", "冷", "远", "买"],
+        lineIdx: 2
+      },
+      {
+        type: "listen",
+        lineIdx: 3,
+        question: "جانگ لورانگ بعد از خجالت کشیدن چه پیشنهادی می‌ده؟",
+        answer: "فردا بعد مدرسه بهت ریاضی یاد می‌دم.",
+        options: [
+          "فردا بعد مدرسه بهت ریاضی یاد می‌دم.",
+          "فردا با هم بریم سینما.",
+          "من اصلاً وقت ندارم.",
+          "این کتاب خیلی گرونه."
+        ]
+      }
+    ]
+  },
+
+  {
+    id: "zh_movie_meetyourself",
+    lang: "zh",
+    type: "movie",
+    genre: "romance",
+    genreLabel: "عاشقانه آرامش‌بخش ❤️🌿",
+    year: 2023,
+    rating: "⭐ 8.7 Douban (شاهکار مدرن)",
+    title: "去有风的地方 (Meet Yourself — جایی که باد می‌وزد)",
+    artist: "لیو یی‌فی • لی شیان • China Huace TV",
+    vibe: "عاشقانه و طنز ملایم در روستای رویایی یون‌نان • بهترین زبان B1!",
+    level: "A2–B1",
+    youtubePlaylist: "PLSIJismKOisEd-tT5MYM1391R9nRRI3U5",
+    youtubeSearch: "https://www.youtube.com/playlist?list=PLSIJismKOisEd-tT5MYM1391R9nRRI3U5",
+    posterEmoji: "🌬️🌄",
+    intro: "یکی از بالاترین امتیازهای کل تاریخ سریال‌های مدرن چین (۸.۷ در Douban)! زنی که از استرس پکن خسته شده به یک روستای خوش‌آب‌وهوا سفر می‌کنه و با یک کارآفرین خوش‌اخلاق و بامزه آشنا می‌شه. سرعت حرف زدن فوق‌العاده استاندارد و دلنشین!",
+    lines: [
+      {
+        start: 0, end: 6, speaker: "许红豆 (Xu Hongdou)", gender: "f",
+        text: "在大城市每天都像在赛跑，我只想停下来喘口气。",
+        tr: "Zài dà chéngshì měitiān dōu xiàng zài sàipǎo, wǒ zhǐ xiǎng tíng xiàlái chuǎn kǒu qì.",
+        pron: "زای دا چِنگ‌شِه مِی‌تیِن دُو شیانگ زای سای‌پائو، وو جِه شیانگ تینگ شیالای چوان کو چی.",
+        fa: "تو شهر بزرگ هر روز انگار تو مسابقه دو هستی، فقط می‌خوام وایسم یه نفسی تازه کنم.",
+        note: "喘口气 = یه نفسی تازه کردن / استراحت کوتاه گرفتن!",
+        vocab: [
+          { w: "大城市", tr: "dà chéngshì", pron: "دا چِنگ‌شِه", fa: "کلان‌شهر" },
+          { w: "停下来", tr: "tíng xiàlái", pron: "تینگ شیالای", fa: "توقف کردن" }
+        ]
+      },
+      {
+        start: 6, end: 12, speaker: "谢之遥 (Xie Zhiyao)", gender: "m",
+        text: "那你来对地方了！这里的风很温柔，时间也走得很慢。",
+        tr: "Nà nǐ lái duì dìfang le! Zhèlǐ de fēng hěn wēnróu, shíjiān yě zǒu de hěn màn.",
+        pron: "نا نی لای دوئی دی‌فانگ له! جِه‌لی ده فِنگ هِن وِن‌رو، شِه‌جیِن یه زُو ده هِن مان.",
+        fa: "پس جای درستی اومدی! باد اینجا خیلی لطیفه و زمان هم آروم می‌گذره.",
+        note: "来对地方了 = جای درستی اومدی | 温柔 = مهربان / لطیف.",
+        vocab: [
+          { w: "风", tr: "fēng", pron: "فِنگ", fa: "باد" },
+          { w: "温柔", tr: "wēnróu", pron: "وِن‌رو", fa: "لطیف / مهربان" },
+          { w: "慢", tr: "màn", pron: "مان", fa: "آهسته / آرام" }
+        ]
+      },
+      {
+        start: 12, end: 18, speaker: "许红豆", gender: "f",
+        text: "谢谢你带我到处逛，还请我喝这么好喝的茶。",
+        tr: "Xièxie nǐ dài wǒ dàochù guàng, hái qǐng wǒ hē zhème hǎohē de chá.",
+        pron: "شیه‌شیه نی دای وو دائوچو گوانگ، های چینگ وو هِـ جِمه هائوهِـ ده چا.",
+        fa: "ممنون که منو همه‌جا گردوندی و مهمون این چای خوشمزه کردی.",
+        note: "请 + شخص + فعل = کسی رو مهمون کردن به...!",
+        vocab: [
+          { w: "到处", tr: "dàochù", pron: "دائوچو", fa: "همه‌جا" },
+          { w: "请", tr: "qǐng", pron: "چینگ", fa: "دعوت/مهمون کردن" },
+          { w: "好喝", tr: "hǎohē", pron: "هائوهِـ", fa: "خوشمزه (نوشیدنی)" }
+        ]
+      },
+      {
+        start: 18, end: 24, speaker: "谢之遥", gender: "m",
+        text: "只要你开心，我随时都可以当你的免费导游！",
+        tr: "Zhǐyào nǐ kāixīn, wǒ suíshí dōu kěyǐ dāng nǐ de miǎnfèi dǎoyóu!",
+        pron: "جِه‌یائو نی کای‌شین، وو سوئی‌شِه دُو کِـیی دانگ نی ده میِن‌فِی دائویو!",
+        fa: "فقط تو خوشحال باشی، من هر وقت بخوای می‌تونم راهنمای تور رایگان تو باشم!",
+        note: "只要...都... = فقط کافیه... | 免费 = رایگان!",
+        vocab: [
+          { w: "随时", tr: "suíshí", pron: "سوئی‌شِه", fa: "هر زمان" },
+          { w: "免费", tr: "miǎnfèi", pron: "میِن‌فِی", fa: "رایگان" },
+          { w: "导游", tr: "dǎoyóu", pron: "دائویو", fa: "راهنمای تور" }
+        ]
+      }
+    ],
+    quiz: [
+      {
+        type: "blank",
+        prompt: "这里的 _____ 很温柔，时间也走得很慢。",
+        hint: "باد",
+        answer: "风",
+        options: ["风", "书", "猫", "钱"],
+        lineIdx: 1
+      },
+      {
+        type: "listen",
+        lineIdx: 3,
+        question: "شیه جیائو چه پیشنهاد رمانتیک و بامزه‌ای می‌ده؟",
+        answer: "فقط تو خوشحال باشی، هر وقت بخوای راهنمای تور رایگان تو می‌شم!",
+        options: [
+          "فقط تو خوشحال باشی، هر وقت بخوای راهنمای تور رایگان تو می‌شم!",
+          "فردا باید برگردیم پکن.",
+          "اینجا چای خیلی گرونه.",
+          "هوا داره بارونی می‌شه."
+        ]
+      }
+    ]
+  },
+
+  {
+    id: "zh_movie_hiddenlove",
+    lang: "zh",
+    type: "movie",
+    genre: "romance",
+    genreLabel: "عاشقانه مدرن پرطرفدار ❤️✨",
+    year: 2023,
+    rating: "⭐ 9.0 MDL (محبوب جهانی)",
+    title: "偷偷藏不住 (Hidden Love — عشق پنهان)",
+    artist: "جائو لوسی • چن جه‌یوآن • YOUKU",
+    vibe: "رمانتیک مدرن با مکالمات روزمره و طبیعی جوانان چین",
+    level: "A1–B1",
+    youtubePlaylist: "PLbBcESCAiV7EKZ-7x7B2rmMT6fNmY_XMU",
+    youtubeSearch: "https://www.youtube.com/playlist?list=PLbBcESCAiV7EKZ-7x7B2rmMT6fNmY_XMU",
+    posterEmoji: "💌🌸",
+    intro: "محبوب‌ترین سریال عاشقانه مدرن چین در دنیا! پر از دیالوگ‌های واقعی، پیامک، کافه و مراقبت‌های شیرین که دقیقاً همون چینی‌ای هست که مردم امروز تو خیابون حرف می‌زنن.",
+    lines: [
+      {
+        start: 0, end: 5, speaker: "段嘉许 (Duan Jiaxu)", gender: "m",
+        text: "小朋友，你今天怎么这么开心？发生什么好事了吗？",
+        tr: "Xiǎopéngyou, nǐ jīntiān zěnme zhème kāixīn? Fāshēng shénme hǎoshì le ma?",
+        pron: "شیائوپِنگ‌یو، نی جین‌تیِن زِنمه جِمه کای‌شین؟ فاشِنگ شِنمه هائوشِه له ما؟",
+        fa: "کوچولو، امروز چرا این‌قدر خوشحالی؟ اتفاق خوبی افتاده؟",
+        note: "怎么这么 + صفت = چرا این‌قدر ...؟",
+        vocab: [
+          { w: "开心", tr: "kāixīn", pron: "کای‌شین", fa: "خوشحال" },
+          { w: "好事", tr: "hǎoshì", pron: "هائوشِه", fa: "اتفاق خوب" }
+        ]
+      },
+      {
+        start: 5, end: 11, speaker: "桑稚 (Sang Zhi)", gender: "f",
+        text: "因为终于考完试了，而且你今天来接我了呀！",
+        tr: "Yīnwèi zhōngyú kǎowánshì le, érqiě nǐ jīntiān lái jiē wǒ le ya!",
+        pron: "یین‌وِی جونگ‌یو کائووانشِه له، آرچیِه نی جین‌تیِن لای جیِه وو له یا!",
+        fa: "چون بالاخره امتحانام تموم شد، تازه تو هم امروز اومدی دنبالم!",
+        note: "来接我 = اومدی دنبالم! | 而且 = علاوه بر این / تازه.",
+        vocab: [
+          { w: "终于", tr: "zhōngyú", pron: "جونگ‌یو", fa: "بالاخره" },
+          { w: "接", tr: "jiē", pron: "جیِه", fa: "دنبال کسی رفتن" }
+        ]
+      },
+      {
+        start: 11, end: 17, speaker: "段嘉许", gender: "m",
+        text: "别太累了，有什么事随时给我发消息。",
+        tr: "Bié tài lèi le, yǒu shénme shì suíshí gěi wǒ fā xiāoxi.",
+        pron: "بیِه تای لِی له، یو شِنمه شِه سوئی‌شِه گِی وو فا شیائوشی.",
+        fa: "زیاد خودت رو خسته نکن، هر کاری داشتی هر وقت خواستی بهم پیام بده.",
+        note: "发消息 = پیام دادن.",
+        vocab: [
+          { w: "别", tr: "bié", pron: "بیِه", fa: "نکن / نـ..." },
+          { w: "发消息", tr: "fā xiāoxi", pron: "فا شیائوشی", fa: "پیام دادن" }
+        ]
+      },
+      {
+        start: 17, end: 23, speaker: "桑稚", gender: "f",
+        text: "谢谢你一直陪在我身边，对我这么好。",
+        tr: "Xièxie nǐ yìzhí péi zài wǒ shēnbiān, duì wǒ zhème hǎo.",
+        pron: "شیه‌شیه نی یی‌جِه پِی زای وو شِن‌بیِن، دوئی وو جِمه هائو.",
+        fa: "ممنون که همیشه کنارم بودی و این‌قدر باهام مهربونی.",
+        note: "对 + شخص + 好 = با کسی خوب/مهربون بودن!",
+        vocab: [
+          { w: "陪", tr: "péi", pron: "پِی", fa: "همراهی کردن" },
+          { w: "身边", tr: "shēnbiān", pron: "شِن‌بیِن", fa: "کنارِ کسی" }
+        ]
+      }
+    ],
+    quiz: [
+      {
+        type: "blank",
+        prompt: "有什么事 _____ 给我发消息。",
+        hint: "هر زمان / هر وقت",
+        answer: "随时",
+        options: ["随时", "昨天", "下雨", "多少钱"],
+        lineIdx: 2
+      },
+      {
+        type: "listen",
+        lineIdx: 3,
+        question: "سانگ جِه بابت چی تشکر می‌کنه؟",
+        answer: "ممنون که همیشه کنارم بودی و این‌قدر باهام مهربونی.",
+        options: [
+          "ممنون که همیشه کنارم بودی و این‌قدر باهام مهربونی.",
+          "امتحان ریاضی خیلی سخت بود.",
+          "بیا بریم هات‌پات بخوریم.",
+          "من فردا مسافرت میرم."
+        ]
+      }
+    ]
+  },
+
+  // ==========================================================
+  // RUSSIAN & CHINESE SONGS (With Live Synced Karaoke & Exams!)
+  // ==========================================================
   {
     id: "ru_song_moyray",
     lang: "ru",
     type: "music",
+    genre: "music",
+    genreLabel: "پاپ احساسی روسی 🎵❤️",
+    year: 2007,
+    rating: "⭐ کلاسیک محبوب روسی",
     title: "Мой рай (بهشت من)",
     artist: "МакSим (ماکسیم)",
     vibe: "پاپ احساسی نوستالژیک • فوق‌العاده برای تلفظ و پادژها",
     level: "A1–A2",
     youtubeSearch: "https://www.youtube.com/results?search_query=МакSим+Мой+рай",
-    intro: "یکی از ماندگارترین آهنگ‌های پاپ روسی! تلفظ ماکسیم خیلی شفاف و شمره‌ست؛ لغت‌های «рай» (بهشت)، «слышишь» (می‌شنوی) و «глаза» (چشم‌ها) رو تو ۵ دقیقه برای همیشه تو ذهنت قفل می‌کنه.",
+    posterEmoji: "🎵✨",
+    intro: "یکی از ماندگارترین آهنگ‌های پاپ روسی! تلفظ ماکسیم خیلی شفاف و شمره‌ست؛ لغت‌های «рай» (بهشت)، «голос» (صدا) و «сердце» (قلب) رو تو ۵ دقیقه تو ذهنت قفل می‌کنه.",
     lines: [
       {
+        start: 0, end: 5, speaker: "МакSим", gender: "f",
         text: "Знаешь ли ты, вдоль ночных дорог...",
         tr: "Znáyesh li ty, vdol nochnýkh doróg...",
+        pron: "زنایِش لی تی، ودول ناچنیخ داروگ...",
         fa: "آیا می‌دانی، در امتداد جاده‌های شبانه...",
         note: "ساختار سوالی شاعرانه «فعل + ли» یعنی «آیا...؟»",
         vocab: [
-          { w: "Знаешь", fa: "می‌دانی" },
-          { w: "ночных", fa: "شبانه" },
-          { w: "дорог", fa: "جاده‌ها" }
+          { w: "Знаешь", tr: "znáyesh", pron: "زنایِش", fa: "می‌دانی" },
+          { w: "дорог", tr: "doróg", pron: "داروگ", fa: "جاده‌ها" }
         ]
       },
       {
+        start: 5, end: 10, speaker: "МакSим", gender: "f",
         text: "Это мой рай, и я не боюсь летать.",
         tr: "Éto moy ray, i ya ne boyús letát.",
+        pron: "اِتا موی رای، ای یا نِ بایوس لِتات.",
         fa: "این بهشت من است، و از پرواز کردن نمی‌ترسم.",
-        note: "Я не боюсь + مصدر = از ... نمی‌ترسم (عالی برای مکالمه!)",
+        note: "Я не боюсь + مصدر = از ... نمی‌ترسم.",
         vocab: [
-          { w: "рай", fa: "بهشت" },
-          { w: "не боюсь", fa: "نمی‌ترسم" },
-          { w: "летать", fa: "پرواز کردن" }
+          { w: "рай", tr: "ray", pron: "رای", fa: "بهشت" },
+          { w: "летать", tr: "letát", pron: "لِتات", fa: "پرواز کردن" }
         ]
       },
       {
+        start: 10, end: 16, speaker: "МакSим", gender: "f",
         text: "Я слышу твой голос сквозь тишину и дождь.",
         tr: "Ya slýshu tvoy gólos skvoz tishinú i dozhd.",
+        pron: "یا اسلیشو توی گولاس اسکوُز تیشینو ای دوژد.",
         fa: "صدایت را از میان سکوت و باران می‌شنوم.",
-        note: "сквозь یعنی «از میانِ / از دلِ» — خیلی در ترانه‌ها میاد.",
+        note: "сквозь = از میانِ / از دلِ.",
         vocab: [
-          { w: "голос", fa: "صدا" },
-          { w: "тишина", fa: "سکوت" },
-          { w: "дождь", fa: "باران" }
+          { w: "голос", tr: "gólos", pron: "گولاس", fa: "صدا" },
+          { w: "тишина", tr: "tishiná", pron: "تیشینا", fa: "سکوت" }
         ]
       },
       {
+        start: 16, end: 22, speaker: "МакSим", gender: "f",
         text: "Сохрани в сердце этот тёплый свет.",
         tr: "Sokhraní v sérdtse étot tyóplyy svet.",
+        pron: "ساخرانی و سِرتسه اِتُت تیوپلی سوِت.",
         fa: "این نورِ گرم را در قلبت نگه دار.",
         note: "в сердце (پادژ مکانی) = در قلب.",
         vocab: [
-          { w: "сохрани", fa: "حفظ کن / نگه دار" },
-          { w: "сердце", fa: "قلب" },
-          { w: "свет", fa: "نور" }
+          { w: "сердце", tr: "sérdtse", pron: "سِرتسه", fa: "قلب" },
+          { w: "свет", tr: "svet", pron: "سوِت", fa: "نور" }
         ]
       }
     ],
     quiz: [
-      {
-        prompt: "Это мой _____, и я не боюсь летать.",
-        hint: "بهشت",
-        answer: "рай",
-        options: ["рай", "дождь", "голос", "свет"]
-      },
-      {
-        prompt: "Я слышу твой _____ сквозь тишину.",
-        hint: "صدا",
-        answer: "голос",
-        options: ["сердце", "голос", "рай", "дорога"]
-      }
+      { type: "blank", prompt: "Это мой _____, и я не боюсь летать.", hint: "بهشت", answer: "рай", options: ["рай", "дождь", "голос", "свет"], lineIdx: 1 },
+      { type: "blank", prompt: "Я слышу твой _____ сквозь тишину.", hint: "صدا", answer: "голос", options: ["сердце", "голос", "рай", "дорога"], lineIdx: 2 }
     ]
   },
+
   {
     id: "ru_song_jony",
     lang: "ru",
     type: "music",
+    genre: "music",
+    genreLabel: "پاپ مدرن احساسی 🎵☄️",
+    year: 2019,
+    rating: "⭐ +200M استریم",
     title: "Комета (ستاره دنباله‌دار)",
     artist: "JONY (جانی)",
     vibe: "پاپ مدرن احساسی • بیت گیرا و روسی امروزی",
     level: "A2–B1",
     youtubeSearch: "https://www.youtube.com/results?search_query=JONY+Комета",
-    intro: "جانی پادشاه پاپ احساسی روسیه است! تو این آهنگ، افعال حرکت، آینده و لغات عاشقانه واقعی (مثل небо آسمان، улететь پرواز کردن و забыть فراموش کردن) رو با حس‌وحال محشر یاد می‌گیری.",
+    posterEmoji: "☄️🎧",
+    intro: "جانی پادشاه پاپ احساسی روسیه است! تو این آهنگ، افعال حرکت و لغات عاشقانه واقعی رو با حس‌وحال محشر یاد می‌گیری.",
     lines: [
       {
+        start: 0, end: 5, speaker: "JONY", gender: "m",
         text: "Ты — моя комета, ты летишь сквозь ночь.",
         tr: "Ty — moyá kométa, ty letísh skvoz noch.",
+        pron: "تی — مایا کامِتا، تی لِتیش اسکوُز نوچ.",
         fa: "تو ستاره دنباله‌دار منی، از دل شب پرواز می‌کنی.",
-        note: "خط تیره (—) در روسی جای «هستی/است» رو بین دو اسم می‌گیره!",
+        note: "خط تیره (—) جای «هستی/است» رو بین دو اسم می‌گیره!",
         vocab: [
-          { w: "комета", fa: "ستاره دنباله‌دار" },
-          { w: "летишь", fa: "پرواز می‌کنی" },
-          { w: "ночь", fa: "شب" }
+          { w: "комета", tr: "kométa", pron: "کامِتا", fa: "ستاره دنباله‌دار" },
+          { w: "ночь", tr: "noch", pron: "نوچ", fa: "شب" }
         ]
       },
       {
+        start: 5, end: 11, speaker: "JONY", gender: "m",
         text: "Я готов идти за тобой на край света.",
         tr: "Ya gotóv idtí za tobóy na kray svéta.",
+        pron: "یا گاتوُف ایتی زا تابوی نا کرای سوِتا.",
         fa: "حاضرم دنبال تو تا آخر دنیا بیام.",
-        note: "на край света = تا آخر دنیا (اصطلاح فوق‌العاده قشنگ!).",
+        note: "на край света = تا آخر دنیا!",
         vocab: [
-          { w: "готов", fa: "آماده / حاضر" },
-          { w: "за тобой", fa: "دنبال تو" },
-          { w: "край света", fa: "آخر دنیا" }
+          { w: "готов", tr: "gotóv", pron: "گاتوُف", fa: "آماده / حاضر" },
+          { w: "край света", tr: "kray svéta", pron: "کرای سوِتا", fa: "آخر دنیا" }
         ]
       },
       {
+        start: 11, end: 17, speaker: "JONY", gender: "m",
         text: "Не уходи, побудь со мной ещё немного.",
         tr: "Ne ukhodí, pobúd so mnoy yeshchó nemnógo.",
+        pron: "نِ اوخادی، پابود سا منوی یِشو نِمنوگا.",
         fa: "نرو، کمی دیگر کنارم بمان.",
         note: "со мной = با من (پادژ ابزاری).",
         vocab: [
-          { w: "не уходи", fa: "نرو" },
-          { w: "со мной", fa: "با من" },
-          { w: "немного", fa: "کمی" }
+          { w: "не уходи", tr: "ne ukhodí", pron: "نِ اوخادی", fa: "نرو" },
+          { w: "со мной", tr: "so mnoy", pron: "سا منوی", fa: "با من" }
         ]
       },
       {
+        start: 17, end: 23, speaker: "JONY", gender: "m",
         text: "Без тебя весь этот мир теряет цвет.",
         tr: "Bez tebyá ves étot mir teryáyet tsvet.",
+        pron: "بِز تِبیا وِس اِتُت میر تِریایِت تسوِت.",
         fa: "بدون تو تمام این دنیا رنگش را از دست می‌دهد.",
-        note: "без тебя = بدون تو (پادژ اضافه).",
+        note: "без тебя = بدون تو.",
         vocab: [
-          { w: "без тебя", fa: "بدون تو" },
-          { w: "мир", fa: "دنیا" },
-          { w: "теряет", fa: "از دست می‌دهد" }
+          { w: "без тебя", tr: "bez tebyá", pron: "بِز تِبیا", fa: "بدون تو" },
+          { w: "теряет", tr: "teryáyet", pron: "تِریایِت", fa: "از دست می‌دهد" }
         ]
       }
     ],
     quiz: [
-      {
-        prompt: "Я готов идти за тобой на _____ света.",
-        hint: "لبه / آخر",
-        answer: "край",
-        options: ["край", "цвет", "ночь", "мир"]
-      },
-      {
-        prompt: "_____ тебя весь этот мир теряет цвет.",
-        hint: "بدونِ",
-        answer: "Без",
-        options: ["Без", "Для", "После", "Про"]
-      }
+      { type: "blank", prompt: "Я готов идти за тобой на _____ света.", hint: "لبه / آخر", answer: "край", options: ["край", "цвет", "ночь", "мир"], lineIdx: 1 },
+      { type: "blank", prompt: "_____ тебя весь этот мир теряет цвет.", hint: "بدونِ", answer: "Без", options: ["Без", "Для", "После", "Про"], lineIdx: 3 }
     ]
   },
+
   {
     id: "ru_song_elman",
     lang: "ru",
     type: "music",
-    title: "Антигерой / شب‌های مسکو",
+    genre: "music",
+    genreLabel: "پاپ دارک و مدرن 🎵🌙",
+    year: 2020,
+    rating: "⭐ هیت مدرن مسکو",
+    title: "Антигерой (آنتی‌قهرمان)",
     artist: "ELMAN (ال‌من)",
     vibe: "پاپ دارک و مدرن • واژگان B1 و لحن گفتاری واقعی",
     level: "A2–B1",
     youtubeSearch: "https://www.youtube.com/results?search_query=ELMAN+Антигерой",
-    intro: "سبک ELMAN دقیقاً روسیِ واقعی و مدرن نسل جدید مسکوئه! اینجا با کلمات پرکاربردی مثل «правда» (حقیقت)، «чувства» (احساسات)، «верить» (باور کردن) و «отпустить» (رها کردن) آشنا می‌شی.",
+    posterEmoji: "🌙🎤",
+    intro: "سبک ELMAN دقیقاً روسیِ واقعی و مدرن نسل جدید مسکوئه! اینجا با کلمات پرکاربردی مثل «правда»، «между нами» و «отпустить» آشنا می‌شی.",
     lines: [
       {
+        start: 0, end: 6, speaker: "ELMAN", gender: "m",
         text: "Я не герой из сказки, просто скажи мне правду.",
         tr: "Ya ne geróy iz skázki, prósto skazhí mne právdu.",
+        pron: "یا نِ گِروی ایز اسکیزکی، پراستا اسکاژی مِنه پراودو.",
         fa: "من قهرمان قصه‌ها نیستم، فقط حقیقت را بهم بگو.",
-        note: "сказка = افسانه / قصه. из сказки = از توی قصه.",
+        note: "сказка = افسانه / قصه.",
         vocab: [
-          { w: "герой", fa: "قهرمان" },
-          { w: "сказка", fa: "افسانه / قصه" },
-          { w: "правда", fa: "حقیقت" }
+          { w: "герой", tr: "geróy", pron: "گِروی", fa: "قهرمان" },
+          { w: "сказка", tr: "skázka", pron: "اسکازکا", fa: "افسانه / قصه" }
         ]
       },
       {
+        start: 6, end: 12, speaker: "ELMAN", gender: "m",
         text: "Между нами города, огни и тысячи слов.",
         tr: "Mézhdu námi gorodá, ogní i týsyachi slov.",
+        pron: "مِژدو نامی گارادا، آگنی ای تیسیچی اسلوُف.",
         fa: "بین ما شهرها، چراغ‌ها و هزاران کلمه فاصله است.",
-        note: "между нами = بین ما (عالی برای مکالمه: «بین خودمون بمونه»!).",
+        note: "между нами = بین ما.",
         vocab: [
-          { w: "между нами", fa: "بین ما" },
-          { w: "огни", fa: "چراغ‌ها / نورها" },
-          { w: "слова", fa: "کلمات" }
+          { w: "между нами", tr: "mézhdu námi", pron: "مِژدو نامی", fa: "بین ما" },
+          { w: "огни", tr: "ogní", pron: "آگنی", fa: "چراغ‌ها / نورها" }
         ]
       },
       {
+        start: 12, end: 18, speaker: "ELMAN", gender: "m",
         text: "Сложно отпустить то, что так дорого душе.",
         tr: "Slózhno otpustít to, chto tak dórogo dushé.",
+        pron: "اسلوژنا آتپوستیت تو، شتو تاک دوراگا دوشِ.",
         fa: "سخته رها کردن چیزی که اینقدر برای روح عزیز است.",
-        note: "отпустить = رها کردن / ول کردن (فعل فوق‌العاده B1!).",
+        note: "отпустить = رها کردن.",
         vocab: [
-          { w: "сложно", fa: "سخت است" },
-          { w: "отпустить", fa: "رها کردن" },
-          { w: "душа", fa: "روح / دل" }
+          { w: "отпустить", tr: "otpustít", pron: "آتپوستیت", fa: "رها کردن" },
+          { w: "душа", tr: "dushá", pron: "دوشا", fa: "روح / دل" }
         ]
       }
     ],
     quiz: [
-      {
-        prompt: "Просто скажи мне _____.",
-        hint: "حقیقت",
-        answer: "правду",
-        options: ["правду", "сказку", "огни", "душу"]
-      },
-      {
-        prompt: "Сложно _____ то, что так дорого душе.",
-        hint: "رها کردن",
-        answer: "отпустить",
-        options: ["отпустить", "позвонить", "купить", "спать"]
-      }
+      { type: "blank", prompt: "Просто скажи мне _____.", hint: "حقیقت", answer: "правду", options: ["правду", "сказку", "огни", "душу"], lineIdx: 0 },
+      { type: "blank", prompt: "Сложно _____ то, что так дорого душе.", hint: "رها کردن", answer: "отпустить", options: ["отпустить", "позвонить", "купить", "спать"], lineIdx: 2 }
     ]
   },
+
   {
     id: "ru_song_lazarev",
     lang: "ru",
     type: "music",
+    genre: "music",
+    genreLabel: "پاپ پرانرژی 🎵❤️‍🔥",
+    year: 2014,
+    rating: "⭐ سوپرهیت روسیه",
     title: "В самое сердце (مستقیم توی قلب)",
     artist: "Сергей Лазарев (سرگی لازارف)",
-    vibe: "پاپ پرانرژی و دراماتیک • عالی برای تقویت شنیداری",
+    vibe: "پاپ پرانرژی و دراماتیک • تلفظ فوق‌العاده شفاف",
     level: "A2–B1",
     youtubeSearch: "https://www.youtube.com/results?search_query=Сергей+Лазарев+В+самое+сердце",
-    intro: "سرگی لازارف یکی از بهترین صداهای پاپ روسیه است و تلفظ فوق‌العاده واضحی داره! تو این سبک، عبارت‌های «в самое сердце» (مستقیم تو قلب)، «не сдавайся» (تسلیم نشو) و «дышать» (نفس کشیدن) رو یاد می‌گیری.",
+    posterEmoji: "❤️‍🔥🎶",
+    intro: "سرگی لازارف یکی از شفاف‌ترین صداهای پاپ روسیه است و برای تقویت شنیداری و کلمات احساسی B1 عالیه!",
     lines: [
       {
+        start: 0, end: 5, speaker: "Сергей", gender: "m",
         text: "Твои слова попали в самое сердце.",
         tr: "Tvoí slová popáli v sámoye sérdtse.",
+        pron: "توایی اسلاوا پاپالی و سامایه سِرتسه.",
         fa: "حرف‌هایت مستقیم خورد به وسط قلبم.",
-        note: "в самое... = دقیقاً به مرکزِ / وسطِ...",
+        note: "в самое... = دقیقاً وسطِ...",
         vocab: [
-          { w: "попали", fa: "اصابت کردند" },
-          { w: "самое сердце", fa: "وسط قلب" }
+          { w: "попали", tr: "popáli", pron: "پاپالی", fa: "اصابت کردند" },
+          { w: "сердце", tr: "sérdtse", pron: "سِرتسه", fa: "قلب" }
         ]
       },
       {
+        start: 5, end: 11, speaker: "Сергей", gender: "m",
         text: "Не сдавайся, даже если вокруг темно.",
         tr: "Ne sdaváysya, dázhe yésli vokrúg temnó.",
+        pron: "نِ سداوایسا، داژِ یِسلی واکروگ تِمنو.",
         fa: "تسلیم نشو، حتی اگر اطرافت تاریک باشد.",
-        note: "даже если = حتی اگر (عبارت کلیدی B1!).",
+        note: "даже если = حتی اگر.",
         vocab: [
-          { w: "не сдавайся", fa: "تسلیم نشو" },
-          { w: "даже если", fa: "حتی اگر" },
-          { w: "темно", fa: "تاریک" }
+          { w: "не сдавайся", tr: "ne sdaváysya", pron: "نِ سداوایسا", fa: "تسلیم نشو" },
+          { w: "даже если", tr: "dázhe yésli", pron: "داژِ یِسلی", fa: "حتی اگر" }
         ]
       },
       {
+        start: 11, end: 17, speaker: "Сергей", gender: "m",
         text: "Я снова учусь дышать и верить в мечту.",
         tr: "Ya snóva uchús dyshát i vérit v mechtú.",
+        pron: "یا اسنووا اوچوس دیشات ای وِریت و مِچتو.",
         fa: "دوباره یاد می‌گیرم نفس بکشم و به رویا ایمان بیارم.",
         note: "снова = دوباره / از نو.",
         vocab: [
-          { w: "снова", fa: "دوباره" },
-          { w: "дышать", fa: "نفس کشیدن" },
-          { w: "мечта", fa: "رویا" }
+          { w: "дышать", tr: "dyshát", pron: "دیشات", fa: "نفس کشیدن" },
+          { w: "мечта", tr: "mechtá", pron: "مِچتا", fa: "رویا" }
         ]
       }
     ],
     quiz: [
-      {
-        prompt: "Твои слова попали в самое _____.",
-        hint: "قلب",
-        answer: "сердце",
-        options: ["сердце", "время", "утро", "окно"]
-      },
-      {
-        prompt: "Не _____, даже если вокруг темно.",
-        hint: "تسلیم نشو",
-        answer: "сдавайся",
-        options: ["сдавайся", "работай", "читай", "покупай"]
-      }
+      { type: "blank", prompt: "Твои слова попали в самое _____.", hint: "قلب", answer: "сердце", options: ["сердце", "время", "утро", "окно"], lineIdx: 0 },
+      { type: "blank", prompt: "Не _____, даже если вокруг темно.", hint: "تسلیم نشو", answer: "сдавайся", options: ["сдавайся", "работай", "читай", "покупай"], lineIdx: 1 }
     ]
   },
 
-  // ===================== RUSSIAN MOVIES & SERIES =====================
-  {
-    id: "ru_movie_brat",
-    lang: "ru",
-    type: "movie",
-    title: "فیلم Брат (برادر — سرگی بادروف)",
-    artist: "سینمای کالت روسیه • دیالوگ‌های افسانه‌ای",
-    vibe: "درام / اکشن کلاسیک • هر روس این جمله‌ها رو از بره!",
-    level: "A2–B1",
-    youtubeSearch: "https://www.youtube.com/results?search_query=Брат+В+чём+сила+брат",
-    intro: "اگه به یک روس بگی «В чём сила, брат?» لبخند می‌زنه و جواب می‌ده «В правде!». فیلم «برادر» با بازی سرگی بادروف (Сергей Бодров) بخش مهمی از فرهنگ عامه روسیه است و دیالوگ‌هاش کوتاه، ساده و عمیقه.",
-    lines: [
-      {
-        text: "Вот скажи мне, в чём сила? Разве в деньгах?",
-        tr: "Vot skazhí mne, v chyom síla? Rázve v déngakh?",
-        fa: "ببین بهم بگو، قدرت تو چیه؟ مگه تو پوله؟",
-        note: "Разве...? = مگه...؟ (برای پرسش همراه با تعجب و شک).",
-        vocab: [
-          { w: "сила", fa: "قدرت / نیرو" },
-          { w: "разве", fa: "مگر / مگه" },
-          { w: "деньги", fa: "پول" }
-        ]
-      },
-      {
-        text: "Я вот думаю, что сила в правде: у кого правда, тот и сильней!",
-        tr: "Ya vot dúmayu, chto síla v právde: u kovó právda, tot i silnéy!",
-        fa: "من فکر می‌کنم قدرت در حقیقته: هرکی حق باهاشه، همون قوی‌تره!",
-        note: "у кого... тот и... = هرکسی که ... دارد، همان...",
-        vocab: [
-          { w: "правда", fa: "حقیقت / حق" },
-          { w: "сильней", fa: "قوی‌تر" }
-        ]
-      },
-      {
-        text: "Не брат ты мне...",
-        tr: "Ne brat ty mne...",
-        fa: "تو برادر من نیستی...",
-        note: "جا‌به‌جایی ترتیب کلمات در روسی برای تأکید احساسی خیلی رایجه!",
-        vocab: [
-          { w: "брат", fa: "برادر" },
-          { w: "мне", fa: "برای من" }
-        ]
-      }
-    ],
-    quiz: [
-      {
-        prompt: "Я думаю, что сила в _____!",
-        hint: "حقیقت",
-        answer: "правде",
-        options: ["правде", "погоде", "книге", "воде"]
-      }
-    ]
-  },
-  {
-    id: "ru_movie_kuhnya",
-    lang: "ru",
-    type: "movie",
-    title: "سریال Кухня (آشپزخانه)",
-    artist: "محبوب‌ترین سریال کمدی روسی برای یادگیری زبان!",
-    vibe: "کمدی سریع و روزمره • بهترین منبع مکالمه طبیعی مسکو",
-    level: "A2–B1",
-    youtubeSearch: "https://www.youtube.com/results?search_query=Сериал+Кухня+1+серия",
-    intro: "تقریباً همه مدرس‌های روسی سریال کمدی «Кухня» رو پیشنهاد می‌کنن! داستانش تو یک رستوران فرانسوی تو مسکو می‌گذره، قسمت‌هاش ۲۰ دقیقه‌ای و پر از خنده و مکالمات واقعی روزمره‌ست.",
-    lines: [
-      {
-        text: "Шеф, у нас проблема! Гости уже ждут заказ!",
-        tr: "Shef, u nas probléma! Gósti uzhé zhdut zakáz!",
-        fa: "سرآشپز، مشکل داریم! مهمون‌ها همین الان منتظر سفارشن!",
-        note: "ждать (منتظر ماندن) — они ждут = آنها منتظرند.",
-        vocab: [
-          { w: "шеф", fa: "سرآشپز / رئیس" },
-          { w: "гости", fa: "مهمان‌ها" },
-          { w: "ждут", fa: "منتظرند" }
-        ]
-      },
-      {
-        text: "Спокойно, без паники! Сейчас всё решим за пять минут.",
-        tr: "Spokóyno, bez pániki! Seychás vsyo reshím za pyat minút.",
-        fa: "آروم باش، بدون استرس! الان تو ۵ دقیقه همه‌چیز رو حل می‌کنیم.",
-        note: "за + مدت زمان = در عرضِ (مثلاً за пять минут = تو ۵ دقیقه).",
-        vocab: [
-          { w: "спокойно", fa: "آروم / خونسرد" },
-          { w: "решим", fa: "حل می‌کنیم" },
-          { w: "за пять минут", fa: "در عرض ۵ دقیقه" }
-        ]
-      },
-      {
-        text: "Вкусно так, что пальчики оближешь!",
-        tr: "Vkúsno tak, chto pálchiki oblízhesh!",
-        fa: "اونقدر خوشمزه‌ست که انگشتاتم باهاش می‌خوری!",
-        note: "اصطلاح محشر و بسیار پرکاربرد برای تعریف از غذا!",
-        vocab: [
-          { w: "вкусно", fa: "خوشمزه" },
-          { w: "пальчики", fa: "انگشت‌ها" }
-        ]
-      }
-    ],
-    quiz: [
-      {
-        prompt: "Спокойно, без паники! Сейчас всё _____ за пять минут.",
-        hint: "حل می‌کنیم",
-        answer: "решим",
-        options: ["решим", "забудем", "спим", "боимся"]
-      }
-    ]
-  },
-
-  // ===================== CHINESE SONGS =====================
   {
     id: "zh_song_moon",
     lang: "zh",
     type: "music",
+    genre: "music",
+    genreLabel: "کلاسیک عاشقانه چینی 🎵🌕",
+    year: 1977,
+    rating: "⭐ آهنگ #1 یادگیری چینی",
     title: "月亮代表我的心 (ماه نماینده قلب من است)",
     artist: "邓丽君 (ترزا تنگ)",
-    vibe: "کلاسیک آرام و شفاف • آهنگ شماره ۱ یادگیری تلفظ چینی",
+    vibe: "آرام، شفاف و ماندگار • بهترین آهنگ برای یادگیری تن‌ها",
     level: "A1–A2",
     youtubeSearch: "https://www.youtube.com/results?search_query=月亮代表我的心+邓丽君",
-    intro: "هیچ چینی‌زبانی تو دنیا نیست که این آهنگ رو بلد نباشه! سرعتش ملایمه، کلماتش فوق‌العاده ساده‌ان و با همین یک آهنگ ۱۰ تا از مهم‌ترین لغات احساسی چینی رو حفظ می‌شی.",
+    posterEmoji: "🌕🎶",
+    intro: "هیچ چینی‌زبانی نیست که این آهنگ رو بلد نباشه! سرعت ملایم و تلفظ بلوریش ۱۰ تا از کلیدی‌ترین لغات احساسی چینی رو تو ذهنت هک می‌کنه.",
     lines: [
       {
+        start: 0, end: 6, speaker: "邓丽君", gender: "f",
         text: "你问我爱你有多深，我爱你有几分。",
         tr: "Nǐ wèn wǒ ài nǐ yǒu duō shēn, wǒ ài nǐ yǒu jǐ fēn.",
+        pron: "نی وِن وو آی نی یو دوئو شِن، وو آی نی یو جی فِن.",
         fa: "از من می‌پرسی چقدر عمیق دوستت دارم، عشقم چند نمره است.",
-        note: "有多 + صفت = چقدر ... است؟ (مثلاً 有多大 = چقدر بزرگه؟)",
+        note: "有多 + صفت = چقدر ... است؟",
         vocab: [
-          { w: "问", fa: "پرسیدن" },
-          { w: "深", fa: "عمیق" },
-          { w: "几分", fa: "چند امتیاز / چقدر" }
+          { w: "问", tr: "wèn", pron: "وِن", fa: "پرسیدن" },
+          { w: "深", tr: "shēn", pron: "شِن", fa: "عمیق" }
         ]
       },
       {
+        start: 6, end: 13, speaker: "邓丽君", gender: "f",
         text: "我的情也真，我的爱也真，月亮代表我的心。",
         tr: "Wǒ de qíng yě zhēn, wǒ de ài yě zhēn, yuèliang dàibiǎo wǒ de xīn.",
+        pron: "وو ده چینگ یه جِن، وو ده آی یه جِن، یوئه‌لیانگ دای‌بیائو وو ده شین.",
         fa: "احساسم واقعی است، عشقم هم واقعی است، ماه نماینده قلب من است.",
-        note: "代表 (نماینده بودن / نشان دادن) یکی از لغات کلیدی HSK 3 و B1 هست!",
+        note: "代表 = نماینده بودن / نشان دادن.",
         vocab: [
-          { w: "真", fa: "واقعی / صادقانه" },
-          { w: "月亮", fa: "ماه" },
-          { w: "代表", fa: "نماینده بودن" },
-          { w: "心", fa: "قلب" }
+          { w: "月亮", tr: "yuèliang", pron: "یوئه‌لیانگ", fa: "ماه" },
+          { w: "代表", tr: "dàibiǎo", pron: "دای‌بیائو", fa: "نماینده بودن" },
+          { w: "心", tr: "xīn", pron: "شین", fa: "قلب" }
         ]
       },
       {
+        start: 13, end: 19, speaker: "邓丽君", gender: "f",
         text: "轻轻的一个吻，已经打动我的心。",
         tr: "Qīngqīng de yígè wěn, yǐjīng dǎdòng wǒ de xīn.",
+        pron: "چینگ‌چینگ ده یی‌گه وِن، یی‌جینگ دادونگ وو ده شین.",
         fa: "یک بوسه آرام، همین حالا قلب مرا لرزانده است.",
-        note: "打动 = دل کسی را لرزاندن / تحت تأثیر قرار دادن.",
+        note: "打动 = دل را لرزاندن / تحت تأثیر قرار دادن.",
         vocab: [
-          { w: "轻轻", fa: "آرام و لطیف" },
-          { w: "已经", fa: "قبلاً / همین حالا" },
-          { w: "打动", fa: "تکان دادن دل" }
+          { w: "已经", tr: "yǐjīng", pron: "یی‌جینگ", fa: "قبلاً / همین حالا" },
+          { w: "打动", tr: "dǎdòng", pron: "دادونگ", fa: "تکان دادن دل" }
         ]
       }
     ],
     quiz: [
-      {
-        prompt: "_____ 代表我的心。",
-        hint: "ماه",
-        answer: "月亮",
-        options: ["月亮", "太阳", "天气", "电影"]
-      },
-      {
-        prompt: "你问我爱你有多 _____？",
-        hint: "عمیق",
-        answer: "深",
-        options: ["深", "冷", "贵", "远"]
-      }
+      { type: "blank", prompt: "_____ 代表我的心。", hint: "ماه", answer: "月亮", options: ["月亮", "太阳", "天气", "电影"], lineIdx: 1 },
+      { type: "blank", prompt: "你问我爱你有多 _____？", hint: "عمیق", answer: "深", options: ["深", "冷", "贵", "远"], lineIdx: 0 }
     ]
   },
+
   {
     id: "zh_song_actor",
     lang: "zh",
     type: "music",
+    genre: "music",
+    genreLabel: "پاپ مدرن احساسی 🎵🎭",
+    year: 2015,
+    rating: "⭐ +500M استریم",
     title: "演员 (بازیگر)",
     artist: "薛之谦 (شوئه جی‌چیان)",
-    vibe: "پاپ مدرن احساسی (هم‌حس و حال JONY و ELMAN!) • عالی برای B1",
+    vibe: "هم‌حس‌وحال JONY و ELMAN به زبان چینی! • عالی برای B1",
     level: "A2–B1",
     youtubeSearch: "https://www.youtube.com/results?search_query=薛之谦+演员",
-    intro: "اگه سبک احساسی JONY و ELMAN رو دوست داری، عاشق شوئه جی‌چیان می‌شی! آهنگ «演员 (بازیگر)» یکی از پرشنونده‌ترین آهنگ‌های مدرن چینه و پر از ساختارهای کاربردی B1 مثل 简单 (ساده)، 配合 (همراهی کردن) و 演戏 (نقش بازی کردن) هست.",
+    posterEmoji: "🎭🎧",
+    intro: "اگه سبک احساسی JONY و ELMAN رو دوست داری، عاشق شوئه جی‌چیان می‌شی! پر از ساختارهای کاربردی B1.",
     lines: [
       {
+        start: 0, end: 6, speaker: "薛之谦", gender: "m",
         text: "简单点，说话的方式简单点。",
         tr: "Jiǎndān diǎn, shuōhuà de fāngshì jiǎndān diǎn.",
+        pron: "جیِن‌دان دیِن، شووُهوا ده فانگ‌شِه جیِن‌دان دیِن.",
         fa: "ساده‌تر بگیر، طرز حرف زدنت رو ساده‌تر کن.",
-        note: "صفت + 点 (diǎn) = یکم ...تر! (快点 = یکم سریع‌تر، 慢点 = آهسته‌تر!)",
+        note: "صفت + 点 = یکم ...تر!",
         vocab: [
-          { w: "简单", fa: "ساده" },
-          { w: "说话", fa: "حرف زدن" },
-          { w: "方式", fa: "روش / شیوه" }
+          { w: "简单", tr: "jiǎndān", pron: "جیِن‌دان", fa: "ساده" },
+          { w: "方式", tr: "fāngshì", pron: "فانگ‌شِه", fa: "روش / شیوه" }
         ]
       },
       {
+        start: 6, end: 12, speaker: "薛之谦", gender: "m",
         text: "其实台下的观众就我一个。",
         tr: "Qíshí táixià de guānzhòng jiù wǒ yígè.",
+        pron: "چیشِه تای‌شیا ده گوان‌جونگ جیو وو یی‌گه.",
         fa: "در واقع تماشاگرِ پایین صحنه فقط خودِ منم.",
-        note: "其实 (در واقع) + 就 (فقط / دقیقاً) — ترکیب فوق‌العاده B1!",
+        note: "其实 (در واقع) + 就 (فقط).",
         vocab: [
-          { w: "其实", fa: "در واقع" },
-          { w: "观众", fa: "تماشاگر" }
+          { w: "其实", tr: "qíshí", pron: "چیشِه", fa: "در واقع" },
+          { w: "观众", tr: "guānzhòng", pron: "گوان‌جونگ", fa: "تماشاگر" }
         ]
       },
       {
+        start: 12, end: 18, speaker: "薛之谦", gender: "m",
         text: "该配合你演出的我演视而不见。",
         tr: "Gāi pèihé nǐ yǎnchū de wǒ yǎn shì'érbújiàn.",
+        pron: "گای پِی‌هِـ نی یِن‌چو ده وو یِن شِه‌آربوجیِن.",
         fa: "من که باید در نمایش تو همراهی می‌کردم، نقشِ ندیدن را بازی می‌کنم.",
-        note: "视而不见 یک چنگ‌یو (ضرب‌المثل ۴ کاراکتری) یعنی «دیدن ولی به روی خود نیاوردن»!",
+        note: "视而不见 = دیدن ولی به روی خود نیاوردن (ضرب‌المثل ۴ کاراکتری!).",
         vocab: [
-          { w: "配合", fa: "همراهی / هماهنگی" },
-          { w: "演出", fa: "اجرا / نمایش" }
+          { w: "配合", tr: "pèihé", pron: "پِی‌هِـ", fa: "همراهی کردن" },
+          { w: "演出", tr: "yǎnchū", pron: "یِن‌چو", fa: "اجرا / نمایش" }
         ]
       }
     ],
     quiz: [
-      {
-        prompt: "_____ 点，说话的方式简单点。",
-        hint: "ساده",
-        answer: "简单",
-        options: ["简单", "便宜", "高兴", "舒服"]
-      },
-      {
-        prompt: "_____ 台下的观众就我一个。",
-        hint: "در واقع",
-        answer: "其实",
-        options: ["其实", "明天", "哪里", "多少"]
-      }
+      { type: "blank", prompt: "_____ 点，说话的方式简单点。", hint: "ساده", answer: "简单", options: ["简单", "便宜", "高兴", "舒服"], lineIdx: 0 },
+      { type: "blank", prompt: "_____ 台下的观众就我一个。", hint: "در واقع", answer: "其实", options: ["其实", "明天", "哪里", "多少"], lineIdx: 1 }
     ]
   },
+
   {
     id: "zh_song_jaychou",
     lang: "zh",
     type: "music",
+    genre: "music",
+    genreLabel: "پاپ نوستالژیک 🎵☀️",
+    year: 2003,
+    rating: "⭐ اسطوره پاپ چین",
     title: "晴天 (روز آفتابی)",
     artist: "周杰伦 (جی چو — Jay Chou)",
-    vibe: "پاپ نوستالژیک جوانی • محبوب‌ترین خواننده تاریخ پاپ چین",
+    vibe: "محبوب‌ترین آهنگ تاریخ پاپ مدرن چین • سرشار از خاطره",
     level: "A2–B1",
     youtubeSearch: "https://www.youtube.com/results?search_query=周杰伦+晴天",
-    intro: "جی چو افسانه‌ی موسیقی چینه! «晴天» (روز آفتابی) پر از حس نوستالژی و خاطره‌ست و باهاش واژگان زمان، فصل، باد و داستان رو تو ذهنت هک می‌کنی.",
+    posterEmoji: "☀️🎸",
+    intro: "جی چو افسانه‌ی موسیقی چینه! «晴天» (روز آفتابی) پر از حس نوستالژی و ساختارهای کلیدی 过، 把 و 得 هست.",
     lines: [
       {
+        start: 0, end: 6, speaker: "周杰伦", gender: "m",
         text: "故事的小黄花，从出生那年就飘着。",
         tr: "Gùshi de xiǎo huánghuā, cóng chūshēng nà nián jiù piāozhe.",
+        pron: "گوشِه ده شیائو هوانگ‌هوا، تسونگ چوشِنگ نا نیِن جیو پیائوجِـ.",
         fa: "گل زرد کوچولوی این داستان، از سالی که متولد شد در باد می‌رقصید.",
-        note: "从...就... = از فلان زمان تا الان...",
+        note: "从...就... = از آن زمان تا الان...",
         vocab: [
-          { w: "故事", fa: "داستان" },
-          { w: "花", fa: "گل" },
-          { w: "从", fa: "از (زمان/مکان)" }
+          { w: "故事", tr: "gùshi", pron: "گوشِه", fa: "داستان" },
+          { w: "花", tr: "huā", pron: "هوا", fa: "گل" }
         ]
       },
       {
+        start: 6, end: 12, speaker: "周杰伦", gender: "m",
         text: "刮风这天我试过握着你手。",
         tr: "Guāfēng zhè tiān wǒ shìguo wòzhe nǐ shǒu.",
+        pron: "گوافِنگ جِ تیِن وو شِه‌گوئو ووجِـ نی شو.",
         fa: "در آن روزِ بادی امتحان کردم که دستت را بگیرم.",
         note: "试过 = قبلاً امتحان کردم (مکمل تجربه 过!).",
         vocab: [
-          { w: "刮风", fa: "باد وزیدن" },
-          { w: "试过", fa: "امتحان کرده" },
-          { w: "手", fa: "دست" }
+          { w: "刮风", tr: "guāfēng", pron: "گوافِنگ", fa: "باد وزیدن" },
+          { w: "试过", tr: "shìguo", pron: "شِه‌گوئو", fa: "امتحان کرده" }
         ]
       },
       {
+        start: 12, end: 18, speaker: "周杰伦", gender: "m",
         text: "但偏偏风渐渐把距离吹得好远。",
         tr: "Dàn piānpiān fēng jiànjiàn bǎ jùlí chuī de hǎo yuǎn.",
+        pron: "دان پیِن‌پیِن فِنگ جیِن‌جیِن با جولی چوئی ده هائو یوآن.",
         fa: "اما درست همان وقت، باد کم‌کم فاصله را خیلی دورتر کرد.",
-        note: "اینجا هم ساختار 把 (bǎ) داریم و هم ساختار توصیف 得 (de)!",
+        note: "اینجا هم ساختار 把 داریم هم توصیف 得!",
         vocab: [
-          { w: "渐渐", fa: "کم‌کم" },
-          { w: "距离", fa: "فاصله" },
-          { w: "远", fa: "دور" }
+          { w: "渐渐", tr: "jiànjiàn", pron: "جیِن‌جیِن", fa: "کم‌کم" },
+          { w: "距离", tr: "jùlí", pron: "جولی", fa: "فاصله" }
         ]
       }
     ],
     quiz: [
-      {
-        prompt: "刮风这天我 _____ 握着你手。",
-        hint: "امتحان کردم",
-        answer: "试过",
-        options: ["试过", "吃过", "买过", "喝过"]
-      }
-    ]
-  },
-
-  // ===================== CHINESE MOVIES & DRAMAS =====================
-  {
-    id: "zh_movie_hiddenlove",
-    lang: "zh",
-    type: "movie",
-    title: "سریال 偷偷藏不住 (عشق پنهان — Hidden Love)",
-    artist: "محبوب‌ترین سریال مدرن چینی برای مکالمه طبیعی",
-    vibe: "رمانتیک مدرن و سرگرم‌کننده • چینیِ واقعی روزمره جوانان",
-    level: "A1–B1",
-    youtubeSearch: "https://www.youtube.com/results?search_query=偷偷藏不住+clips",
-    intro: "این سریال یکی از بهترین انتخاب‌ها برای یادگیری چینی واقعی و امروزیه، چون دیالوگ‌هاش پر از مکالمات کافه، دانشگاه، پیامک و احوالپرسی‌های واقعی بدون کلمات عجیب تاریخیه!",
-    lines: [
-      {
-        text: "你今天怎么这么开心？发生什么好事了吗？",
-        tr: "Nǐ jīntiān zěnme zhème kāixīn? Fāshēng shénme hǎoshì le ma?",
-        fa: "امروز چطور اینقدر خوشحالی؟ اتفاق خوبی افتاده؟",
-        note: "怎么这么 + صفت = چرا اینقدر ...؟ (فوق‌العاده رایج!).",
-        vocab: [
-          { w: "怎么", fa: "چطور / چرا" },
-          { w: "开心", fa: "خوشحال" },
-          { w: "发生", fa: "اتفاق افتادن" }
-        ]
-      },
-      {
-        text: "别太累了，有什么事随时给我发消息。",
-        tr: "Bié tài lèi le, yǒu shénme shì suíshí gěi wǒ fā xiāoxi.",
-        fa: "زیاد خودت رو خسته نکن، هر کاری داشتی هر وقت خواستی بهم پیام بده.",
-        note: "随时 = هر وقت خواستی / در هر زمان.",
-        vocab: [
-          { w: "别", fa: "نکن / نـ..." },
-          { w: "随时", fa: "هر زمان" },
-          { w: "发消息", fa: "پیام دادن" }
-        ]
-      },
-      {
-        text: "谢谢你一直陪在我身边。",
-        tr: "Xièxie nǐ yìzhí péi zài wǒ shēnbiān.",
-        fa: "ممنون که همیشه کنارم بودی.",
-        note: "陪 = همراهی کردن / کنار کسی بودن.",
-        vocab: [
-          { w: "一直", fa: "همیشه / پیوسته" },
-          { w: "陪", fa: "همراهی کردن" },
-          { w: "身边", fa: "کنارِ کسی" }
-        ]
-      }
-    ],
-    quiz: [
-      {
-        prompt: "有什么事 _____ 给我发消息。",
-        hint: "هر زمان",
-        answer: "随时",
-        options: ["随时", "昨天", "多少钱", "下雨"]
-      }
-    ]
-  },
-  {
-    id: "zh_movie_nezha",
-    lang: "zh",
-    type: "movie",
-    title: "انیمیشن 哪吒 (نِژا — Ne Zha)",
-    artist: "پرفروش‌ترین انیمیشن مدرن چین • دیالوگ‌های انگیزشی",
-    vibe: "اکشن فانتزی و کمدی • فوق‌العاده پرانرژی",
-    level: "A2–B1",
-    youtubeSearch: "https://www.youtube.com/results?search_query=哪吒之魔童降世+我命由我不由天",
-    intro: "انیمیشن «نِژا» در چین رکورد تاریخ سینما رو شکست! هم بامزه‌ست و هم دیالوگ‌های حماسی و انگیزشی داره که تا آخر عمر یادت می‌مونه.",
-    lines: [
-      {
-        text: "我命由我不由天！",
-        tr: "Wǒ mìng yóu wǒ bù yóu tiān!",
-        fa: "سرنوشت من دست خودمه، نه دست آسمان!",
-        note: "由 (توسط / بر عهده‌ی) — جمله معروف‌ترین انگیزشی مدرن چین!",
-        vocab: [
-          { w: "命", fa: "سرنوشت / جان" },
-          { w: "由", fa: "بر عهده / دستِ" },
-          { w: "天", fa: "آسمان / تقدیر" }
-        ]
-      },
-      {
-        text: "人心中的成见是一座大山。",
-        tr: "Rén xīnzhōng de chéngjiàn shì yí zuò dàshān.",
-        fa: "پیش‌داوری در دل آدم‌ها مثل یک کوه بزرگ است.",
-        note: "一座山 = یک کوه (座 شمارنده کوه و ساختمان‌های بزرگ است).",
-        vocab: [
-          { w: "成见", fa: "پیش‌داوری / تعصب" },
-          { w: "大山", fa: "کوه بزرگ" }
-        ]
-      },
-      {
-        text: "别在意别人怎么看你，做好自己最重要！",
-        tr: "Bié zàiyì biérén zěnme kàn nǐ, zuòhǎo zìjǐ zuì zhòngyào!",
-        fa: "اهمیت نده بقیه چطوری بهت نگاه می‌کنن، بهترین نسخه خودت بودن از همه مهم‌تره!",
-        note: "在意 = اهمیت دادن / به دل گرفتن.",
-        vocab: [
-          { w: "在意", fa: "اهمیت دادن" },
-          { w: "别人", fa: "دیگران" },
-          { w: "自己", fa: "خودِ آدم" }
-        ]
-      }
-    ],
-    quiz: [
-      {
-        prompt: "我 _____ 由我不由天！",
-        hint: "سرنوشت",
-        answer: "命",
-        options: ["命", "茶", "猫", "票"]
-      }
+      { type: "blank", prompt: "刮风这天我 _____ 握着你手。", hint: "امتحان کردم", answer: "试过", options: ["试过", "吃过", "买过", "喝过"], lineIdx: 1 }
     ]
   }
 ];
@@ -4303,7 +5429,7 @@ window.AudioEngine = (function () {
       utter.lang = lang === "ru" ? "ru-RU" : "zh-CN";
     }
     utter.rate = options.slow ? prefs.slowRate : (options.rate || prefs.normalRate);
-    utter.pitch = 1.0;
+    utter.pitch = typeof options.pitch === "number" ? options.pitch : 1.0;
 
     if (options.onStart) utter.onstart = options.onStart;
     if (options.onEnd) utter.onend = options.onEnd;
@@ -4391,7 +5517,7 @@ window.SRS = (function () {
     streak: 1,
     lastStudyDate: null,
     completedDays: { ru: [], zh: [] },
-    cards: {}, // cardId -> { id, lang, day, reps, interval, ease, due, lapses }
+    cards: {}, // cardId -> { id, lang, day, reps, interval, ease, due, lapses, customWord? }
     highScores: { speedMatch: 0, toneQuiz: 0, listeningQuiz: 0 },
     mediaCompleted: [],
     dailyLog: {}
@@ -4473,6 +5599,37 @@ window.SRS = (function () {
       ensureCard(id, lang, dayObj.day);
     });
     save();
+  }
+
+  function addCustomWord(lang, wordObj, sourceLabel) {
+    const cleanKey = (wordObj.w || "").replace(/\s+/g, "_").slice(0, 32);
+    const id = `${lang}_media_${cleanKey}`;
+    const existed = Boolean(state.cards[id]);
+    if (!existed) {
+      state.cards[id] = {
+        id,
+        lang,
+        day: 0,
+        source: sourceLabel || "سینما و موزیک",
+        customWord: {
+          w: wordObj.w,
+          tr: wordObj.tr || "",
+          pron: wordObj.pron || "",
+          fa: wordObj.fa || "",
+          hook: `از اثر «${sourceLabel || "سینما و موزیک"}» ذخیره شده!`,
+          ex: wordObj.ex || wordObj.w,
+          exFa: wordObj.exFa || wordObj.fa
+        },
+        reps: 0,
+        interval: 0,
+        ease: 2.5,
+        due: Date.now(),
+        lapses: 0
+      };
+      addXp(5);
+      save();
+    }
+    return { existed, card: state.cards[id] };
   }
 
   // quality: 1 = Again, 2 = Hard, 3 = Good, 4 = Easy
@@ -4605,6 +5762,7 @@ window.SRS = (function () {
     addXp,
     ensureCard,
     enrollDayWords,
+    addCustomWord,
     reviewCard,
     getDueCards,
     getMasteredCount,
@@ -4665,6 +5823,7 @@ window.SRS = (function () {
   }
 
   function lookupCardWord(card) {
+    if (card.customWord) return card.customWord;
     const dayObj = getDayObj(card.lang, card.day);
     if (!dayObj) return null;
     const match = card.id.match(/_w(\d+)$/);
@@ -4672,10 +5831,21 @@ window.SRS = (function () {
     return dayObj.words[Number(match[1])] || null;
   }
 
+  let cinemaTimeout = null;
+  let ytSyncInterval = null;
+
   function cleanupRunningTasks() {
     if (activeTimer) {
       clearInterval(activeTimer);
       activeTimer = null;
+    }
+    if (cinemaTimeout) {
+      clearTimeout(cinemaTimeout);
+      cinemaTimeout = null;
+    }
+    if (ytSyncInterval) {
+      clearInterval(ytSyncInterval);
+      ytSyncInterval = null;
     }
     if (stopAudioSeq) {
       stopAudioSeq();
@@ -4837,8 +6007,8 @@ window.SRS = (function () {
     const ruDone = st.completedDays.ru.length;
     const zhDone = st.completedDays.zh.length;
     const dueAll = window.SRS.getDueCards("all").length;
-    const featuredMedia = window.MEDIA_LAB[0]; // Moy Ray!
-    const featuredZhMedia = window.MEDIA_LAB.find((m) => m.id === "zh_song_actor");
+    const featuredMedia = window.MEDIA_LAB.find((m) => m.id === "ru_movie_holop2") || window.MEDIA_LAB[0];
+    const featuredZhMedia = window.MEDIA_LAB.find((m) => m.id === "zh_movie_firstfrost") || window.MEDIA_LAB[0];
 
     return `
       <section class="hero-banner">
@@ -4903,17 +6073,17 @@ window.SRS = (function () {
 
       <div class="grid-3">
         <div class="card" style="cursor:pointer" id="dashMediaRu">
-          <div style="font-size:1.8rem; margin-bottom:6px;">🎵</div>
-          <span class="badge badge-ru">موزیک روسی</span>
+          <div style="font-size:1.8rem; margin-bottom:6px;">🎬</div>
+          <span class="badge badge-ru">سینما و موزیک روسی (زیرنویس زنده!)</span>
           <h4 style="margin:8px 0 4px;">${esc(featuredMedia.title)}</h4>
-          <p class="section-sub" style="font-size:0.83rem;">${esc(featuredMedia.artist)} + JONY، ELMAN، سرگی لازارف و فیلم Брат!</p>
+          <p class="section-sub" style="font-size:0.83rem;">Холоп 2، Лёд 3 (۲۰۲۴)، Кухня، اسکیت‌های نقره‌ای + Мой рай، JONY و ELMAN!</p>
         </div>
 
         <div class="card" style="cursor:pointer" id="dashMediaZh">
-          <div style="font-size:1.8rem; margin-bottom:6px;">🎬</div>
-          <span class="badge badge-zh">موزیک و سریال چینی</span>
+          <div style="font-size:1.8rem; margin-bottom:6px;">🍿</div>
+          <span class="badge badge-zh">سینما و سریال چینی (۲۰۲۳–۲۰۲۵)</span>
           <h4 style="margin:8px 0 4px;">${esc(featuredZhMedia.title)}</h4>
-          <p class="section-sub" style="font-size:0.83rem;">آهنگ‌های احساسی چینی + سریال Hidden Love و انیمیشن نِژا!</p>
+          <p class="section-sub" style="font-size:0.83rem;">难哄 (۲۰۲۵)، کمدی 抓娃娃 (۲۰۲۴)، Hidden Love، Meet Yourself و آهنگ‌های چینی!</p>
         </div>
 
         <div class="card" style="cursor:pointer" id="dashArcade">
@@ -4945,8 +6115,8 @@ window.SRS = (function () {
     document.getElementById("dashStartZh")?.addEventListener("click", () => openLesson("zh", nextZh));
     document.getElementById("cardStartZh")?.addEventListener("click", () => openLesson("zh", nextZh));
     document.getElementById("dashGoSrs")?.addEventListener("click", () => navigate("srs"));
-    document.getElementById("dashMediaRu")?.addEventListener("click", () => navigate("media", { mediaId: "ru_song_moyray" }));
-    document.getElementById("dashMediaZh")?.addEventListener("click", () => navigate("media", { mediaId: "zh_song_actor" }));
+    document.getElementById("dashMediaRu")?.addEventListener("click", () => navigate("media", { mediaId: "ru_movie_holop2" }));
+    document.getElementById("dashMediaZh")?.addEventListener("click", () => navigate("media", { mediaId: "zh_movie_firstfrost" }));
     document.getElementById("dashArcade")?.addEventListener("click", () => navigate("arcade"));
     document.getElementById("dashAlphaBtn")?.addEventListener("click", () => navigate("foundations", { foundationsTab: "cyrillic" }));
     document.getElementById("dashTonesBtn")?.addEventListener("click", () => navigate("foundations", { foundationsTab: "tones" }));
@@ -5499,7 +6669,7 @@ window.SRS = (function () {
       stageHtml = `
         <div class="flashcard-stage">
           <div style="display:flex; justify-content:space-between; margin-bottom:10px;">
-            <span class="badge ${isZh ? "badge-zh" : "badge-ru"}">${isZh ? "🇨🇳 چینی" : "🇷🇺 روسی"} • روز ${current.day}</span>
+            <span class="badge ${isZh ? "badge-zh" : "badge-ru"}">${isZh ? "🇨🇳 چینی" : "🇷🇺 روسی"} • ${current.source ? "🎬 " + esc(current.source) : "روز " + current.day}</span>
             <span class="badge">باقی‌مانده در این راند: ${srsQueue.length}</span>
           </div>
 
@@ -5608,8 +6778,208 @@ window.SRS = (function () {
   }
 
   // ==========================================================
-  // VIEW 5: CINEMA & MUSIC LAB (MakSim, JONY, ELMAN, Lazarev, C-Pop & Movies!)
+  // VIEW 5: INTERACTIVE CINEMA & MUSIC STUDIO
+  // (Synced Live Subtitles, YouTube Embed, Shadowing, SRS Save & Exam!)
   // ==========================================================
+  let cinema = {
+    mediaId: null,
+    mode: "theater", // "theater" (synced native studio) | "youtube" (embedded YT)
+    customYtId: "",
+    playing: false,
+    activeIdx: 0,
+    passedSet: new Set(),
+    slow: false,
+    loopLine: false,
+    shadowMode: false,
+    shadowWaiting: false,
+    blindMode: false,
+    showOrig: true,
+    showPron: true,
+    showFa: true,
+    examAnswers: {},
+    examSubmitted: false
+  };
+
+  function resetCinemaFor(mediaId) {
+    cleanupRunningTasks();
+    const m = window.MEDIA_LAB.find((x) => x.id === mediaId);
+    cinema = {
+      mediaId,
+      mode: "theater",
+      customYtId: "",
+      playing: false,
+      activeIdx: 0,
+      passedSet: new Set(),
+      slow: false,
+      loopLine: false,
+      shadowMode: false,
+      shadowWaiting: false,
+      blindMode: false,
+      showOrig: true,
+      showPron: true,
+      showFa: true,
+      examAnswers: {},
+      examSubmitted: false
+    };
+    if (m) {
+      activeLang = m.lang;
+      window.SRS.setActiveLang(m.lang);
+      updateChrome();
+    }
+  }
+
+  function extractYouTubeId(input) {
+    if (!input) return "";
+    const s = input.trim();
+    if (/^[a-zA-Z0-9_-]{11}$/.test(s)) return s;
+    const m = s.match(/(?:v=|youtu\.be\/|embed\/|shorts\/)([a-zA-Z0-9_-]{11})/);
+    return m ? m[1] : "";
+  }
+
+  function updateCinemaDOM(m) {
+    const ln = m.lines[cinema.activeIdx] || m.lines[0];
+    if (!ln) return;
+
+    // Update theater overlay live without full rerender
+    const spEl = document.getElementById("theaterSpeaker");
+    const origEl = document.getElementById("theaterOrig");
+    const trEl = document.getElementById("theaterTr");
+    const pronEl = document.getElementById("theaterPron");
+    const faEl = document.getElementById("theaterFa");
+    const shEl = document.getElementById("shadowBanner");
+    const playBtn = document.getElementById("cinemaPlayBtn");
+    const timeLbl = document.getElementById("cinemaLineCounter");
+
+    if (spEl) spEl.textContent = `🎙️ ${ln.speaker} • دیالوگ ${cinema.activeIdx + 1} از ${m.lines.length}`;
+    if (origEl) {
+      origEl.textContent = ln.text;
+      origEl.style.display = cinema.showOrig ? "block" : "none";
+      origEl.classList.toggle("blind-blur", cinema.blindMode);
+    }
+    if (trEl) {
+      trEl.textContent = ln.tr;
+      trEl.style.display = cinema.showPron ? "block" : "none";
+      trEl.classList.toggle("blind-blur", cinema.blindMode);
+    }
+    if (pronEl) {
+      pronEl.textContent = ln.pron ? `تلفظ فارسی: ${ln.pron}` : "";
+      pronEl.style.display = cinema.showPron && ln.pron ? "block" : "none";
+      pronEl.classList.toggle("blind-blur", cinema.blindMode);
+    }
+    if (faEl) {
+      faEl.textContent = ln.fa;
+      faEl.style.display = cinema.showFa ? "inline-block" : "none";
+      faEl.classList.toggle("blind-blur", cinema.blindMode);
+    }
+    if (shEl) shEl.style.display = cinema.shadowWaiting ? "block" : "none";
+    if (playBtn) playBtn.textContent = cinema.playing ? "⏸️ توقف" : "▶️ پخش سکانس";
+    if (timeLbl) timeLbl.textContent = `${cinema.activeIdx + 1} / ${m.lines.length}`;
+
+    // Update scrubber segments
+    document.querySelectorAll("[data-scrub-idx]").forEach((seg) => {
+      const i = Number(seg.dataset.scrubIdx);
+      seg.classList.toggle("active", i === cinema.activeIdx);
+      seg.classList.toggle("passed", cinema.passedSet.has(i) && i !== cinema.activeIdx);
+    });
+
+    // Highlight active line & mark passed lines + smooth auto-scroll!
+    document.querySelectorAll("[data-line-idx]").forEach((card) => {
+      const i = Number(card.dataset.lineIdx);
+      const isAct = i === cinema.activeIdx;
+      const isPassed = cinema.passedSet.has(i) && !isAct;
+      card.classList.toggle("active-line", isAct);
+      card.classList.toggle("passed-line", isPassed);
+
+      const pill = card.querySelector(".line-status-pill");
+      if (pill) {
+        if (isAct && cinema.playing) {
+          pill.className = "line-status-pill live";
+          pill.textContent = "🔊 در حال پخش...";
+          pill.style.display = "inline-block";
+        } else if (isPassed) {
+          pill.className = "line-status-pill done";
+          pill.textContent = "✓ رد شد";
+          pill.style.display = "inline-block";
+        } else {
+          pill.style.display = "none";
+        }
+      }
+      if (isAct && cinema.playing) {
+        card.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    });
+  }
+
+  function playCinemaFrom(m, startIdx) {
+    cleanupRunningTasks();
+    cinema.activeIdx = Math.max(0, Math.min(startIdx, m.lines.length - 1));
+    cinema.playing = true;
+    cinema.shadowWaiting = false;
+
+    function speakCurrent() {
+      if (!cinema.playing) return;
+      const i = cinema.activeIdx;
+      const ln = m.lines[i];
+      if (!ln) {
+        cinema.playing = false;
+        updateCinemaDOM(m);
+        window.showToast("🎬 سکانس تموم شد! حالا پایین صفحه امتحانش رو بده (+80 XP)!");
+        return;
+      }
+
+      updateCinemaDOM(m);
+      const pitch = ln.gender === "f" ? 1.14 : 0.92;
+      const spoken = window.AudioEngine.speak(ln.text, m.lang, {
+        slow: cinema.slow,
+        pitch,
+        onEnd: () => {
+          if (!cinema.playing) return;
+          cinema.passedSet.add(i);
+          if (cinema.loopLine) {
+            cinemaTimeout = setTimeout(() => speakCurrent(), 650);
+            return;
+          }
+          const advance = () => {
+            cinema.shadowWaiting = false;
+            if (!cinema.playing) return;
+            if (i + 1 < m.lines.length) {
+              cinema.activeIdx = i + 1;
+              speakCurrent();
+            } else {
+              cinema.playing = false;
+              updateCinemaDOM(m);
+              window.showToast("🎬 سکانس تموم شد! نوبت امتحان سکانسه 👇");
+            }
+          };
+
+          if (cinema.shadowMode) {
+            cinema.shadowWaiting = true;
+            updateCinemaDOM(m);
+            cinemaTimeout = setTimeout(advance, 2600);
+          } else {
+            cinemaTimeout = setTimeout(advance, 450);
+          }
+        }
+      });
+
+      // Fallback timer if browser has no TTS
+      if (!spoken) {
+        cinemaTimeout = setTimeout(() => {
+          cinema.passedSet.add(i);
+          if (i + 1 < m.lines.length && cinema.playing) {
+            cinema.activeIdx = i + 1;
+            speakCurrent();
+          } else {
+            cinema.playing = false;
+            updateCinemaDOM(m);
+          }
+        }, 3200);
+      }
+    }
+
+    speakCurrent();
+  }
+
   function renderMedia() {
     if (activeMediaId) {
       return renderMediaDetail(activeMediaId);
@@ -5618,27 +6988,29 @@ window.SRS = (function () {
     const doneIds = window.SRS.getState().mediaCompleted || [];
     const list = window.MEDIA_LAB.filter((item) => {
       if (mediaFilter === "all") return true;
-      if (mediaFilter === "ru_music") return item.lang === "ru" && item.type === "music";
       if (mediaFilter === "ru_movie") return item.lang === "ru" && item.type === "movie";
-      if (mediaFilter === "zh_music") return item.lang === "zh" && item.type === "music";
       if (mediaFilter === "zh_movie") return item.lang === "zh" && item.type === "movie";
+      if (mediaFilter === "romance") return item.genre === "romance";
+      if (mediaFilter === "comedy") return item.genre === "comedy";
+      if (mediaFilter === "music") return item.type === "music";
       return true;
     });
 
     return `
       <div class="section-header">
         <div>
-          <h2 class="section-title">🎵 سینما و موزیک لب (یادگیری با عشق و هیجان!)</h2>
-          <p class="section-sub">از «Мой рай»، JONY، ELMAN و سرگی لازارف تا فیلم «Брат»، «Кухня» و آهنگ‌ها و سریال‌های محبوب چینی — خط‌به‌خط با صوت و بازی جای‌خالی!</p>
+          <h2 class="section-title">🎬 استودیوی سینما و موزیک تعاملی (زیرنویس زنده ۴ لایه!)</h2>
+          <p class="section-sub">فیلم‌ها و سریال‌های جدید و پرریتینگ عاشقانه و کمدی روسی و چینی + موزیک‌های محبوب! دیالوگ‌ها هنگام پخش رنگی می‌شن و رد می‌شن، می‌تونی هر لغت رو بفرستی تو مرور هوشمند و آخرش امتحان بدی!</p>
         </div>
       </div>
 
       <div class="tabs-bar">
         <button class="tab-btn ${mediaFilter === "all" ? "active" : ""}" data-mfilter="all">همه (${window.MEDIA_LAB.length})</button>
-        <button class="tab-btn ${mediaFilter === "ru_music" ? "active" : ""}" data-mfilter="ru_music">🇷🇺🎵 موزیک روسی</button>
         <button class="tab-btn ${mediaFilter === "ru_movie" ? "active" : ""}" data-mfilter="ru_movie">🇷🇺🎬 فیلم و سریال روسی</button>
-        <button class="tab-btn ${mediaFilter === "zh_music" ? "active" : ""}" data-mfilter="zh_music">🇨🇳🎵 موزیک چینی</button>
         <button class="tab-btn ${mediaFilter === "zh_movie" ? "active" : ""}" data-mfilter="zh_movie">🇨🇳🎬 فیلم و سریال چینی</button>
+        <button class="tab-btn ${mediaFilter === "romance" ? "active" : ""}" data-mfilter="romance">❤️ عاشقانه</button>
+        <button class="tab-btn ${mediaFilter === "comedy" ? "active" : ""}" data-mfilter="comedy">😂 کمدی</button>
+        <button class="tab-btn ${mediaFilter === "music" ? "active" : ""}" data-mfilter="music">🎵 موزیک‌ها</button>
       </div>
 
       <div class="grid-2">
@@ -5648,23 +7020,27 @@ window.SRS = (function () {
             <div class="media-card" data-open-media="${m.id}">
               <div class="media-cover ${m.type}-${m.lang}">
                 <div>
-                  <span class="badge" style="background:rgba(0,0,0,0.35); color:#fff; margin-bottom:6px;">
-                    ${m.lang === "ru" ? "🇷🇺 روسی" : "🇨🇳 چینی"} • ${m.type === "music" ? "🎵 موزیک" : "🎬 سینما/سریال"}
-                  </span>
-                  <h3 style="color:#fff; font-size:1.15rem;">${esc(m.title)}</h3>
-                  <div style="color:rgba(255,255,255,0.85); font-size:0.86rem;">${esc(m.artist)}</div>
+                  <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:6px;">
+                    <span class="badge" style="background:rgba(0,0,0,0.4); color:#fff;">${m.lang === "ru" ? "🇷🇺 روسی" : "🇨🇳 چینی"} • ${m.year || ""}</span>
+                    <span class="badge" style="background:rgba(250,204,21,0.25); color:#fef08a;">${esc(m.rating || "")}</span>
+                  </div>
+                  <h3 style="color:#fff; font-size:1.12rem;">${esc(m.title)}</h3>
+                  <div style="color:rgba(255,255,255,0.85); font-size:0.84rem;">${esc(m.artist)}</div>
                 </div>
-                <div style="font-size:2.3rem;">${m.type === "music" ? "🎧" : "🍿"}</div>
+                <div style="font-size:2.2rem;">${m.posterEmoji || (m.type === "music" ? "🎧" : "🍿")}</div>
               </div>
               <div class="media-body">
-                <div style="display:flex; justify-content:space-between; align-items:center;">
-                  <span class="badge badge-b1">${m.level}</span>
-                  ${isDone ? `<span class="badge badge-done">✓ تکمیل شد</span>` : `<span style="font-size:0.78rem; color:var(--accent);">+60 XP</span>`}
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+                  <div style="display:flex; gap:6px;">
+                    <span class="badge badge-b1">${esc(m.genreLabel || m.level)}</span>
+                    <span class="badge">${m.level}</span>
+                  </div>
+                  ${isDone ? `<span class="badge badge-done">✓ امتحان قبول شد</span>` : `<span style="font-size:0.78rem; color:var(--accent); font-weight:700;">+80 XP</span>`}
                 </div>
                 <p style="font-size:0.84rem; color:var(--text-muted);">${esc(m.vibe)}</p>
-                <p style="font-size:0.85rem;">${esc(m.intro.slice(0, 120))}...</p>
+                <p style="font-size:0.85rem;">${esc(m.intro.slice(0, 128))}...</p>
                 <div style="margin-top:auto; padding-top:8px; font-weight:800; color:var(--accent); font-size:0.88rem;">
-                  شروع یادگیری خط‌به‌خط + بازی جای‌خالی ←
+                  🎬 ورود به سالن سینما (زیرنویس رنگی زنده + امتحان) ←
                 </div>
               </div>
             </div>
@@ -5677,76 +7053,240 @@ window.SRS = (function () {
   function renderMediaDetail(id) {
     const m = window.MEDIA_LAB.find((x) => x.id === id);
     if (!m) return "";
+    if (cinema.mediaId !== id) resetCinemaFor(id);
+
     const isZh = m.lang === "zh";
+    const curLine = m.lines[cinema.activeIdx] || m.lines[0];
+
+    // Build YouTube embed URL if in YouTube mode
+    let ytEmbedSrc = "";
+    const customId = extractYouTubeId(cinema.customYtId);
+    if (customId) {
+      ytEmbedSrc = `https://www.youtube.com/embed/${customId}?rel=0&hl=fa`;
+    } else if (m.youtubeId) {
+      ytEmbedSrc = `https://www.youtube.com/embed/${m.youtubeId}?rel=0&hl=fa`;
+    } else if (m.youtubePlaylist) {
+      ytEmbedSrc = `https://www.youtube.com/embed/videoseries?list=${m.youtubePlaylist}&rel=0`;
+    }
+
+    // Exam score computation
+    let examCorrect = 0;
+    m.quiz.forEach((q, idx) => {
+      if (cinema.examAnswers[idx] === q.answer) examCorrect += 1;
+    });
+    const examPct = m.quiz.length ? Math.round((examCorrect / m.quiz.length) * 100) : 100;
+    const examGrade = examPct === 100 ? "S+" : examPct >= 75 ? "A" : examPct >= 50 ? "B" : "C";
 
     return `
-      <button class="btn btn-secondary btn-sm" id="backMediaBtn" style="margin-bottom:14px;">→ برگشت به لیست سینما و موزیک</button>
-
-      <div class="card" style="padding:0; overflow:hidden; margin-bottom:20px;">
-        <div class="media-cover ${m.type}-${m.lang}" style="padding:24px;">
-          <div>
-            <span class="badge" style="background:rgba(0,0,0,0.35); color:#fff; margin-bottom:8px;">
-              ${m.lang === "ru" ? "🇷🇺 روسی" : "🇨🇳 چینی"} • ${m.type === "music" ? "🎵 موزیک" : "🎬 سینما و سریال"} • ${m.level}
-            </span>
-            <h2 style="color:#fff; font-size:1.5rem;">${esc(m.title)}</h2>
-            <p style="color:rgba(255,255,255,0.9);">${esc(m.artist)} — ${esc(m.vibe)}</p>
-          </div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="btn btn-secondary" id="playAllMediaBtn" style="background:rgba(0,0,0,0.35); color:#fff;">▶️ پخش صوتی کل متن</button>
-            <a class="btn btn-primary" href="${esc(m.youtubeSearch)}" target="_blank" rel="noopener">📺 گوش دادن نسخه اصلی در یوتیوب ↗</a>
-          </div>
-        </div>
-        <div style="padding:18px 22px;">
-          <p style="color:var(--text-muted); font-size:0.94rem;">${esc(m.intro)}</p>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+        <button class="btn btn-secondary btn-sm" id="backMediaBtn">→ برگشت به لیست سینما و موزیک</button>
+        <div style="display:flex; gap:6px; flex-wrap:wrap;">
+          <span class="badge">${esc(m.rating || "")}</span>
+          <span class="badge badge-b1">${esc(m.genreLabel || m.level)}</span>
+          <span class="badge">${m.level}</span>
         </div>
       </div>
 
-      <h3 style="margin-bottom:12px;">📖 تحلیل خط‌به‌خط (روی هر کلمه یا دکمه صوت کلیک کن تا بشنوی)</h3>
-      <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:24px;">
-        ${m.lines.map((ln, idx) => `
-          <div class="lyric-line" id="mediaLine_${idx}">
-            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px;">
-              <div>
-                <div class="${isZh ? "zh-font" : "ltr"}" style="font-size:1.18rem; font-weight:800; color:#fff;">${esc(ln.text)}</div>
-                <div class="ltr" style="font-size:0.86rem; color:var(--accent);">${esc(ln.tr)}</div>
+      <!-- 16:9 Interactive Synchronized Cinema Theater -->
+      <div class="cinema-stage-card">
+        <div class="cinema-top-bar">
+          <div>
+            <h2 style="font-size:1.25rem; font-weight:900;">${m.posterEmoji || "🎬"} ${esc(m.title)}</h2>
+            <div style="font-size:0.82rem; color:var(--text-muted);">${esc(m.artist)} • ${esc(m.vibe)}</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-sm ${cinema.mode === "theater" ? "btn-primary" : "btn-secondary"}" id="modeTheaterBtn">🎭 سینمای زیرنویس زنده</button>
+            <button class="btn btn-sm ${cinema.mode === "youtube" ? "btn-primary" : "btn-secondary"}" id="modeYoutubeBtn">▶️ پخش ویدیو یوتیوب</button>
+            <a class="btn btn-secondary btn-sm" href="${esc(m.youtubeSearch)}" target="_blank" rel="noopener">📺 باز کردن در یوتیوب ↗</a>
+          </div>
+        </div>
+
+        <div class="cinema-screen ${isZh ? "zh-bg" : ""}">
+          ${cinema.mode === "youtube" ? (
+            ytEmbedSrc ? `
+              <iframe src="${esc(ytEmbedSrc)}" title="${esc(m.title)}" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+            ` : `
+              <div class="theater-visual">
+                <div style="font-size:2.8rem; margin-bottom:8px;">📺</div>
+                <h3>لینک مستقیم ویدیوی یوتیوب برای این اثر در دسترسه!</h3>
+                <p class="section-sub" style="margin:8px 0 14px; max-width:520px;">
+                  می‌تونی دکمه زیر رو بزنی تا تو یوتیوب باز شه، یا لینک هر سکانس یوتیوب رو تو کادر پایین بچسبونی تا همینجا پخش بشه؛ یا برگردی به <strong>«🎭 سینمای زیرنویس زنده»</strong> که بدون فیلترشکن هم کار می‌کنه!
+                </p>
+                <div style="display:flex; gap:8px; flex-wrap:wrap; justify-content:center;">
+                  <a class="btn btn-primary" href="${esc(m.youtubeSearch)}" target="_blank" rel="noopener">📺 جستجو و تماشا در یوتیوب ↗</a>
+                  <button class="btn btn-secondary" id="switchBackTheaterBtn">🎭 برگشت به سینمای زیرنویس زنده</button>
+                </div>
               </div>
-              <div style="display:flex; gap:6px; flex-shrink:0;">
-                <button class="audio-btn" data-speak="${esc(ln.text)}" data-speak-lang="${m.lang}">🔊 عادی</button>
-                <button class="audio-btn slow" data-speak="${esc(ln.text)}" data-speak-lang="${m.lang}" data-speak-slow="1">🐢 آهسته</button>
+            `
+          ) : `
+            <div class="theater-visual">
+              <div class="shadowing-banner" id="shadowBanner" style="display:${cinema.shadowWaiting ? "block" : "none"};">
+                🎙️ نوبت توئه! همین جمله رو با صدای بلند تکرار کن...
+              </div>
+              <div class="theater-speaker-pill" id="theaterSpeaker">🎙️ ${esc(curLine.speaker)} • دیالوگ ${cinema.activeIdx + 1} از ${m.lines.length}</div>
+              <div class="theater-sub-orig ${isZh ? "zh-font" : "ltr"} ${cinema.blindMode ? "blind-blur" : ""}" id="theaterOrig" style="display:${cinema.showOrig ? "block" : "none"};">
+                ${esc(curLine.text)}
+              </div>
+              <div class="theater-sub-tr ltr ${cinema.blindMode ? "blind-blur" : ""}" id="theaterTr" style="display:${cinema.showPron ? "block" : "none"};">
+                ${esc(curLine.tr)}
+              </div>
+              <div class="theater-sub-pron ${cinema.blindMode ? "blind-blur" : ""}" id="theaterPron" style="display:${cinema.showPron && curLine.pron ? "block" : "none"};">
+                ${curLine.pron ? "تلفظ فارسی: " + esc(curLine.pron) : ""}
+              </div>
+              <div class="theater-sub-fa ${cinema.blindMode ? "blind-blur" : ""}" id="theaterFa" style="display:${cinema.showFa ? "inline-block" : "none"};">
+                ${esc(curLine.fa)}
               </div>
             </div>
-            <div style="color:#fde68a; font-weight:700; font-size:0.95rem;">${esc(ln.fa)}</div>
-            <div style="font-size:0.83rem; color:#d8b4fe;">💡 ${esc(ln.note)}</div>
-            <div class="lyric-vocab-chips">
-              ${ln.vocab.map((v) => `
-                <button class="preview-chip" data-speak="${esc(v.w)}" data-speak-lang="${m.lang}">
-                  🔊 <strong class="${isZh ? "zh-font" : "ltr"}">${esc(v.w)}</strong> = ${esc(v.fa)}
-                </button>
+          `}
+        </div>
+
+        ${cinema.mode === "youtube" ? `
+          <div class="yt-paste-bar">
+            <input type="text" class="yt-paste-input ltr" id="customYtInput" placeholder="لینک هر ویدیوی یوتیوب دلخواه رو اینجا بچسبون (https://youtube.com/watch?v=...)" value="${esc(cinema.customYtId)}" />
+            <button class="btn btn-primary btn-sm" id="loadCustomYtBtn">▶️ پخش همین لینک</button>
+          </div>
+        ` : ""}
+
+        <!-- Cinema Control Deck -->
+        <div class="cinema-controls">
+          <div class="cinema-timeline-bar">
+            <span class="badge" id="cinemaLineCounter">${cinema.activeIdx + 1} / ${m.lines.length}</span>
+            <div class="cinema-scrubber" title="روی هر تکه کلیک کن تا بپری رو همون دیالوگ!">
+              ${m.lines.map((_, i) => `
+                <div class="scrub-seg ${i === cinema.activeIdx ? "active" : ""} ${cinema.passedSet.has(i) && i !== cinema.activeIdx ? "passed" : ""}" data-scrub-idx="${i}"></div>
               `).join("")}
             </div>
           </div>
-        `).join("")}
+
+          <div class="cinema-btn-row">
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button class="btn btn-primary btn-sm" id="cinemaPlayBtn">${cinema.playing ? "⏸️ توقف" : "▶️ پخش سکانس"}</button>
+              <button class="btn btn-secondary btn-sm" id="cinemaPrevBtn" title="دیالوگ قبلی">⏮️</button>
+              <button class="btn btn-secondary btn-sm" id="cinemaNextBtn" title="دیالوگ بعدی">⏭️</button>
+              <button class="chip-toggle ${cinema.slow ? "on" : ""}" id="toggleSlowBtn">🐢 آهسته (0.7x)</button>
+              <button class="chip-toggle ${cinema.loopLine ? "on" : ""}" id="toggleLoopBtn">🔁 تکرار همین جمله</button>
+              <button class="chip-toggle ${cinema.shadowMode ? "on" : ""}" id="toggleShadowBtn" title="بعد هر جمله ۲.۵ ثانیه مکث می‌کنه تا بلند تکرار کنی">🎙️ سایه‌گویی</button>
+            </div>
+
+            <div class="cinema-toggle-group">
+              <button class="chip-toggle ${cinema.blindMode ? "on" : ""}" id="toggleBlindBtn" title="متن رو تار می‌کنه تا فقط با گوش بفهمی">🙈 چالش گوش</button>
+              <button class="chip-toggle ${cinema.showOrig ? "on" : ""}" id="toggleOrigBtn">نوشتار اصلی</button>
+              <button class="chip-toggle ${cinema.showPron ? "on" : ""}" id="togglePronBtn">تلفظ</button>
+              <button class="chip-toggle ${cinema.showFa ? "on" : ""}" id="toggleFaBtn">زیرنویس فارسی</button>
+            </div>
+          </div>
+        </div>
       </div>
 
-      <!-- Interactive Fill-in-the-Blank Lyric/Quote Game -->
-      <div class="card">
-        <span class="badge badge-b1" style="margin-bottom:8px;">🎮 چالش جای خالی (تثبیت لغت‌های همین اثر!)</span>
-        <h3 style="margin-bottom:14px;">جاهای خالی رو پر کن و ۶۰ XP بگیر!</h3>
-        <div style="display:flex; flex-direction:column; gap:16px;">
-          ${m.quiz.map((q, qIdx) => `
-            <div class="card-subtle" data-mq="${qIdx}">
-              <div class="${isZh ? "zh-font" : "ltr"}" style="font-size:1.15rem; font-weight:800; margin-bottom:6px;">${esc(q.prompt)}</div>
-              <div style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;">راهنما: <strong>${esc(q.hint)}</strong></div>
-              <div class="quiz-options" style="margin-top:8px;">
-                ${q.options.map((opt) => `
-                  <button class="quiz-option ${isZh ? "zh-font" : "ltr"}" data-mq-idx="${qIdx}" data-mq-val="${esc(opt)}">${esc(opt)}</button>
+      <div class="card-subtle" style="margin-bottom:18px;">
+        <strong>🎬 درباره این اثر:</strong> <span style="color:var(--text-muted); font-size:0.9rem;">${esc(m.intro)}</span>
+      </div>
+
+      <!-- Synced 4-Layer Interactive Subtitle Script -->
+      <div class="section-header" style="margin-bottom:12px;">
+        <div>
+          <h3 style="font-size:1.15rem;">📜 فیلمنامه زنده و همگام (روی هر دیالوگ بزنی از همونجا پخش می‌شه و رنگی می‌شه!)</h3>
+          <p class="section-sub" style="font-size:0.83rem;">روی هر کلمه کلیک کنی تلفظش پخش می‌شه و با دکمه <strong>+🧠</strong> مستقیم می‌ره تو مرور هوشمندت!</p>
+        </div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:12px; margin-bottom:26px;">
+        ${m.lines.map((ln, idx) => {
+          const isAct = idx === cinema.activeIdx;
+          const isPassed = cinema.passedSet.has(idx) && !isAct;
+          return `
+            <div class="lyric-line ${isAct ? "active-line" : ""} ${isPassed ? "passed-line" : ""}" data-line-idx="${idx}" id="mediaLine_${idx}">
+              <div style="display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:8px;">
+                  <span class="badge ${isZh ? "badge-zh" : "badge-ru"}">${idx + 1} • ${esc(ln.speaker)}</span>
+                  <span class="line-status-pill ${isAct && cinema.playing ? "live" : isPassed ? "done" : ""}" style="display:${(isAct && cinema.playing) || isPassed ? "inline-block" : "none"};">
+                    ${isAct && cinema.playing ? "🔊 در حال پخش..." : isPassed ? "✓ رد شد" : ""}
+                  </span>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button class="audio-btn" data-play-from="${idx}">▶️ پخش از اینجا</button>
+                  <button class="audio-btn slow" data-speak="${esc(ln.text)}" data-speak-lang="${m.lang}" data-speak-slow="1">🐢 آهسته</button>
+                </div>
+              </div>
+
+              ${cinema.showOrig ? `<div class="${isZh ? "zh-font" : "ltr"} ${cinema.blindMode ? "blind-blur" : ""}" style="font-size:1.2rem; font-weight:900; color:#fff; margin-top:4px;">${esc(ln.text)}</div>` : ""}
+
+              ${cinema.showPron ? `
+                <div class="${cinema.blindMode ? "blind-blur" : ""}" style="display:flex; flex-wrap:wrap; gap:10px; align-items:center;">
+                  <span class="ltr" style="font-size:0.86rem; color:var(--accent); font-weight:700;">${esc(ln.tr)}</span>
+                  ${ln.pron ? `<span style="font-size:0.84rem; color:#cbd5e1;">🗣️ تلفظ: <strong>${esc(ln.pron)}</strong></span>` : ""}
+                </div>
+              ` : ""}
+
+              ${cinema.showFa ? `<div class="${cinema.blindMode ? "blind-blur" : ""}" style="color:#fde68a; font-weight:800; font-size:0.98rem;">🇮🇷 ${esc(ln.fa)}</div>` : ""}
+
+              <div style="font-size:0.82rem; color:#d8b4fe;">💡 ${esc(ln.note)}</div>
+
+              <div class="lyric-vocab-chips">
+                ${ln.vocab.map((v, vIdx) => `
+                  <span class="vocab-save-chip">
+                    <button data-speak="${esc(v.w)}" data-speak-lang="${m.lang}" style="display:inline-flex; align-items:center; gap:4px;">
+                      🔊 <strong class="${isZh ? "zh-font" : "ltr"}">${esc(v.w)}</strong>
+                      <span style="color:var(--text-muted);">(${esc(v.fa)})</span>
+                    </button>
+                    <button class="vocab-save-btn" data-save-srs="${idx}_${vIdx}" title="افزودن این کلمه به مرور هوشمند">+🧠</button>
+                  </span>
                 `).join("")}
               </div>
             </div>
-          `).join("")}
+          `;
+        }).join("")}
+      </div>
+
+      <!-- Interactive Multi-Part Cinema Exam -->
+      <div class="card" id="cinemaExamBox">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div>
+            <span class="badge badge-b1">📝 امتحان نهایی این فیلم / سکانس</span>
+            <h3 style="margin-top:6px;">دیالوگ‌ها رو دیدی و شنیدی؟ الان خودت رو محک بزن! (+80 XP)</h3>
+          </div>
+          ${cinema.examSubmitted ? `
+            <span class="badge badge-done" style="font-size:0.95rem; padding:6px 14px;">🏆 نمره: ${examGrade} (${examCorrect}/${m.quiz.length})</span>
+          ` : ""}
         </div>
-        <div style="margin-top:18px; text-align:left;">
-          <button class="btn btn-success" id="completeMediaBtn">✓ ثبت تکمیل این آهنگ/فیلم (+60 XP)</button>
+
+        <div style="display:flex; flex-direction:column; gap:16px;">
+          ${m.quiz.map((q, qIdx) => {
+            const refLine = typeof q.lineIdx === "number" ? m.lines[q.lineIdx] : null;
+            const chosen = cinema.examAnswers[qIdx];
+            const isListenQ = q.type === "listen";
+            return `
+              <div class="card-subtle">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+                  <span class="badge ${isListenQ ? "badge-b1" : ""}">سوال ${qIdx + 1} • ${isListenQ ? "🎧 درک شنیداری سکانس" : "✍️ جای خالی دیالوگ"}</span>
+                  ${refLine ? `<button class="audio-btn" data-speak="${esc(refLine.text)}" data-speak-lang="${m.lang}">🔊 بشنو همین دیالوگ رو</button>` : ""}
+                </div>
+
+                ${isListenQ ? `
+                  <div style="font-size:1.02rem; font-weight:800; color:#fde68a; margin-bottom:10px;">${esc(q.question)}</div>
+                ` : `
+                  <div class="${isZh ? "zh-font" : "ltr"}" style="font-size:1.18rem; font-weight:900; margin-bottom:6px;">${esc(q.prompt)}</div>
+                  <div style="font-size:0.84rem; color:var(--text-muted); margin-bottom:10px;">راهنما: <strong>${esc(q.hint)}</strong></div>
+                `}
+
+                <div class="quiz-options" style="margin-top:8px;">
+                  ${q.options.map((opt) => {
+                    let cls = "";
+                    if (chosen) {
+                      if (opt === q.answer) cls = "correct";
+                      else if (opt === chosen && opt !== q.answer) cls = "wrong";
+                    }
+                    return `<button class="quiz-option ${!isListenQ && isZh ? "zh-font" : ""} ${!isListenQ && !isZh ? "ltr" : ""} ${cls}" data-mq-idx="${qIdx}" data-mq-val="${esc(opt)}">${esc(opt)}</button>`;
+                  }).join("")}
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+
+        <div style="margin-top:20px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <button class="btn btn-secondary btn-sm" id="retryExamBtn">🔄 شروع مجدد امتحان</button>
+          <button class="btn btn-success btn-lg" id="completeMediaBtn">🏆 ثبت نمره و دریافت +80 XP</button>
         </div>
       </div>
     `;
@@ -5763,6 +7303,7 @@ window.SRS = (function () {
       document.querySelectorAll("[data-open-media]").forEach((card) => {
         card.addEventListener("click", () => {
           activeMediaId = card.dataset.openMedia;
+          resetCinemaFor(activeMediaId);
           render();
           window.scrollTo({ top: 0, behavior: "smooth" });
         });
@@ -5771,47 +7312,165 @@ window.SRS = (function () {
     }
 
     const m = window.MEDIA_LAB.find((x) => x.id === activeMediaId);
+    if (!m) return;
+
     document.getElementById("backMediaBtn")?.addEventListener("click", () => {
       cleanupRunningTasks();
+      cinema.playing = false;
       activeMediaId = null;
       render();
     });
 
-    document.getElementById("playAllMediaBtn")?.addEventListener("click", () => {
+    // Mode switchers
+    document.getElementById("modeTheaterBtn")?.addEventListener("click", () => {
       cleanupRunningTasks();
-      stopAudioSeq = window.AudioEngine.speakSequence(m.lines.map((l) => l.text), m.lang, {
-        onItemStart: (i) => {
-          document.querySelectorAll(".lyric-line").forEach((el) => (el.style.borderColor = ""));
-          const el = document.getElementById(`mediaLine_${i}`);
-          if (el) el.style.borderColor = "var(--accent)";
-        },
-        onFinish: () => document.querySelectorAll(".lyric-line").forEach((el) => (el.style.borderColor = ""))
+      cinema.playing = false;
+      cinema.mode = "theater";
+      render();
+    });
+    document.getElementById("switchBackTheaterBtn")?.addEventListener("click", () => {
+      cinema.mode = "theater";
+      render();
+    });
+    document.getElementById("modeYoutubeBtn")?.addEventListener("click", () => {
+      cleanupRunningTasks();
+      cinema.playing = false;
+      cinema.mode = "youtube";
+      render();
+    });
+    document.getElementById("loadCustomYtBtn")?.addEventListener("click", () => {
+      const val = document.getElementById("customYtInput")?.value || "";
+      if (!extractYouTubeId(val)) {
+        window.showToast("لطفاً یک لینک معتبر یوتیوب وارد کن!");
+        return;
+      }
+      cinema.customYtId = val;
+      render();
+    });
+
+    // Play / Pause / Next / Prev
+    document.getElementById("cinemaPlayBtn")?.addEventListener("click", () => {
+      if (cinema.playing) {
+        cleanupRunningTasks();
+        cinema.playing = false;
+        cinema.shadowWaiting = false;
+        updateCinemaDOM(m);
+      } else {
+        if (cinema.mode === "youtube") cinema.mode = "theater";
+        playCinemaFrom(m, cinema.activeIdx);
+      }
+    });
+
+    document.getElementById("cinemaPrevBtn")?.addEventListener("click", () => {
+      const next = Math.max(0, cinema.activeIdx - 1);
+      playCinemaFrom(m, next);
+    });
+
+    document.getElementById("cinemaNextBtn")?.addEventListener("click", () => {
+      const next = Math.min(m.lines.length - 1, cinema.activeIdx + 1);
+      playCinemaFrom(m, next);
+    });
+
+    // Scrubber segments & direct line click
+    document.querySelectorAll("[data-scrub-idx]").forEach((seg) => {
+      seg.addEventListener("click", () => playCinemaFrom(m, Number(seg.dataset.scrubIdx)));
+    });
+    document.querySelectorAll("[data-play-from]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        playCinemaFrom(m, Number(btn.dataset.playFrom));
+      });
+    });
+    document.querySelectorAll("[data-line-idx]").forEach((card) => {
+      card.addEventListener("click", (e) => {
+        if (e.target.closest("button")) return;
+        const idx = Number(card.dataset.lineIdx);
+        if (cinema.blindMode) card.classList.toggle("revealed-blind");
+        playCinemaFrom(m, idx);
       });
     });
 
+    // Study superpower toggles
+    document.getElementById("toggleSlowBtn")?.addEventListener("click", () => {
+      cinema.slow = !cinema.slow;
+      render();
+    });
+    document.getElementById("toggleLoopBtn")?.addEventListener("click", () => {
+      cinema.loopLine = !cinema.loopLine;
+      window.showToast(cinema.loopLine ? "🔁 تکرار همین جمله روشن شد!" : "تکرار جمله خاموش شد.");
+      render();
+    });
+    document.getElementById("toggleShadowBtn")?.addEventListener("click", () => {
+      cinema.shadowMode = !cinema.shadowMode;
+      window.showToast(cinema.shadowMode ? "🎙️ حالت سایه‌گویی روشن شد! بعد هر جمله مکث می‌کنه تا بلند تکرار کنی." : "سایه‌گویی خاموش شد.");
+      render();
+    });
+    document.getElementById("toggleBlindBtn")?.addEventListener("click", () => {
+      cinema.blindMode = !cinema.blindMode;
+      render();
+    });
+    document.getElementById("toggleOrigBtn")?.addEventListener("click", () => {
+      cinema.showOrig = !cinema.showOrig;
+      render();
+    });
+    document.getElementById("togglePronBtn")?.addEventListener("click", () => {
+      cinema.showPron = !cinema.showPron;
+      render();
+    });
+    document.getElementById("toggleFaBtn")?.addEventListener("click", () => {
+      cinema.showFa = !cinema.showFa;
+      render();
+    });
+
+    // Save word from movie directly to SRS deck!
+    document.querySelectorAll("[data-save-srs]").forEach((btn) => {
+      btn.addEventListener("click", (e) => {
+        e.stopPropagation();
+        const [lIdx, vIdx] = btn.dataset.saveSrs.split("_").map(Number);
+        const ln = m.lines[lIdx];
+        const v = ln && ln.vocab[vIdx];
+        if (!v) return;
+        const res = window.SRS.addCustomWord(m.lang, {
+          w: v.w, tr: v.tr, pron: v.pron, fa: v.fa, ex: ln.text, exFa: ln.fa
+        }, m.title);
+        updateChrome();
+        window.showToast(res.existed ? `«${v.w}» قبلاً تو مرور هوشمندت هست!` : `🧠 «${v.w}» به مرور هوشمند اضافه شد! (+5 XP)`);
+      });
+    });
+
+    // Exam handlers
     document.querySelectorAll("[data-mq-idx]").forEach((btn) => {
       btn.addEventListener("click", () => {
         const qIdx = Number(btn.dataset.mqIdx);
         const val = btn.dataset.mqVal;
         const q = m.quiz[qIdx];
+        cinema.examAnswers[qIdx] = val;
         if (val === q.answer) {
-          btn.classList.add("correct");
-          window.AudioEngine.speak(val, m.lang);
-          window.SRS.addXp(10);
+          if (q.type !== "listen") window.AudioEngine.speak(val, m.lang);
+          window.SRS.addXp(15);
           updateChrome();
-          window.showToast("🎯 دقیقاً درسته! (+10 XP)");
+          window.showToast("🎯 عالی! دقیقاً درسته (+15 XP)");
         } else {
-          btn.classList.add("wrong");
-          window.showToast("یه بار دیگه امتحان کن!");
+          window.showToast("❌ اشتباه بود، جواب درست با رنگ سبز مشخص شد!");
         }
+        render();
       });
     });
 
+    document.getElementById("retryExamBtn")?.addEventListener("click", () => {
+      cinema.examAnswers = {};
+      cinema.examSubmitted = false;
+      render();
+    });
+
     document.getElementById("completeMediaBtn")?.addEventListener("click", () => {
+      cinema.examSubmitted = true;
       window.SRS.markMediaCompleted(m.id);
+      window.SRS.addXp(20);
       updateChrome();
       launchConfetti();
-      window.showToast("🎵 ایول! این اثر تکمیل شد (+60 XP)!");
+      window.showToast("🏆 ایول! امتحان این سکانس ثبت شد (+80 XP)!");
+      render();
     });
   }
 
