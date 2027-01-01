@@ -104,13 +104,13 @@ window.SRS = (function () {
         id,
         lang,
         day: 0,
-        source: sourceLabel || "سینما و موزیک",
+        source: sourceLabel || "موزیک و ترانه",
         customWord: {
           w: wordObj.w,
           tr: wordObj.tr || "",
           pron: wordObj.pron || "",
           fa: wordObj.fa || "",
-          hook: `از اثر «${sourceLabel || "سینما و موزیک"}» ذخیره شده!`,
+          hook: `از آهنگ «${sourceLabel || "موزیک و ترانه"}» ذخیره شده!`,
           ex: wordObj.ex || wordObj.w,
           exFa: wordObj.exFa || wordObj.fa
         },
